@@ -1,0 +1,26 @@
+[package]
+name = "pastego"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Paste a link, get the video: Instagram / Facebook / TikTok downloader"
+publish = false
+
+[dependencies]
+# Web framework + async runtime
+axum = "0.8.9"
+tokio = { version = "1.54.1", features = ["full"] }
+
+# JSON (serialize/deserialize)
+serde = { version = "1", features = ["derive"] }
+serde_json = "1.0.154"
+
+# Errors, logging, config
+thiserror = "2.0.21"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
+dotenvy = "0.15.7"
+
+[dev-dependencies]
+tower = { version = "0.5.3", features = ["util"] }
+http-body-util = "0.1.5"

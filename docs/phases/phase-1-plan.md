@@ -1,6 +1,6 @@
 # Phase 1 — Backend lõi (Rust) · Kế hoạch
 
-> Trạng thái: **Chờ duyệt** · Lập: 2026-11-23
+> Trạng thái: **Đã duyệt — đang làm** · Lập: 2026-11-23 · Cách làm: (A) từng milestone + ghi chú học Rust ([docs/learn-rust/](../learn-rust/)), commit thẳng `master`
 > Dựa trên: [system-design.md](../system-design.md) v0.2, [phase-0-summary.md](phase-0-summary.md)
 
 ## 1. Mục tiêu và phạm vi

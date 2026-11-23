@@ -1,0 +1,92 @@
+//! Process entry point: load config, set up logging, run the server, shut down cleanly.
+
+use std::net::SocketAddr;
+use std::time::Duration;
+
+use pastego::config::Config;
+use pastego::{AppState, build_app};
+use tokio::net::TcpListener;
+use tokio::sync::oneshot;
+use tracing_subscriber::EnvFilter;
+
+/// How long in-flight downloads get to finish after a shutdown signal.
+const SHUTDOWN_GRACE: Duration = Duration::from_secs(10);
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // A local `.env` file is optional (only used in development).
+    dotenvy::dotenv().ok();
+    init_logging();
+
+    let config = Config::from_env()?;
+    let addr = config.bind_addr;
+    let app = build_app(AppState::new(config));
+
+    let listener = TcpListener::bind(addr).await?;
+    tracing::info!(%addr, "PasteGo listening");
+
+    // The server stops accepting new connections when `stop_rx` receives a value.
+    let (stop_tx, stop_rx) = oneshot::channel::<()>();
+    let server = axum::serve(
+        listener,
+        // Gives handlers access to the client's socket address (needed for rate limits later).
+        app.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .with_graceful_shutdown(async {
+        stop_rx.await.ok();
+    });
+    let mut server_task = tokio::spawn(server.into_future());
+
+    // Wait for whichever comes first: the server crashing, or Ctrl+C / SIGTERM.
+    tokio::select! {
+        result = &mut server_task => {
+            result??;
+            return Ok(());
+        }
+        _ = shutdown_signal() => {
+            tracing::info!("shutdown signal received, finishing in-flight requests");
+        }
+    }
+
+    stop_tx.send(()).ok();
+    match tokio::time::timeout(SHUTDOWN_GRACE, server_task).await {
+        Ok(result) => result??,
+        Err(_) => tracing::warn!("grace period over, forcing shutdown"),
+    }
+    tracing::info!("bye");
+    Ok(())
+}
+
+/// `LOG_FORMAT=json` for production, pretty text otherwise.
+/// Verbosity comes from `RUST_LOG` (default: `info`).
+fn init_logging() {
+    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
+    let builder = tracing_subscriber::fmt().with_env_filter(filter);
+    if std::env::var("LOG_FORMAT").as_deref() == Ok("json") {
+        builder.json().init();
+    } else {
+        builder.init();
+    }
+}
+
+/// Resolves when the process is asked to stop (Ctrl+C, or SIGTERM from Docker).
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        tokio::signal::ctrl_c().await.ok();
+    };
+
+    #[cfg(unix)]
+    let terminate = async {
+        use tokio::signal::unix::{SignalKind, signal};
+        if let Ok(mut sig) = signal(SignalKind::terminate()) {
+            sig.recv().await;
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+
+    tokio::select! {
+        _ = ctrl_c => {},
+        _ = terminate => {},
+    }
+}

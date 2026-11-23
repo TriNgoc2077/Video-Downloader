@@ -1,0 +1,6 @@
+# Pinned versions of the external extraction tools (pip requirements format).
+# Used by scripts/dev-setup.sh now and by the Docker image in Phase 4.
+# Update: bump the version here, re-run scripts/dev-setup.sh, run the live tests.
+yt-dlp[default]==2026.10.26
+gallery-dl==1.32.21
+curl_cffi==0.17.0

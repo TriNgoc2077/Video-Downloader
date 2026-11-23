@@ -1,0 +1,19 @@
+# Học Rust qua PasteGo
+
+Mỗi milestone của Phase 1 có một bài ghi chú, giải thích **các khái niệm Rust xuất hiện lần đầu** trong code của milestone đó — bằng ví dụ lấy từ chính dự án.
+
+| Bài | Milestone | Khái niệm chính |
+|---|---|---|
+| [M1 — Khung dự án](m1-khung-du-an.md) | M1 | Cargo, module, `struct`/`enum`, `Option`/`Result`/`?`, `match`, ownership cơ bản, trait, generic, closure, `Arc`, async/await, macro, test |
+
+## Cách đọc
+
+1. Mở file code được nhắc tới bên cạnh bài ghi chú.
+2. Làm phần **"Thử tay"** cuối mỗi bài — sửa code, chạy `cargo test`, xem compiler nói gì. Compiler Rust báo lỗi rất kỹ, đọc lỗi là cách học nhanh nhất.
+3. Hỏi bất cứ chỗ nào chưa rõ trước khi sang milestone tiếp.
+
+## Tài liệu ngoài (tiếng Anh, miễn phí)
+
+- [The Rust Book](https://doc.rust-lang.org/book/) — sách chính thức, đọc chương 1–10 là đủ cho Phase 1.
+- [Rust by Example](https://doc.rust-lang.org/rust-by-example/) — học qua ví dụ ngắn.
+- [Rustlings](https://github.com/rust-lang/rustlings) — bài tập nhỏ chạy trong terminal.

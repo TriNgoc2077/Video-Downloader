@@ -32,6 +32,9 @@
 | D13 | **HD bằng ffmpeg ghép hình + tiếng** có trong MVP | IG 1080p, FB 1440p; kèm nhãn tương thích (system-design §9) |
 | D14 | **"Tải tất cả"** có trong MVP, 2 cách: **ZIP** và **lưu cả loạt** (Web Share → Ảnh/Thư viện, hoặc tải lần lượt) | system-design §5.3 |
 | D15 | Bộ link mẫu Phase 0 là đủ; lỗi mới phát hiện khi dùng thật sẽ xử lý dần | Canary + log lỗi theo nền tảng (Phase 4) |
+| D16 | Cách học Rust: **(A)** — làm từng milestone, mỗi milestone có ghi chú giải thích cho người mới trong `docs/learn-rust/` | Duyệt xong milestone mới sang milestone tiếp |
+| D17 | Commit thẳng vào `master`, mỗi milestone 1 commit | |
+| D18 | Môi trường dev: yt-dlp + gallery-dl trong `.venv/` ở gốc repo (`scripts/dev-setup.sh`) | Docker ở Phase 4 |
 
 ### Chưa chốt
 

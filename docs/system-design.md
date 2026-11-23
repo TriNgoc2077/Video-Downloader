@@ -398,6 +398,7 @@ Slug cụ thể sẽ chốt theo nghiên cứu từ khoá ở Phase 3.
 | `UPSTREAM_BLOCKED` | 503 | Nền tảng chặn / giới hạn server | Nền tảng đang chặn tạm thời |
 | `TIMEOUT` | 504 | yt-dlp quá thời gian | Quá thời gian xử lý, thử lại |
 | `TOO_LARGE` | 413 | Vượt giới hạn dung lượng/thời lượng | File quá lớn |
+| `INVALID_TOKEN` | 400 | Token bị sửa / không giải mã được | Link tải không hợp lệ |
 | `TOKEN_EXPIRED` | 410 | Token hết hạn | (tự phân tích lại) |
 | `INTERNAL` | 500 | Còn lại | Có lỗi xảy ra |
 
