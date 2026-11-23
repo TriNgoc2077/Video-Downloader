@@ -1,0 +1,440 @@
+# Tài liệu thiết kế hệ thống
+
+> Phiên bản: 0.1 (trước Phase 0) · Cập nhật: 2026-11-23
+> Một số điểm đánh dấu **[P0]** sẽ được xác nhận/điều chỉnh sau khi có kết quả Phase 0.
+
+## Mục lục
+
+1. [Tổng quan](#1-tổng-quan)
+2. [Yêu cầu](#2-yêu-cầu)
+3. [Kiến trúc tổng thể](#3-kiến-trúc-tổng-thể)
+4. [Thành phần](#4-thành-phần)
+5. [Luồng xử lý](#5-luồng-xử-lý)
+6. [API](#6-api)
+7. [Mô hình dữ liệu](#7-mô-hình-dữ-liệu)
+8. [Token tải](#8-token-tải)
+9. [Chọn định dạng](#9-chọn-định-dạng)
+10. [Đa ngôn ngữ & định tuyến trang](#10-đa-ngôn-ngữ--định-tuyến-trang)
+11. [PWA](#11-pwa)
+12. [SEO](#12-seo)
+13. [Bảo mật & chống lạm dụng](#13-bảo-mật--chống-lạm-dụng)
+14. [Xử lý lỗi](#14-xử-lý-lỗi)
+15. [Triển khai & cập nhật tự động](#15-triển-khai--cập-nhật-tự-động)
+16. [Giám sát](#16-giám-sát)
+17. [Scale](#17-scale)
+18. [Rủi ro](#18-rủi-ro)
+19. [Nhật ký quyết định](#19-nhật-ký-quyết-định)
+
+---
+
+## 1. Tổng quan
+
+**PasteGo** — web công khai cho phép dán link Instagram / Facebook / TikTok và tải video/ảnh về thiết bị. Không đăng nhập, ưu tiên điện thoại, có PWA.
+
+**Nguyên tắc thiết kế**
+
+- **Không tự viết extractor** — dùng yt-dlp, chỉ bọc lại.
+- **Stateless** — server không lưu file, không database; mọi thông tin cần cho lượt tải nằm trong token mã hoá → dễ chạy nhiều instance.
+- **Không phải proxy mở** — server chỉ stream những URL do chính nó vừa phân tích.
+- **Nhẹ cho mobile** — HTML render sẵn, JS tối thiểu.
+
+**Ngoài phạm vi (non-goals)**: tài khoản người dùng, lịch sử tải, nội dung private trên trang công khai, lưu trữ file, ứng dụng native.
+
+## 2. Yêu cầu
+
+### Chức năng
+
+| ID | Yêu cầu |
+|---|---|
+| F1 | Dán link → nhận diện nền tảng → hiển thị preview (thumbnail, tiêu đề, tác giả, thời lượng) |
+| F2 | Chọn chất lượng; tải video (mp4) hoặc ảnh (jpg) |
+| F3 | Bài nhiều media (IG carousel, TikTok slideshow): liệt kê từng item, tải từng cái |
+| F4 | File tải về với tên dễ đọc, lưu thẳng về thiết bị |
+| F5 | PWA: cài lên màn hình chính; Android nhận link qua "Chia sẻ" |
+| F6 | Trang hướng dẫn cài PWA, FAQ, pháp lý (Điều khoản, Quyền riêng tư, Bản quyền/DMCA) |
+| F7 | Tiếng Việt; tiếng Anh ở Phase 5 |
+
+### Phi chức năng
+
+| ID | Yêu cầu | Mục tiêu |
+|---|---|---|
+| N1 | Lưu lượng | 2–5k người/ngày; thiết kế để lên 20–50k/ngày |
+| N2 | Độ trễ phân tích link | p50 < 3s, p95 < 8s (phụ thuộc nền tảng) |
+| N3 | Hiệu năng trang | Lighthouse mobile ≥ 95, LCP < 2s trên 4G |
+| N4 | Tài nguyên | Chạy thoải mái trên 1 VM ARM free (≤ 1 GB RAM cho app) |
+| N5 | Bảo trì | Khi nền tảng đổi API: cập nhật tự động trong ≤ 24h nếu yt-dlp đã có bản vá |
+| N6 | Quyền riêng tư | Không cookie theo dõi; log không lưu IP thô quá 7 ngày |
+
+## 3. Kiến trúc tổng thể
+
+```mermaid
+flowchart LR
+    U["Trình duyệt / PWA<br/>trên điện thoại"] -->|HTTPS| C["Caddy<br/>TLS, nén, HTTP/2"]
+    C --> RL
+
+    subgraph APP["Rust app (axum)"]
+        RL[Rate limiter]
+        P["Pages SSR<br/>askama + i18n"]
+        R["POST /api/resolve"]
+        D["GET /dl/:token"]
+        T["GET /thumb/:token"]
+        CA[("Cache<br/>moka, in-memory")]
+        EX[Extractor trait]
+        RL --> P & R & D & T
+        R --> CA
+        R --> EX
+    end
+
+    EX -->|subprocess, semaphore| Y[yt-dlp]
+    Y -->|API/HTML| PL[Instagram / Facebook / TikTok]
+    D -->|stream| CDN[CDN của nền tảng]
+    T -->|stream| CDN
+```
+
+Một container Docker gồm: binary Rust + yt-dlp + ffmpeg. Caddy chạy container riêng (docker compose).
+
+## 4. Thành phần
+
+| Module (`src/…`) | Trách nhiệm |
+|---|---|
+| `main.rs`, `config.rs` | Khởi động, đọc cấu hình từ biến môi trường, dựng router |
+| `platform.rs` | Nhận diện nền tảng từ URL, chuẩn hoá (bỏ tracking params, mở rộng link rút gọn `vt.tiktok.com`, `fb.watch`, `instagr.am`) |
+| `extractor/mod.rs` | `trait Extractor { async fn extract(&self, url: &NormalizedUrl) -> Result<MediaInfo, ExtractError> }` |
+| `extractor/ytdlp.rs` | Gọi yt-dlp subprocess, parse JSON, map lỗi stderr → `ExtractError` |
+| `cache.rs` | Cache `NormalizedUrl → MediaInfo` (moka, TTL 10 phút, tối đa ~10k mục) + gộp request trùng đang chạy (single-flight) |
+| `token.rs` | Mã hoá / giải mã token tải (§8) |
+| `stream.rs` | Proxy stream từ CDN → client: chuyển tiếp `Range`, `Content-Length`, đặt `Content-Disposition` |
+| `ratelimit.rs` | Giới hạn theo IP (tower_governor) + giới hạn số stream đồng thời / IP |
+| `i18n.rs` | Chuỗi giao diện theo ngôn ngữ (file `locales/vi.toml`, `locales/en.toml`) |
+| `routes/pages.rs` | Các trang HTML (§10) |
+| `routes/api.rs` | `/api/resolve` |
+| `routes/download.rs` | `/dl/{token}`, `/thumb/{token}` |
+| `routes/health.rs` | `/healthz` (sống), `/readyz` (yt-dlp chạy được) |
+
+**Thư viện chính**: `axum`, `tokio`, `reqwest` (stream), `askama`, `tower-http` (nén, static, timeout), `tower_governor`, `moka`, `chacha20poly1305`, `serde`/`serde_json`, `tracing`, `thiserror`.
+
+**Gọi yt-dlp**
+
+```text
+yt-dlp --ignore-config --no-cache-dir -J --no-warnings
+       --use-extractors instagram,facebook,tiktok   # tắt extractor generic (chống SSRF)
+       --socket-timeout 10
+       [--proxy $EXTRACT_PROXY_URL]                 # chỉ khi Phase 0 cho thấy cần
+       -- <normalized_url>                           # "--" để URL không bị hiểu là option
+```
+
+- Semaphore giới hạn số tiến trình đồng thời (`YTDLP_MAX_CONCURRENCY`, mặc định 4 — mỗi tiến trình ~60–100 MB RAM).
+- Hết `YTDLP_TIMEOUT_SECS` (mặc định 20s) thì kill tiến trình.
+- Tên extractor chính xác trong `--use-extractors` sẽ xác nhận ở Phase 0 **[P0]**.
+
+## 5. Luồng xử lý
+
+### 5.1 Phân tích link
+
+```mermaid
+sequenceDiagram
+    participant B as Trình duyệt
+    participant S as Rust app
+    participant C as Cache
+    participant Y as yt-dlp
+    B->>S: POST /api/resolve {url}
+    S->>S: rate limit, kiểm tra domain, chuẩn hoá URL
+    S->>C: get(normalized_url)
+    alt có trong cache
+        C-->>S: MediaInfo
+    else chưa có
+        S->>Y: yt-dlp -J (qua semaphore, timeout)
+        Y-->>S: JSON
+        S->>S: chọn định dạng (§9), tạo MediaInfo
+        S->>C: put(normalized_url, MediaInfo)
+    end
+    S->>S: tạo token cho từng định dạng + thumbnail
+    S-->>B: 200 {items[], formats[] kèm download_url}
+```
+
+### 5.2 Tải file
+
+```mermaid
+sequenceDiagram
+    participant B as Trình duyệt
+    participant S as Rust app
+    participant CDN as CDN nền tảng
+    B->>S: GET /dl/{token} (có thể kèm Range)
+    S->>S: giải mã + kiểm tra hạn token, giới hạn stream/IP
+    S->>CDN: GET media_url (header từ token, chuyển tiếp Range)
+    CDN-->>S: 200/206 + body
+    S-->>B: 200/206, Content-Disposition: attachment; filename*=...
+    Note over S,B: Stream từng chunk, không ghi đĩa,<br/>bộ nhớ ~ vài trăm KB / lượt tải
+```
+
+## 6. API
+
+### `POST /api/resolve`
+
+Request:
+```json
+{ "url": "https://www.instagram.com/reel/XXXX/?igsh=abc" }
+```
+
+Response `200`:
+```json
+{
+  "platform": "instagram",
+  "id": "XXXX",
+  "title": "…",
+  "author": "username",
+  "duration": 15.2,
+  "items": [
+    {
+      "index": 0,
+      "kind": "video",
+      "thumbnail_url": "/thumb/<token>",
+      "formats": [
+        { "label": "720p", "ext": "mp4", "height": 720, "filesize": 3145728,
+          "has_audio": true, "download_url": "/dl/<token>" }
+      ]
+    }
+  ],
+  "expires_in": 600
+}
+```
+
+Lỗi: `4xx/5xx` với `{ "error": { "code": "PRIVATE_OR_LOGIN_REQUIRED", "message": "…" } }` (§14).
+
+### `GET /dl/{token}`
+- `200` hoặc `206` (khi có `Range`) — body là file.
+- Header: `Content-Type`, `Content-Length` (nếu CDN cung cấp), `Accept-Ranges`, `Content-Disposition: attachment; filename="ascii.mp4"; filename*=UTF-8''<tên-utf8>`.
+- `410 Gone` khi token hết hạn → giao diện tự gọi lại `/api/resolve`.
+
+### `GET /thumb/{token}`
+Proxy ảnh thumbnail (cần nếu CDN đặt `Cross-Origin-Resource-Policy: same-origin` **[P0]**). Cache trình duyệt 10 phút.
+
+### `GET /share?url=…` (PWA Share Target)
+Nhận link từ menu "Chia sẻ" của Android → render trang chủ với link điền sẵn và tự phân tích.
+
+### `GET /healthz`, `GET /readyz`
+
+## 7. Mô hình dữ liệu
+
+```rust
+enum Platform { Instagram, Facebook, TikTok }
+
+struct NormalizedUrl { platform: Platform, url: Url }
+
+struct MediaInfo {
+    platform: Platform,
+    id: String,
+    title: Option<String>,
+    author: Option<String>,
+    duration: Option<f64>,
+    items: Vec<MediaItem>,
+    fetched_at: Instant,
+}
+
+struct MediaItem {
+    index: usize,
+    kind: MediaKind,            // Video | Image
+    thumbnail: Option<Remote>,
+    formats: Vec<Format>,       // đã lọc + sắp xếp (§9)
+}
+
+struct Format {
+    label: String,              // "720p", "Ảnh gốc"
+    ext: String,                // mp4 | jpg
+    height: Option<u32>,
+    filesize: Option<u64>,
+    has_audio: bool,
+    source: Remote,
+}
+
+struct Remote {                 // đủ để server tự tải lại
+    url: Url,
+    headers: Vec<(String, String)>,   // từ http_headers của yt-dlp (UA, Referer, Cookie của TikTok…)
+}
+```
+
+## 8. Token tải
+
+**Thiết kế: token tự chứa, mã hoá** (không cần tra cache khi tải).
+
+- Nội dung: `{ v: 1, remote: Remote, filename, kind, exp }` → serialize (JSON hoặc postcard) → mã hoá **XChaCha20-Poly1305** với khoá `TOKEN_KEY` → base64url.
+- `exp`: 10 phút (≤ thời hạn của URL CDN; IG có tham số `oe=` hết hạn — xác nhận **[P0]**).
+- Lợi ích:
+  - Người dùng không đọc/sửa được URL đích → server **không thể bị dùng làm proxy mở**.
+  - Không phụ thuộc cache → **nhiều instance** sau load balancer vẫn chạy đúng (§17).
+- Đánh đổi: token dài (~1–3 KB). Chấp nhận được với URL path; kiểm tra lại giới hạn của Caddy/trình duyệt ở Phase 1.
+- Đổi khoá: hỗ trợ `TOKEN_KEY` + `TOKEN_KEY_PREVIOUS` để xoay khoá không làm hỏng token đang dùng.
+
+## 9. Chọn định dạng
+
+Quy tắc (sẽ tinh chỉnh theo kết quả **[P0]**):
+
+1. **MVP chỉ lấy định dạng progressive** (có cả hình và tiếng trong một file) → stream thẳng, hỗ trợ `Range`/tải tiếp.
+2. Ưu tiên `mp4` + `h264` (tương thích mọi điện thoại); nếu chỉ có `h265`/`bytevc1` (TikTok) thì vẫn cho tải nhưng ghi rõ.
+3. Mỗi độ phân giải giữ 1 định dạng tốt nhất; tối đa 3 lựa chọn (ví dụ: 1080p / 720p / 480p).
+4. Bỏ định dạng vượt `MAX_FILESIZE_MB`.
+5. Ảnh: lấy bản phân giải lớn nhất.
+6. **Phase 5**: định dạng tách hình/tiếng (FB HD) → ffmpeg ghép khi stream (`-movflags frag_keyframe+empty_moov`, xuất ra stdout). Đánh đổi: không có `Content-Length`, không tải tiếp được.
+
+## 10. Đa ngôn ngữ & định tuyến trang
+
+**Cách hiển thị đúng ngôn ngữ theo người tìm kiếm**: mỗi ngôn ngữ có URL riêng, khai báo `hreflang`. Google sẽ tự đưa bản tiếng Việt cho người tìm bằng tiếng Việt và bản tiếng Anh cho người tìm bằng tiếng Anh. Không tự redirect theo IP/`Accept-Language` (Google khuyên không làm vì bot có thể không index được bản còn lại).
+
+- Truy cập thẳng tên miền (không qua Google): nếu `Accept-Language` ưu tiên tiếng Anh mà đang ở bản Việt → hiện **banner gợi ý** "View in English", không ép chuyển. Lựa chọn được nhớ bằng `localStorage`.
+- Mỗi trang có `<link rel="alternate" hreflang="vi">`, `hreflang="en"`, `hreflang="x-default"` (→ bản Việt).
+
+| Trang | Tiếng Việt (gốc `/`) | Tiếng Anh (`/en/`, Phase 5) |
+|---|---|---|
+| Trang chủ (mọi nền tảng) | `/` | `/en/` |
+| Instagram | `/tai-video-instagram` | `/en/instagram-video-downloader` |
+| Facebook | `/tai-video-facebook` | `/en/facebook-video-downloader` |
+| TikTok | `/tai-video-tiktok` | `/en/tiktok-video-downloader` |
+| Hướng dẫn cài app (PWA) | `/huong-dan-cai-dat` | `/en/install-app` |
+| FAQ | `/cau-hoi-thuong-gap` | `/en/faq` |
+| Điều khoản | `/dieu-khoan-su-dung` | `/en/terms` |
+| Quyền riêng tư | `/chinh-sach-quyen-rieng-tu` | `/en/privacy` |
+| Bản quyền / DMCA | `/ban-quyen` | `/en/copyright` |
+| Liên hệ | `/lien-he` | `/en/contact` |
+
+Slug cụ thể sẽ chốt theo nghiên cứu từ khoá ở Phase 3.
+
+## 11. PWA
+
+- `manifest.webmanifest`: tên, icon (192/512 + maskable), `display: standalone`, `theme_color`, `start_url: /?source=pwa`.
+- **Share Target** (Android Chrome/Edge): `"share_target": { "action": "/share", "method": "GET", "params": { "url": "url", "text": "text" } }` — app IG/TikTok thường chia sẻ link trong trường `text`, nên `/share` tìm URL trong cả `url` lẫn `text`.
+- **iOS**: không hỗ trợ Share Target. Hướng dẫn: Safari → Chia sẻ → "Thêm vào MH chính"; dùng nút **"Dán"** (Clipboard API, cần người dùng bấm).
+- **Service worker**: chỉ cache tài nguyên tĩnh (CSS, JS, icon, trang offline). **Không** đụng tới `/api/*`, `/dl/*` để không làm hỏng stream file lớn.
+- **Trang hướng dẫn** `/huong-dan-cai-dat`: tự nhận diện Android / iOS để hiện đúng hướng dẫn (ảnh minh hoạ từng bước), có nút "Cài đặt" dùng sự kiện `beforeinstallprompt` trên Android.
+- Lưu ý cho FAQ: trên iPhone, file tải về nằm trong app **Tệp (Files)** → hướng dẫn "Lưu video" vào Ảnh.
+
+## 12. SEO
+
+- SSR toàn bộ nội dung; JS chỉ để gọi API và cải thiện trải nghiệm.
+- Mỗi landing page: `<title>`, meta description, H1 theo từ khoá; nội dung hướng dẫn + FAQ thật (không nhồi từ khoá).
+- `sitemap.xml` (kèm `xhtml:link` hreflang), `robots.txt` (chặn `/api/`, `/dl/`, `/thumb/`, `/share`).
+- Open Graph / Twitter card; schema.org `WebApplication` + `BreadcrumbList`. Không trông vào rich result FAQ/HowTo (Google đã hạn chế từ 2023).
+- Core Web Vitals: CSS inline phần trên màn hình đầu tiên, font hệ thống, ảnh có kích thước cố định, JS `defer`.
+- Tên miền riêng, không chứa nhãn hiệu của nền tảng.
+
+## 13. Bảo mật & chống lạm dụng
+
+| Mối đe doạ | Biện pháp |
+|---|---|
+| SSRF / dùng server tải URL bất kỳ | Whitelist domain trong `platform.rs`; `--use-extractors` chỉ 3 nền tảng; `--` trước URL; `/dl` chỉ nhận token do server mã hoá |
+| Spam `/api/resolve` | Rate limit theo IP (mặc định 10 req/phút, burst 5); single-flight cho URL trùng; Turnstile chỉ thêm khi cần |
+| Chiếm băng thông | Tối đa 3 stream đồng thời / IP; `MAX_FILESIZE_MB` (mặc định 500); `MAX_DURATION_SECS` |
+| Chèn tham số vào yt-dlp | Không nối chuỗi shell — truyền mảng tham số qua `tokio::process::Command`; URL đã chuẩn hoá |
+| Lộ IP thật của client sai | Chỉ tin `X-Forwarded-For` từ Caddy (trusted proxy) |
+| Header injection qua tên file | Lọc tên file: ASCII an toàn cho `filename`, UTF-8 percent-encode cho `filename*` |
+| Lộ khoá | `TOKEN_KEY` qua biến môi trường / Docker secret, không commit |
+| XSS | Askama tự escape; CSP chặt (`default-src 'self'`, `img-src 'self' data:`) |
+
+## 14. Xử lý lỗi
+
+| Mã | HTTP | Khi nào | Thông điệp cho người dùng |
+|---|---|---|---|
+| `INVALID_URL` | 400 | Không phải URL hợp lệ | Link không hợp lệ |
+| `UNSUPPORTED_PLATFORM` | 400 | Không thuộc IG/FB/TikTok | Hiện chỉ hỗ trợ Instagram, Facebook, TikTok |
+| `PRIVATE_OR_LOGIN_REQUIRED` | 403 | Nội dung private / cần đăng nhập | Nội dung riêng tư, không thể tải |
+| `NOT_FOUND` | 404 | Bài bị xoá / sai link | Không tìm thấy bài viết |
+| `RATE_LIMITED` | 429 | Vượt giới hạn | Thử lại sau ít phút (kèm `Retry-After`) |
+| `UPSTREAM_BLOCKED` | 503 | Nền tảng chặn / giới hạn server | Nền tảng đang chặn tạm thời |
+| `TIMEOUT` | 504 | yt-dlp quá thời gian | Quá thời gian xử lý, thử lại |
+| `TOO_LARGE` | 413 | Vượt giới hạn dung lượng/thời lượng | File quá lớn |
+| `TOKEN_EXPIRED` | 410 | Token hết hạn | (tự phân tích lại) |
+| `INTERNAL` | 500 | Còn lại | Có lỗi xảy ra |
+
+Việc map stderr của yt-dlp → mã lỗi dựa trên mẫu thông điệp thu được ở Phase 0 **[P0]**.
+
+## 15. Triển khai & cập nhật tự động
+
+**Hạ tầng**: Oracle Cloud Always Free, VM Ampere A1 (arm64), Ubuntu, Docker Compose: `app` + `caddy`.
+
+**Image**: multi-stage Dockerfile — stage build Rust (`cargo build --release`) → stage runtime (Debian slim + Python + yt-dlp phiên bản ghim + ffmpeg). Build `linux/arm64` (và `amd64` để chạy local).
+
+**Cập nhật yt-dlp — tự động** (GitHub Actions):
+
+```mermaid
+flowchart LR
+    A[Cron hằng ngày<br/>hoặc bấm tay] --> B{yt-dlp có<br/>bản mới?}
+    B -- không --> Z[Dừng]
+    B -- có --> C[Cập nhật file ghim phiên bản<br/>build image arm64]
+    C --> D[Test: unit + integration]
+    D --> E[Push GHCR với tag mới]
+    E --> F[SSH deploy lên VM]
+    F --> G{Canary trên VM<br/>3 nền tảng}
+    G -- đạt --> H[Giữ bản mới]
+    G -- trượt --> I[Rollback tag cũ + báo động]
+```
+
+- Chỉ rebuild khi **thật sự có bản yt-dlp mới** (không rebuild vô ích mỗi ngày).
+- Canary chạy **trên VM** chứ không trên runner GitHub (IP runner khác, có thể bị chặn khác).
+- Có `workflow_dispatch` để chạy tay khi cần vá gấp (dùng bản nightly của yt-dlp).
+- Code thay đổi → cùng pipeline (push lên `main`).
+
+**Cấu hình (biến môi trường)**
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `BIND_ADDR` | `0.0.0.0:8080` | |
+| `PUBLIC_BASE_URL` | — | Dùng cho canonical, sitemap |
+| `TOKEN_KEY`, `TOKEN_KEY_PREVIOUS` | — | Khoá mã hoá token (32 byte, base64) |
+| `YTDLP_PATH` | `yt-dlp` | |
+| `YTDLP_MAX_CONCURRENCY` | `4` | |
+| `YTDLP_TIMEOUT_SECS` | `20` | |
+| `EXTRACT_PROXY_URL` | rỗng | Proxy dân dụng cho bước phân tích (nếu cần) |
+| `MAX_FILESIZE_MB` | `500` | |
+| `MAX_DURATION_SECS` | `3600` | |
+| `RATE_LIMIT_RESOLVE_PER_MIN` | `10` | |
+| `MAX_STREAMS_PER_IP` | `3` | |
+| `CONTACT_EMAIL` | `tringoc.4w@gmail.com` | Hiển thị ở trang Liên hệ / DMCA |
+
+## 16. Giám sát
+
+- **Log** (`tracing`, JSON): nền tảng, mã kết quả, thời gian xử lý, số byte stream; IP được băm, URL không log đầy đủ.
+- **Canary** mỗi giờ (cron trên VM): resolve + tải 1 MB đầu của link mẫu từng nền tảng → báo qua Telegram bot/email khi trượt 2 lần liên tiếp.
+- **Chỉ số** (Phase 4+): tỉ lệ thành công theo nền tảng, p95 thời gian resolve, băng thông/ngày — đủ để biết khi nào cần scale.
+- **Analytics**: Umami hoặc Plausible tự host (không cookie).
+- **Uptime** từ bên ngoài: UptimeRobot (free) gọi `/healthz`.
+
+## 17. Scale
+
+Ước tính băng thông (giả định 2 lượt tải/người, ~20 MB/lượt):
+
+| Người/ngày | Băng thông/tháng | Đáp ứng |
+|---|---|---|
+| 2.000 | ~2,4 TB | 1 VM Oracle free (giới hạn egress ~10 TB/tháng — cần kiểm tra) |
+| 5.000 | ~6 TB | Vẫn trong giới hạn Oracle free |
+| 20.000 | ~24 TB | Vượt free tier → cần phương án bên dưới |
+| 50.000 | ~60 TB | |
+
+**Phương án khi vượt** (đánh giá lại lúc cần, giá phải kiểm tra lại):
+
+1. **Thêm VPS trả phí có băng thông lớn kèm theo** (ví dụ các nhà cung cấp có gói ~20 TB/tháng giá rẻ) sau một load balancer — thiết kế stateless (§8) cho phép chạy nhiều instance mà không cần sửa code.
+2. **Chế độ tải trực tiếp từ CDN** cho nền tảng nào CDN cho phép (không cần header đặc biệt): trả link CDN cho client, không đi qua server → gần như không tốn băng thông. Đánh đổi: trải nghiệm kém hơn (có thể mở video thay vì tải). Áp dụng chọn lọc theo kết quả Phase 0.
+3. **Cache dùng chung** (Redis) khi có nhiều instance, để không phân tích lại cùng một link.
+4. **Sidecar yt-dlp thường trực** để giảm CPU/RAM cho bước phân tích.
+
+## 18. Rủi ro
+
+| Rủi ro | Mức | Giảm thiểu |
+|---|---|---|
+| IP datacenter bị IG/FB chặn | **Cao** | Phase 0 kiểm tra; proxy dân dụng chỉ cho bước phân tích; server nhà |
+| Nền tảng đổi API, yt-dlp hỏng | Cao | Tự cập nhật + canary + rollback; nightly khi cần gấp |
+| Vượt băng thông free | Trung bình | Theo dõi chỉ số; §17 |
+| Khiếu nại bản quyền / DMCA | Trung bình | Trang chính sách + email nhận yêu cầu; chặn URL theo danh sách gỡ |
+| Khiếu nại nhãn hiệu | Trung bình | Không dùng nhãn hiệu trong tên miền/logo; tuyên bố không liên kết |
+| Oracle thu hồi VM free | Thấp–TB | Docker hoá hoàn toàn; có thể dựng lại ở nơi khác trong < 1h |
+| Bị lạm dụng (bot) | Trung bình | Rate limit, giới hạn stream, Turnstile khi cần |
+
+## 19. Nhật ký quyết định
+
+| # | Quyết định | Lý do | Phương án đã loại |
+|---|---|---|---|
+| ADR-1 | Rust (axum) + yt-dlp subprocess | Stream nhẹ RAM; học Rust; không tự bảo trì extractor | Tự viết extractor bằng Rust (bảo trì quá nặng); Python toàn bộ |
+| ADR-2 | Token tự chứa, mã hoá | Không thể thành proxy mở; stateless để scale | Token chỉ chứa ID + cache (cần sticky session/Redis khi scale) |
+| ADR-3 | Stream qua server | Tải thẳng về máy với tên file; TikTok cần header | Trả link CDN trực tiếp (mở video thay vì tải, 403 với TikTok) |
+| ADR-4 | Không hỗ trợ nội dung private trên trang công khai | Rủi ro khoá tài khoản, xâm phạm quyền riêng tư | Cookies tài khoản bot; người dùng dán cookies |
+| ADR-5 | SSR, không SPA | SEO, tốc độ mobile | React/Vue SPA |
+| ADR-6 | Ngôn ngữ theo URL + hreflang | Google tự phục vụ đúng ngôn ngữ | Tự redirect theo `Accept-Language`/IP |
+| ADR-7 | Oracle Always Free làm host chính | Không ngủ, băng thông lớn | Render free (ngủ, băng thông thấp) |

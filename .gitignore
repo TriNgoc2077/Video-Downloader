@@ -1,0 +1,20 @@
+# Rust
+/target/
+
+# Python (spikes)
+.venv/
+__pycache__/
+
+# Phase 0 raw outputs (contain short-lived signed CDN URLs)
+spikes/**/out/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
