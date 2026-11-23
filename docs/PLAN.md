@@ -1,6 +1,6 @@
 # Kế hoạch dự án — Web tải video Instagram / Facebook / TikTok
 
-> Trạng thái: **Đã chốt, chuẩn bị Phase 0**
+> Trạng thái: **Phase 0 — xong phần local, chờ VM Oracle** ([tóm tắt](phases/phase-0-summary.md))
 > Cập nhật lần cuối: 2026-11-23
 > Chi tiết kỹ thuật: [system-design.md](system-design.md)
 
@@ -34,13 +34,15 @@
 
 - **Đuôi tên miền** của PasteGo (`.com`, `.vn`, `.app`…) — cần trước Phase 3 (SEO).
 - **Tài khoản Oracle** — phần Phase 0 trên VM làm sau khi có tài khoản.
+- **HD bằng ffmpeg ghép** (IG 1080p, FB 1440p) — đưa vào MVP hay để Phase 5? (Phase 0: rẻ, 0,4s; nhưng VP9/AV1 có thể không xem được trên iPhone cũ.)
+- **"Tải tất cả" dạng ZIP** cho bài nhiều ảnh — đưa vào MVP? (TikTok mẫu có 29 ảnh.)
 
 ## 3. Lộ trình
 
 Mỗi phase có **điều kiện hoàn thành** rõ ràng và kết thúc bằng tài liệu `docs/phases/phase-N-summary.md`.
 
-### Phase 0 — Kiểm tra tính khả thi
-Chạy yt-dlp với link mẫu trên **máy local**, sau đó trên **VM Oracle**:
+### Phase 0 — Kiểm tra tính khả thi · ⏳ local xong, VM chờ
+Chạy yt-dlp (+ gallery-dl cho bài ảnh) với link mẫu trên **máy local**, sau đó trên **VM Oracle**:
 - IG: reel, carousel, story công khai · FB: video, reel · TikTok: video, slideshow ảnh
 
 Ghi lại cho mỗi link: có mp4 progressive (sẵn hình + tiếng) không; link CDN cần header/cookie gì; tải trực tiếp có 403 không; thumbnail có bị chặn cross-origin (CORP) không; IP datacenter có bị chặn/đòi đăng nhập không.

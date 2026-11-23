@@ -1,7 +1,7 @@
 # Tài liệu thiết kế hệ thống
 
-> Phiên bản: 0.1 (trước Phase 0) · Cập nhật: 2026-11-23
-> Một số điểm đánh dấu **[P0]** sẽ được xác nhận/điều chỉnh sau khi có kết quả Phase 0.
+> Phiên bản: 0.2 (sau Phase 0 local) · Cập nhật: 2026-11-23
+> Điểm đánh dấu **[P0-VM]** còn chờ kiểm tra trên VM Oracle. Kết quả Phase 0: [phase-0-summary.md](phases/phase-0-summary.md).
 
 ## Mục lục
 
@@ -33,7 +33,7 @@
 
 **Nguyên tắc thiết kế**
 
-- **Không tự viết extractor** — dùng yt-dlp, chỉ bọc lại.
+- **Không tự viết extractor** — dùng yt-dlp (video) và gallery-dl (bài ảnh), chỉ bọc lại.
 - **Stateless** — server không lưu file, không database; mọi thông tin cần cho lượt tải nằm trong token mã hoá → dễ chạy nhiều instance.
 - **Không phải proxy mở** — server chỉ stream những URL do chính nó vừa phân tích.
 - **Nhẹ cho mobile** — HTML render sẵn, JS tối thiểu.
@@ -85,13 +85,16 @@ flowchart LR
         R --> EX
     end
 
-    EX -->|subprocess, semaphore| Y[yt-dlp]
+    EX -->|subprocess, semaphore| Y[yt-dlp<br/>video, ảnh IG]
+    EX -->|subprocess, semaphore| G[gallery-dl<br/>ảnh TikTok, FB]
     Y -->|API/HTML| PL[Instagram / Facebook / TikTok]
+    G -->|API/HTML| PL
     D -->|stream| CDN[CDN của nền tảng]
-    T -->|stream| CDN
+    T -.->|dự phòng| CDN
+    U -.->|thumbnail nhúng trực tiếp| CDN
 ```
 
-Một container Docker gồm: binary Rust + yt-dlp + ffmpeg. Caddy chạy container riêng (docker compose).
+Một container Docker gồm: binary Rust + yt-dlp + gallery-dl + ffmpeg. Caddy chạy container riêng (docker compose).
 
 ## 4. Thành phần
 
@@ -99,8 +102,9 @@ Một container Docker gồm: binary Rust + yt-dlp + ffmpeg. Caddy chạy contai
 |---|---|
 | `main.rs`, `config.rs` | Khởi động, đọc cấu hình từ biến môi trường, dựng router |
 | `platform.rs` | Nhận diện nền tảng từ URL, chuẩn hoá (bỏ tracking params, mở rộng link rút gọn `vt.tiktok.com`, `fb.watch`, `instagr.am`) |
-| `extractor/mod.rs` | `trait Extractor { async fn extract(&self, url: &NormalizedUrl) -> Result<MediaInfo, ExtractError> }` |
+| `extractor/mod.rs` | `trait Extractor { async fn extract(&self, url: &NormalizedUrl) -> Result<MediaInfo, ExtractError> }` + router chọn extractor |
 | `extractor/ytdlp.rs` | Gọi yt-dlp subprocess, parse JSON, map lỗi stderr → `ExtractError` |
+| `extractor/gallerydl.rs` | Gọi gallery-dl `-j` cho bài ảnh, parse JSON |
 | `cache.rs` | Cache `NormalizedUrl → MediaInfo` (moka, TTL 10 phút, tối đa ~10k mục) + gộp request trùng đang chạy (single-flight) |
 | `token.rs` | Mã hoá / giải mã token tải (§8) |
 | `stream.rs` | Proxy stream từ CDN → client: chuyển tiếp `Range`, `Content-Length`, đặt `Content-Disposition` |
@@ -123,9 +127,23 @@ yt-dlp --ignore-config --no-cache-dir -J --no-warnings
        -- <normalized_url>                           # "--" để URL không bị hiểu là option
 ```
 
-- Semaphore giới hạn số tiến trình đồng thời (`YTDLP_MAX_CONCURRENCY`, mặc định 4 — mỗi tiến trình ~60–100 MB RAM).
+- Semaphore giới hạn số tiến trình đồng thời (`YTDLP_MAX_CONCURRENCY`, mặc định 4). Đo ở Phase 0: ~68 MB RAM peak, khởi động 0,47s, một lượt 2,4–3,3s.
 - Hết `YTDLP_TIMEOUT_SECS` (mặc định 20s) thì kill tiến trình.
-- Tên extractor chính xác trong `--use-extractors` sẽ xác nhận ở Phase 0 **[P0]**.
+- Danh sách extractor (đã xác nhận Phase 0): `Instagram,instagram:story,facebook,facebook:reel,FacebookRedirectURL,TikTok,vm.tiktok`.
+
+**Router chọn extractor** (theo URL sau khi đã mở link rút gọn):
+
+| URL | Extractor | Ghi chú |
+|---|---|---|
+| `tiktok.com/@u/video/…` | yt-dlp | |
+| `tiktok.com/@u/photo/…` | gallery-dl | yt-dlp báo `Unsupported URL` |
+| `vt.tiktok.com/…`, `vm.tiktok.com/…` | (mở redirect trước) | URL thật quyết định video hay photo |
+| `instagram.com/reel/…`, `/p/…`, `/tv/…` | yt-dlp `--ignore-no-formats-error` | Bài ảnh: lấy `thumbnails[-1]` của từng entry làm ảnh gốc; gallery-dl bị 401 |
+| `facebook.com/reel/…`, `/watch`, `/videos/…`, `fb.watch` | yt-dlp | |
+| `facebook.com/…/posts/…`, `/photo…` | yt-dlp → **fallback gallery-dl** khi `Cannot parse data` / không có video | Bài viết có thể chứa video hoặc ảnh |
+| `facebook.com/share/…` | (mở redirect trước) | **[P0-VM]** cần thêm mẫu |
+
+Mở link rút gọn: `reqwest` với redirect policy giới hạn (≤ 5 bước), **mỗi bước phải nằm trong whitelist domain** (chống SSRF qua redirect).
 
 ## 5. Luồng xử lý
 
@@ -206,8 +224,11 @@ Lỗi: `4xx/5xx` với `{ "error": { "code": "PRIVATE_OR_LOGIN_REQUIRED", "messa
 - Header: `Content-Type`, `Content-Length` (nếu CDN cung cấp), `Accept-Ranges`, `Content-Disposition: attachment; filename="ascii.mp4"; filename*=UTF-8''<tên-utf8>`.
 - `410 Gone` khi token hết hạn → giao diện tự gọi lại `/api/resolve`.
 
-### `GET /thumb/{token}`
-Proxy ảnh thumbnail (cần nếu CDN đặt `Cross-Origin-Resource-Policy: same-origin` **[P0]**). Cache trình duyệt 10 phút.
+### `GET /thumb/{token}` (dự phòng)
+Phase 0 xác nhận cả ba CDN cho nhúng ảnh từ domain khác (`CORP: cross-origin` hoặc không đặt) → mặc định `thumbnail_url` là **URL CDN trực tiếp**, `<img referrerpolicy="no-referrer">`. `/thumb` chỉ bật khi một nền tảng đổi chính sách (cấu hình theo nền tảng).
+
+### `GET /zip/{token}` (nếu chốt đưa vào MVP)
+Stream file ZIP (không nén, chế độ *store*) gồm toàn bộ ảnh/video của một bài — tránh phải tải 29 ảnh từng cái trên điện thoại. Không ghi đĩa: tải lần lượt từng file từ CDN và ghi thẳng vào luồng ZIP.
 
 ### `GET /share?url=…` (PWA Share Target)
 Nhận link từ menu "Chia sẻ" của Android → render trang chủ với link điền sẵn và tự phân tích.
@@ -258,7 +279,8 @@ struct Remote {                 // đủ để server tự tải lại
 **Thiết kế: token tự chứa, mã hoá** (không cần tra cache khi tải).
 
 - Nội dung: `{ v: 1, remote: Remote, filename, kind, exp }` → serialize (JSON hoặc postcard) → mã hoá **XChaCha20-Poly1305** với khoá `TOKEN_KEY` → base64url.
-- `exp`: 10 phút (≤ thời hạn của URL CDN; IG có tham số `oe=` hết hạn — xác nhận **[P0]**).
+- `exp`: **60 phút**. Phase 0 đo thời hạn URL CDN: IG/FB `oe=` ≈ +35h…+107h, TikTok `expire=` ≈ +48h → 60 phút an toàn, đủ để người dùng mở trang lâu rồi mới bấm tải.
+- `Remote.headers` cho TikTok **bắt buộc** gồm `Referer` + `Cookie: tt_chain_token=…`. Giá trị cookie từ yt-dlp có dạng `tt_chain_token="…"` → **phải bỏ dấu ngoặc kép**, nếu không CDN trả 403.
 - Lợi ích:
   - Người dùng không đọc/sửa được URL đích → server **không thể bị dùng làm proxy mở**.
   - Không phụ thuộc cache → **nhiều instance** sau load balancer vẫn chạy đúng (§17).
@@ -267,14 +289,23 @@ struct Remote {                 // đủ để server tự tải lại
 
 ## 9. Chọn định dạng
 
-Quy tắc (sẽ tinh chỉnh theo kết quả **[P0]**):
+Quy tắc (đã cập nhật theo Phase 0):
 
-1. **MVP chỉ lấy định dạng progressive** (có cả hình và tiếng trong một file) → stream thẳng, hỗ trợ `Range`/tải tiếp.
-2. Ưu tiên `mp4` + `h264` (tương thích mọi điện thoại); nếu chỉ có `h265`/`bytevc1` (TikTok) thì vẫn cho tải nhưng ghi rõ.
-3. Mỗi độ phân giải giữ 1 định dạng tốt nhất; tối đa 3 lựa chọn (ví dụ: 1080p / 720p / 480p).
-4. Bỏ định dạng vượt `MAX_FILESIZE_MB`.
-5. Ảnh: lấy bản phân giải lớn nhất.
-6. **Phase 5**: định dạng tách hình/tiếng (FB HD) → ffmpeg ghép khi stream (`-movflags frag_keyframe+empty_moov`, xuất ra stdout). Đánh đổi: không có `Content-Length`, không tải tiếp được.
+1. **Progressive** = có cả hình và tiếng trong một file → stream thẳng, hỗ trợ `Range`/tải tiếp. Nhận diện:
+   - `vcodec != "none"` **và** `acodec != "none"` — lưu ý giá trị `null` nghĩa là **chưa rõ**, không phải "không có". IG (`1/2/3`) và FB (`sd/hd`) đều là `null` nhưng thực tế là h264 + aac.
+   - Loại format DASH tách (`vcodec="none"` hoặc `acodec="none"`).
+2. **TikTok**: loại format `download` (bản có watermark). Đưa ra 2 lựa chọn: **"HD" (h265, tới 1080p)** và **"Tương thích" (h264)**.
+3. Ưu tiên `mp4` + `h264` cho lựa chọn mặc định (xem được trên mọi điện thoại).
+4. Gộp trùng (IG trả 3 format progressive giống hệt); tối đa 3 lựa chọn mỗi item. Khi `height` là `null` (IG/FB progressive): xếp hạng theo `format_id` (`hd` > `sd`), nhãn hiển thị "HD"/"SD" thay vì "720p".
+5. Bỏ định dạng vượt `MAX_FILESIZE_MB`.
+6. **Ảnh**: IG lấy `thumbnails[-1]` (ảnh gốc, không có tham số cắt `s…x…`/`p…x…`); TikTok/FB lấy từ gallery-dl. TikTok slideshow kèm 1 file mp3 nhạc nền → lựa chọn "Tải nhạc".
+7. **HD bằng ghép ffmpeg** (IG 1080p VP9, FB tới 1440p AV1): `ffmpeg -i <video> -i <audio> -c copy -movflags frag_keyframe+empty_moov -f mp4 pipe:1`. Phase 0 đo: 0,4s, ~66 MB RAM cho reel 13s. Đánh đổi: không có `Content-Length`, không tải tiếp được; VP9/AV1 có thể không xem được trên iPhone cũ → hiển thị nhãn "HD (có thể không tương thích một số máy)". **Đưa vào MVP hay Phase 5: chưa chốt.**
+
+| Nền tảng | Progressive tốt nhất (Phase 0) | Cao nhất nếu ghép |
+|---|---|---|
+| Instagram | 720p h264 | 1080p VP9 |
+| Facebook | 720p h264 (`hd`) | 1440p AV1 |
+| TikTok | 1080p h265 / 540p h264 | – (đã progressive) |
 
 ## 10. Đa ngôn ngữ & định tuyến trang
 
@@ -344,7 +375,16 @@ Slug cụ thể sẽ chốt theo nghiên cứu từ khoá ở Phase 3.
 | `TOKEN_EXPIRED` | 410 | Token hết hạn | (tự phân tích lại) |
 | `INTERNAL` | 500 | Còn lại | Có lỗi xảy ra |
 
-Việc map stderr của yt-dlp → mã lỗi dựa trên mẫu thông điệp thu được ở Phase 0 **[P0]**.
+Mẫu stderr đã gặp ở Phase 0:
+
+| stderr | Xử lý |
+|---|---|
+| `ERROR: Unsupported URL` / `No suitable extractor found` | Thử extractor kế tiếp theo router; hết → `UNSUPPORTED_PLATFORM` |
+| `[Instagram] …: No video formats found!` | Không còn gặp khi dùng `--ignore-no-formats-error` (bài ảnh) |
+| `[facebook] …: Cannot parse data` | Fallback gallery-dl; vẫn lỗi → `NOT_FOUND` |
+| gallery-dl `HttpError: '401 Unauthorized'` | `PRIVATE_OR_LOGIN_REQUIRED` |
+
+Các mẫu chặn IP / rate limit sẽ thu thập trên VM **[P0-VM]**.
 
 ## 15. Triển khai & cập nhật tự động
 
@@ -411,7 +451,7 @@ flowchart LR
 **Phương án khi vượt** (đánh giá lại lúc cần, giá phải kiểm tra lại):
 
 1. **Thêm VPS trả phí có băng thông lớn kèm theo** (ví dụ các nhà cung cấp có gói ~20 TB/tháng giá rẻ) sau một load balancer — thiết kế stateless (§8) cho phép chạy nhiều instance mà không cần sửa code.
-2. **Chế độ tải trực tiếp từ CDN** cho nền tảng nào CDN cho phép (không cần header đặc biệt): trả link CDN cho client, không đi qua server → gần như không tốn băng thông. Đánh đổi: trải nghiệm kém hơn (có thể mở video thay vì tải). Áp dụng chọn lọc theo kết quả Phase 0.
+2. **Chế độ tải trực tiếp từ CDN cho IG/FB** — Phase 0 xác nhận CDN `*.fbcdn.net` không cần header và trả `Access-Control-Allow-Origin: *` → trình duyệt có thể `fetch()` thẳng từ CDN rồi lưu file với tên đúng (Blob + `<a download>`), **không tốn băng thông server**. TikTok video không làm được (cần `Referer` + cookie, CORS chỉ cho tiktok.com). Đánh đổi: Blob nằm trong RAM điện thoại → chỉ áp dụng cho file < ~200 MB; lớn hơn thì quay về stream qua server. Điều kiện tiên quyết: URL CDN **không gắn IP** của nơi trích xuất **[P0-VM]**. Nếu đạt, đây là đòn bẩy lớn nhất: IG + FB có thể chiếm phần lớn lưu lượng.
 3. **Cache dùng chung** (Redis) khi có nhiều instance, để không phân tích lại cùng một link.
 4. **Sidecar yt-dlp thường trực** để giảm CPU/RAM cho bước phân tích.
 
@@ -438,3 +478,5 @@ flowchart LR
 | ADR-5 | SSR, không SPA | SEO, tốc độ mobile | React/Vue SPA |
 | ADR-6 | Ngôn ngữ theo URL + hreflang | Google tự phục vụ đúng ngôn ngữ | Tự redirect theo `Accept-Language`/IP |
 | ADR-7 | Oracle Always Free làm host chính | Không ngủ, băng thông lớn | Render free (ngủ, băng thông thấp) |
+| ADR-8 | Thêm gallery-dl cho bài ảnh TikTok/FB; ảnh IG lấy qua yt-dlp | Phase 0: yt-dlp không hỗ trợ TikTok `/photo/`, FB post ảnh; gallery-dl bị 401 với IG | Tự viết parser ảnh (bảo trì nặng) |
+| ADR-9 | Thumbnail nhúng thẳng từ CDN, `/thumb` chỉ dự phòng | Phase 0: CORP cho phép cross-origin ở cả 3 CDN | Luôn proxy thumbnail (tốn băng thông vô ích) |
