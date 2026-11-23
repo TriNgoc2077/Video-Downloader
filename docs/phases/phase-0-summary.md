@@ -1,6 +1,6 @@
 # Phase 0 — Kiểm tra tính khả thi · Tóm tắt
 
-> Thời gian: 2026-11-23 → (chờ phần VM) · Trạng thái: **Hoàn thành một phần** — xong phần local, phần VM Oracle chờ tài khoản
+> Thời gian: 2026-11-23 → 2026-11-23 · Trạng thái: **Hoàn thành (local)** — phần VM Oracle dời sang đầu Phase 4
 > Công cụ: yt-dlp 2026.10.26, gallery-dl 1.32.21, ffmpeg 8.0.1 · Script: [`spikes/phase0/`](../../spikes/phase0/)
 
 ## 1. Mục tiêu
@@ -26,7 +26,7 @@ Xác nhận yt-dlp (và công cụ bổ sung nếu cần) lấy được nội d
 | IG reel | ✅ | – | 2,4–3,0s | progressive h264 720p + DASH VP9 tới 1080p |
 | IG bài ảnh (carousel) | ❌ `No video formats found` → ✅ với `--ignore-no-formats-error` | ❌ 401 (cần đăng nhập) | 3,3s | 6 ảnh, bản gốc 941×1672 |
 | FB reel | ✅ | – | 2,6s | progressive h264 `sd` 360p / `hd` 720p + DASH AV1 tới 1440p |
-| FB bài viết (ảnh) | ❌ `Cannot parse data` | ✅ | 3,1s | 1 ảnh png (**cần bạn xác nhận bài có đúng 1 ảnh**) |
+| FB bài viết (ảnh) | ❌ `Cannot parse data` | ✅ | 3,1s | 1 ảnh png (đã xác nhận: bài có đúng 1 ảnh) |
 
 5 lần trích xuất IG liên tiếp từ cùng IP: không bị chặn, 2,4–2,9s mỗi lần.
 
@@ -56,6 +56,10 @@ Xác nhận yt-dlp (và công cụ bổ sung nếu cần) lấy được nội d
 - Khởi động yt-dlp: 0,47s, ~50 MB. Một lượt trích xuất: ~68 MB RAM peak.
 - gallery-dl: ~46–52 MB.
 
+### 3.5 Kiểm chứng lại
+
+Sau khi gộp các bước vào script, chạy lại toàn bộ (`extract.py` → `analyze.py`, nhãn `verify`): **6/6 mẫu lấy được nội dung, 6/6 URL CDN tải thử thành công (206)** — gồm TikTok video sau khi bỏ dấu ngoặc ở cookie.
+
 ## 4. Phát hiện / bài học
 
 1. **yt-dlp chỉ chuyên video** — bài ảnh TikTok và FB cần **gallery-dl**; ảnh IG lấy được từ yt-dlp với `--ignore-no-formats-error` (danh sách `thumbnails`, phần tử cuối là ảnh gốc). gallery-dl không dùng được cho IG (401).
@@ -75,21 +79,20 @@ Xác nhận yt-dlp (và công cụ bổ sung nếu cần) lấy được nội d
 | Token TTL 60 phút (thay vì 10) | URL CDN sống ≥ 48h | ✅ §8 |
 | Quy tắc nhận diện progressive: `vcodec`/`acodec` là `null` = chưa rõ | Mục 3.2 | ✅ §9 |
 | Loại format TikTok `download` (watermark) | Mục 3.2 | ✅ §9 |
-
-### Kiểm chứng lại
-
-Sau khi gộp các bước vào script, chạy lại toàn bộ (`extract.py` → `analyze.py`, nhãn `verify`): **6/6 mẫu lấy được nội dung, 6/6 URL CDN tải thử thành công (206)** — gồm TikTok video sau khi bỏ dấu ngoặc ở cookie.
+| **HD ghép bằng ffmpeg có trong MVP** (mặc định vẫn h264) | Rẻ; chốt sau Phase 0 | ✅ PLAN D13, §9, ADR-10 |
+| **"Tải tất cả": ZIP + lưu cả loạt** (Web Share vào Ảnh / tải lần lượt) | Người dùng cần cả hai | ✅ PLAN D14, §5.3, ADR-11 |
+| Không thêm link mẫu; lỗi phát sinh khi dùng thật xử lý dần | Chốt sau Phase 0 | ✅ PLAN D15 |
 
 ## 6. Việc còn tồn đọng
 
-- [ ] **Chạy lại toàn bộ trên VM Oracle** (`python -I extract.py --label oracle` + `analyze.py --label oracle`) → kết luận về chặn IP datacenter.
-- [ ] Trên VM: trích xuất ở VM, tải URL CDN từ máy nhà → kiểm tra URL IG/FB có gắn IP không (quyết định khả năng "tải trực tiếp từ CDN").
-- [ ] Xác nhận số ảnh thực tế của bài FB mẫu (gallery-dl trả 1 ảnh).
-- [ ] Thêm mẫu: FB bài viết có video, IG bài trộn ảnh + video, IG story công khai, link `facebook.com/share/...`.
+- [x] Xác nhận số ảnh thực tế của bài FB mẫu: đúng 1 ảnh.
+- [ ] **Chạy lại toàn bộ trên VM Oracle** (`python -I extract.py --label oracle` + `analyze.py --label oracle`) → kết luận về chặn IP datacenter. *Dời sang đầu Phase 4.*
+- [ ] Trên VM: trích xuất ở VM, tải URL CDN từ máy nhà → kiểm tra URL IG/FB có gắn IP không (quyết định khả năng "tải trực tiếp từ CDN"). *Dời sang Phase 4.*
+- [ ] ~~Thêm mẫu (FB bài có video, IG trộn ảnh + video, IG story, `facebook.com/share/...`)~~ — không làm; xử lý khi gặp lỗi thực tế (D15).
 
 ## 7. Đầu vào cho Phase 1
 
-- Hai extractor sau `Extractor` trait: `YtDlp`, `GalleryDl`; router theo URL.
-- MVP: progressive (IG/FB 720p, TikTok 1080p h265 + 540p h264) + ảnh; stream qua server với `Range`.
-- Token phải mang theo `Referer` + cookie (TikTok).
-- Câu hỏi cần chốt trước Phase 1 (xem mục "Chưa chốt" trong PLAN.md): đưa HD (ffmpeg ghép) vào MVP? Có làm "Tải tất cả" (ZIP) trong MVP?
+- Hai extractor sau `Extractor` trait: `YtDlp`, `GalleryDl`; router theo URL đã mở link rút gọn.
+- MVP: progressive (IG/FB 720p, TikTok 1080p h265 + 540p h264), **HD ghép bằng ffmpeg** (IG 1080p, FB 1440p), ảnh, mp3; stream qua server với `Range` (trừ HD ghép).
+- `/zip/{token}` cho "Tải tất cả"; phía giao diện (Phase 2) thêm lưu cả loạt qua Web Share.
+- Token mang theo `Referer` + cookie đã bỏ ngoặc kép (TikTok); token HD chứa 2 nguồn (hình + tiếng).

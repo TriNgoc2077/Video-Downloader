@@ -47,8 +47,8 @@
 | ID | Yêu cầu |
 |---|---|
 | F1 | Dán link → nhận diện nền tảng → hiển thị preview (thumbnail, tiêu đề, tác giả, thời lượng) |
-| F2 | Chọn chất lượng; tải video (mp4) hoặc ảnh (jpg) |
-| F3 | Bài nhiều media (IG carousel, TikTok slideshow): liệt kê từng item, tải từng cái |
+| F2 | Chọn chất lượng (gồm HD ghép bằng ffmpeg); tải video (mp4), ảnh (jpg/png) hoặc nhạc (mp3) |
+| F3 | Bài nhiều media (IG carousel, TikTok slideshow): liệt kê từng item, tải từng cái, hoặc **"Tải tất cả"** dạng ZIP / lưu cả loạt (§5.3) |
 | F4 | File tải về với tên dễ đọc, lưu thẳng về thiết bị |
 | F5 | PWA: cài lên màn hình chính; Android nhận link qua "Chia sẻ" |
 | F6 | Trang hướng dẫn cài PWA, FAQ, pháp lý (Điều khoản, Quyền riêng tư, Bản quyền/DMCA) |
@@ -185,6 +185,26 @@ sequenceDiagram
     Note over S,B: Stream từng chunk, không ghi đĩa,<br/>bộ nhớ ~ vài trăm KB / lượt tải
 ```
 
+Với định dạng **HD ghép**, token chứa 2 nguồn (hình + tiếng); server chạy `ffmpeg -c copy … -f mp4 pipe:1` và stream stdout của ffmpeg về client (không `Content-Length`, không `Range`).
+
+### 5.3 Tải tất cả
+
+Bài nhiều media có nút **"Tải tất cả (N)"** mở ra các lựa chọn. Trang tự chọn mặc định theo thiết bị, người dùng vẫn đổi được:
+
+| Cách | Hoạt động | Hợp với | Hạn chế |
+|---|---|---|---|
+| **Lưu vào Ảnh / Thư viện** (mặc định trên điện thoại) | JS tải lần lượt từng file qua `/dl/{token}` (cùng domain) thành `Blob` → `navigator.share({ files })` → bảng chia sẻ của hệ điều hành → "Lưu N ảnh/video" | iPhone (Safari), Android Chrome | Dữ liệu nằm trong RAM điện thoại → giới hạn tổng dung lượng (mặc định ~150 MB), vượt thì đề xuất ZIP. Một số máy không hỗ trợ chia sẻ file → ẩn lựa chọn này (`navigator.canShare`) |
+| **Tải lần lượt** (mặc định trên máy tính) | JS kích hoạt tải từng file, cách nhau ~400 ms | Chrome/Edge/Firefox máy tính, Android | Trình duyệt hỏi "Cho phép tải nhiều file" ở lần đầu; iPhone Safari xử lý kém → không dùng mặc định trên iOS |
+| **ZIP** | `GET /zip/{token}` → server stream ZIP (chế độ *store*, không nén vì jpg/mp4 đã nén sẵn) | Mọi thiết bị, bài rất nhiều file / dung lượng lớn | Phải giải nén; trên iPhone file vào app Tệp |
+
+Chi tiết:
+
+- **Hai bước trên iOS**: Safari chỉ cho gọi `navigator.share` ngay sau một lần bấm, mà tải file mất vài giây làm mất "lượt bấm" đó. Vì vậy luồng là: bấm "Tải tất cả" → thanh tiến độ "Đang chuẩn bị 12/29…" → hiện nút **"Lưu vào Ảnh"** → người dùng bấm lần nữa để mở bảng chia sẻ.
+- Tải song song tối đa 3 file một lúc, có thanh tiến độ, nút Huỷ.
+- Có cùng cơ chế cho **một file**: trên iPhone, nút "Lưu vào Ảnh" giải quyết chuyện file tải về chỉ vào app Tệp (§11).
+- Video HD ghép (VP9/AV1) không đưa vào "Lưu vào Ảnh" mặc định trên iOS, vì app Ảnh có thể không nhận; mặc định dùng bản h264.
+- ZIP: tên file `PasteGo_<nền tảng>_<id>.zip`, bên trong đánh số `01.jpg`, `02.jpg`, … `audio.mp3`. Giới hạn tổng `MAX_ZIP_MB` (mặc định 1000).
+
 ## 6. API
 
 ### `POST /api/resolve`
@@ -227,8 +247,8 @@ Lỗi: `4xx/5xx` với `{ "error": { "code": "PRIVATE_OR_LOGIN_REQUIRED", "messa
 ### `GET /thumb/{token}` (dự phòng)
 Phase 0 xác nhận cả ba CDN cho nhúng ảnh từ domain khác (`CORP: cross-origin` hoặc không đặt) → mặc định `thumbnail_url` là **URL CDN trực tiếp**, `<img referrerpolicy="no-referrer">`. `/thumb` chỉ bật khi một nền tảng đổi chính sách (cấu hình theo nền tảng).
 
-### `GET /zip/{token}` (nếu chốt đưa vào MVP)
-Stream file ZIP (không nén, chế độ *store*) gồm toàn bộ ảnh/video của một bài — tránh phải tải 29 ảnh từng cái trên điện thoại. Không ghi đĩa: tải lần lượt từng file từ CDN và ghi thẳng vào luồng ZIP.
+### `GET /zip/{token}`
+Stream file ZIP (không nén, chế độ *store*) gồm toàn bộ ảnh/video của một bài (§5.3). Không ghi đĩa: tải lần lượt từng file từ CDN và ghi thẳng vào luồng ZIP. `/api/resolve` trả thêm `zip_url` khi bài có từ 2 media trở lên.
 
 ### `GET /share?url=…` (PWA Share Target)
 Nhận link từ menu "Chia sẻ" của Android → render trang chủ với link điền sẵn và tự phân tích.
@@ -265,7 +285,13 @@ struct Format {
     height: Option<u32>,
     filesize: Option<u64>,
     has_audio: bool,
-    source: Remote,
+    compat: Compat,             // H264 (xem được mọi nơi) | Limited (h265/VP9/AV1)
+    source: Source,
+}
+
+enum Source {
+    Direct(Remote),                         // progressive / ảnh / mp3
+    Muxed { video: Remote, audio: Remote }, // HD: ffmpeg ghép khi stream
 }
 
 struct Remote {                 // đủ để server tự tải lại
@@ -278,7 +304,7 @@ struct Remote {                 // đủ để server tự tải lại
 
 **Thiết kế: token tự chứa, mã hoá** (không cần tra cache khi tải).
 
-- Nội dung: `{ v: 1, remote: Remote, filename, kind, exp }` → serialize (JSON hoặc postcard) → mã hoá **XChaCha20-Poly1305** với khoá `TOKEN_KEY` → base64url.
+- Nội dung: `{ v: 1, source: Source, filename, kind, exp }` (token `/zip` chứa danh sách `Source` của mọi item) → serialize (JSON hoặc postcard) → mã hoá **XChaCha20-Poly1305** với khoá `TOKEN_KEY` → base64url.
 - `exp`: **60 phút**. Phase 0 đo thời hạn URL CDN: IG/FB `oe=` ≈ +35h…+107h, TikTok `expire=` ≈ +48h → 60 phút an toàn, đủ để người dùng mở trang lâu rồi mới bấm tải.
 - `Remote.headers` cho TikTok **bắt buộc** gồm `Referer` + `Cookie: tt_chain_token=…`. Giá trị cookie từ yt-dlp có dạng `tt_chain_token="…"` → **phải bỏ dấu ngoặc kép**, nếu không CDN trả 403.
 - Lợi ích:
@@ -299,7 +325,7 @@ Quy tắc (đã cập nhật theo Phase 0):
 4. Gộp trùng (IG trả 3 format progressive giống hệt); tối đa 3 lựa chọn mỗi item. Khi `height` là `null` (IG/FB progressive): xếp hạng theo `format_id` (`hd` > `sd`), nhãn hiển thị "HD"/"SD" thay vì "720p".
 5. Bỏ định dạng vượt `MAX_FILESIZE_MB`.
 6. **Ảnh**: IG lấy `thumbnails[-1]` (ảnh gốc, không có tham số cắt `s…x…`/`p…x…`); TikTok/FB lấy từ gallery-dl. TikTok slideshow kèm 1 file mp3 nhạc nền → lựa chọn "Tải nhạc".
-7. **HD bằng ghép ffmpeg** (IG 1080p VP9, FB tới 1440p AV1): `ffmpeg -i <video> -i <audio> -c copy -movflags frag_keyframe+empty_moov -f mp4 pipe:1`. Phase 0 đo: 0,4s, ~66 MB RAM cho reel 13s. Đánh đổi: không có `Content-Length`, không tải tiếp được; VP9/AV1 có thể không xem được trên iPhone cũ → hiển thị nhãn "HD (có thể không tương thích một số máy)". **Đưa vào MVP hay Phase 5: chưa chốt.**
+7. **HD bằng ghép ffmpeg** (IG 1080p VP9, FB tới 1440p AV1): `ffmpeg -i <video> -i <audio> -c copy -movflags frag_keyframe+empty_moov -f mp4 pipe:1`. Phase 0 đo: 0,4s, ~66 MB RAM cho reel 13s. Đánh đổi: không có `Content-Length`, không tải tiếp được; VP9/AV1 có thể không xem được trên iPhone cũ → hiển thị nhãn "HD (có thể không tương thích một số máy)". **Đã chốt: có trong MVP.** Lựa chọn mặc định vẫn là bản h264; HD là lựa chọn thêm. ffmpeg chạy chung semaphore với nhóm "tác vụ nặng" (`FFMPEG_MAX_CONCURRENCY`, mặc định 4) và bị kill khi client ngắt kết nối.
 
 | Nền tảng | Progressive tốt nhất (Phase 0) | Cao nhất nếu ghép |
 |---|---|---|
@@ -336,7 +362,7 @@ Slug cụ thể sẽ chốt theo nghiên cứu từ khoá ở Phase 3.
 - **iOS**: không hỗ trợ Share Target. Hướng dẫn: Safari → Chia sẻ → "Thêm vào MH chính"; dùng nút **"Dán"** (Clipboard API, cần người dùng bấm).
 - **Service worker**: chỉ cache tài nguyên tĩnh (CSS, JS, icon, trang offline). **Không** đụng tới `/api/*`, `/dl/*` để không làm hỏng stream file lớn.
 - **Trang hướng dẫn** `/huong-dan-cai-dat`: tự nhận diện Android / iOS để hiện đúng hướng dẫn (ảnh minh hoạ từng bước), có nút "Cài đặt" dùng sự kiện `beforeinstallprompt` trên Android.
-- Lưu ý cho FAQ: trên iPhone, file tải về nằm trong app **Tệp (Files)** → hướng dẫn "Lưu video" vào Ảnh.
+- Trên iPhone, tải bình thường thì file vào app **Tệp (Files)**. Nút **"Lưu vào Ảnh"** (Web Share, §5.3) lưu thẳng vào app Ảnh; FAQ vẫn hướng dẫn cách chuyển từ Tệp sang Ảnh cho máy không hỗ trợ.
 
 ## 12. SEO
 
@@ -425,6 +451,8 @@ flowchart LR
 | `EXTRACT_PROXY_URL` | rỗng | Proxy dân dụng cho bước phân tích (nếu cần) |
 | `MAX_FILESIZE_MB` | `500` | |
 | `MAX_DURATION_SECS` | `3600` | |
+| `MAX_ZIP_MB` | `1000` | Tổng dung lượng tối đa một file ZIP |
+| `FFMPEG_MAX_CONCURRENCY` | `4` | Số lượt ghép HD đồng thời |
 | `RATE_LIMIT_RESOLVE_PER_MIN` | `10` | |
 | `MAX_STREAMS_PER_IP` | `3` | |
 | `CONTACT_EMAIL` | `tringoc.4w@gmail.com` | Hiển thị ở trang Liên hệ / DMCA |
@@ -480,3 +508,5 @@ flowchart LR
 | ADR-7 | Oracle Always Free làm host chính | Không ngủ, băng thông lớn | Render free (ngủ, băng thông thấp) |
 | ADR-8 | Thêm gallery-dl cho bài ảnh TikTok/FB; ảnh IG lấy qua yt-dlp | Phase 0: yt-dlp không hỗ trợ TikTok `/photo/`, FB post ảnh; gallery-dl bị 401 với IG | Tự viết parser ảnh (bảo trì nặng) |
 | ADR-9 | Thumbnail nhúng thẳng từ CDN, `/thumb` chỉ dự phòng | Phase 0: CORP cho phép cross-origin ở cả 3 CDN | Luôn proxy thumbnail (tốn băng thông vô ích) |
+| ADR-10 | HD ghép bằng ffmpeg trong MVP, mặc định vẫn h264 | Rẻ (0,4s, ~66 MB); người dùng muốn chất lượng cao | Chỉ progressive 720p |
+| ADR-11 | "Tải tất cả" = ZIP + lưu cả loạt (Web Share / tải lần lượt) | ZIP chắc chắn chạy mọi nơi; lưu cả loạt tiện hơn, nhất là vào app Ảnh | Chỉ ZIP (phải giải nén); chỉ tải lần lượt (iOS xử lý kém) |

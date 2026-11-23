@@ -1,6 +1,6 @@
 # Kế hoạch dự án — Web tải video Instagram / Facebook / TikTok
 
-> Trạng thái: **Phase 0 — xong phần local, chờ VM Oracle** ([tóm tắt](phases/phase-0-summary.md))
+> Trạng thái: **Phase 0 xong (local)**, phần VM dời sang Phase 4 ([tóm tắt](phases/phase-0-summary.md)) · Tiếp theo: Phase 1
 > Cập nhật lần cuối: 2026-11-23
 > Chi tiết kỹ thuật: [system-design.md](system-design.md)
 
@@ -29,19 +29,20 @@
 | D10 | Tài liệu dự án ở `docs/`; **mỗi phase xong có 1 bản tóm tắt** trong `docs/phases/` | Theo [template](phases/TEMPLATE.md) |
 | D11 | Tên thương hiệu: **PasteGo** (cũng là tên miền) | Đuôi tên miền chọn sau, trước Phase 3 |
 | D12 | Giấy phép mã nguồn: **MIT** | Xem [LICENSE](../LICENSE) |
+| D13 | **HD bằng ffmpeg ghép hình + tiếng** có trong MVP | IG 1080p, FB 1440p; kèm nhãn tương thích (system-design §9) |
+| D14 | **"Tải tất cả"** có trong MVP, 2 cách: **ZIP** và **lưu cả loạt** (Web Share → Ảnh/Thư viện, hoặc tải lần lượt) | system-design §5.3 |
+| D15 | Bộ link mẫu Phase 0 là đủ; lỗi mới phát hiện khi dùng thật sẽ xử lý dần | Canary + log lỗi theo nền tảng (Phase 4) |
 
 ### Chưa chốt
 
 - **Đuôi tên miền** của PasteGo (`.com`, `.vn`, `.app`…) — cần trước Phase 3 (SEO).
-- **Tài khoản Oracle** — phần Phase 0 trên VM làm sau khi có tài khoản.
-- **HD bằng ffmpeg ghép** (IG 1080p, FB 1440p) — đưa vào MVP hay để Phase 5? (Phase 0: rẻ, 0,4s; nhưng VP9/AV1 có thể không xem được trên iPhone cũ.)
-- **"Tải tất cả" dạng ZIP** cho bài nhiều ảnh — đưa vào MVP? (TikTok mẫu có 29 ảnh.)
+- **Tài khoản Oracle** — chạy lại Phase 0 trên VM ở đầu Phase 4.
 
 ## 3. Lộ trình
 
 Mỗi phase có **điều kiện hoàn thành** rõ ràng và kết thúc bằng tài liệu `docs/phases/phase-N-summary.md`.
 
-### Phase 0 — Kiểm tra tính khả thi · ⏳ local xong, VM chờ
+### Phase 0 — Kiểm tra tính khả thi · ✅ local xong (phần VM dời sang Phase 4)
 Chạy yt-dlp (+ gallery-dl cho bài ảnh) với link mẫu trên **máy local**, sau đó trên **VM Oracle**:
 - IG: reel, carousel, story công khai · FB: video, reel · TikTok: video, slideshow ảnh
 
@@ -50,12 +51,12 @@ Ghi lại cho mỗi link: có mp4 progressive (sẵn hình + tiếng) không; li
 ✅ Xong khi: có bảng kết quả 3 nền tảng × 2 môi trường + kết luận **đi tiếp / cần proxy dân dụng / chuyển server nhà**.
 
 ### Phase 1 — Backend lõi (Rust)
-Nhận diện + chuẩn hoá URL, `Extractor` trait + yt-dlp, `/api/resolve`, `/dl/{token}`, `/thumb/{token}`, token mã hoá, rate limit, whitelist, giới hạn dung lượng. Unit test + integration test với extractor giả lập.
+Nhận diện + chuẩn hoá URL (mở link rút gọn), `Extractor` trait + yt-dlp + gallery-dl + router, `/api/resolve`, `/dl/{token}` (progressive + HD ghép bằng ffmpeg), `/zip/{token}`, token mã hoá, rate limit, whitelist, giới hạn dung lượng. Unit test + integration test với extractor giả lập.
 
-✅ Xong khi: `curl` tải được video cả 3 nền tảng; server không ghi file xuống đĩa; RAM ổn định với 20 lượt tải đồng thời.
+✅ Xong khi: `curl` tải được video (thường + HD), ảnh và ZIP cả 3 nền tảng; server không ghi file xuống đĩa; RAM ổn định với 20 lượt tải đồng thời.
 
 ### Phase 2 — Giao diện mobile-first + PWA
-Trang chủ, trang kết quả (preview, chọn chất lượng, carousel), trạng thái lỗi rõ ràng, tiếng Việt. PWA: manifest, service worker (chỉ cache tài nguyên tĩnh), Share Target, **trang hướng dẫn cài PWA** (Android / iOS).
+Trang chủ, trang kết quả (preview, chọn chất lượng, carousel, **"Tải tất cả": ZIP / lưu cả loạt**, nút **"Lưu vào Ảnh"** qua Web Share), trạng thái lỗi rõ ràng, tiếng Việt. PWA: manifest, service worker (chỉ cache tài nguyên tĩnh), Share Target, **trang hướng dẫn cài PWA** (Android / iOS).
 
 ✅ Xong khi: tải trọn vẹn trên Android Chrome + iPhone Safari; cài được PWA trên cả hai; Lighthouse mobile ≥ 95.
 
@@ -65,9 +66,9 @@ Trang chủ, trang kết quả (preview, chọn chất lượng, carousel), tr�
 ✅ Xong khi: trang được index, Search Console không lỗi, Core Web Vitals xanh.
 
 ### Phase 4 — Deploy + vận hành
-Docker (arm64) trên Oracle VM + Caddy + tên miền, CI/CD GitHub Actions, tự rebuild khi yt-dlp có bản mới, canary mỗi giờ, analytics không cookie.
+**Chạy lại Phase 0 trên VM** (chặn IP datacenter? URL CDN có gắn IP?) → điều chỉnh nếu cần. Docker (arm64) trên Oracle VM + Caddy + tên miền, CI/CD GitHub Actions, tự rebuild khi yt-dlp có bản mới, canary mỗi giờ, analytics không cookie.
 
 ✅ Xong khi: chạy ổn định 1 tuần; canary phát hiện được lỗi khi cố tình làm hỏng; rollback tự động hoạt động.
 
 ### Phase 5 — Mở rộng (sau MVP)
-Tiếng Anh (`/en/`, hreflang) · ffmpeg mux HD cho FB · YouTube Shorts / X / Threads · sidecar Python · proxy dân dụng nếu bị chặn · chế độ cá nhân với cookies · kế hoạch scale chục nghìn người/ngày (system-design §17).
+Tiếng Anh (`/en/`, hreflang) · YouTube Shorts / X / Threads · sidecar Python · proxy dân dụng nếu bị chặn · chế độ cá nhân với cookies · kế hoạch scale chục nghìn người/ngày (system-design §17).
