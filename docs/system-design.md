@@ -248,9 +248,14 @@ Response `200` (`src/routes/api.rs` — kiểu response riêng, **không bao gi�
 Lỗi: `4xx/5xx` với `{ "error": { "code": "PRIVATE_OR_LOGIN_REQUIRED", "message": "…" } }` (§14).
 
 ### `GET /dl/{token}`
-- `200` hoặc `206` (khi có `Range`) — body là file.
-- Header: `Content-Type`, `Content-Length` (nếu CDN cung cấp), `Accept-Ranges`, `Content-Disposition: attachment; filename="ascii.mp4"; filename*=UTF-8''<tên-utf8>`.
-- `410 Gone` khi token hết hạn → giao diện tự gọi lại `/api/resolve`.
+- `200` hoặc `206` (khi có `Range`) — body là file, **stream** (không đệm cả file, không ghi đĩa). `src/stream/`.
+- **Bản thường (`Source::Direct`)**: gửi lên CDN **chỉ** header trong token + `Range` hợp lệ (một khoảng `bytes=…`) + `If-Range`; không bao giờ chuyển header của điện thoại. Trả về **chỉ** `Content-Length`, `Content-Range`, `Accept-Ranges`, `ETag`, `Last-Modified` của CDN (không `Set-Cookie`, CORS, `Content-Encoding`) + header của mình: `Content-Type` (theo đuôi file), `Content-Disposition: attachment; filename="ascii.mp4"; filename*=UTF-8''<tên-utf8>`, `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`. CDN 403/401/429 → `UPSTREAM_BLOCKED`, 404/4xx khác → `NOT_FOUND`, 416 → chuyển nguyên 416.
+- **Bản ghép (`Source::Muxed`)**: ffmpeg (§9.7) → 200, không `Content-Length`, `Accept-Ranges: none`. Chờ byte đầu tiên **trước** khi gửi header (tối đa 30s) để lỗi CDN vẫn trả được mã lỗi đúng.
+- **Giới hạn dung lượng**: biết trước (`Content-Length`, hoặc **tổng** trong `Content-Range` khi 206) mà vượt `MAX_FILESIZE_MB` → `413 TOO_LARGE`; không biết trước → đếm byte khi stream, vượt thì **cắt kết nối**.
+- Hỏng giữa chừng (CDN lỗi hoặc đứt, CDN im lặng quá 30s, ffmpeg thoát với mã lỗi, vượt dung lượng) → **cắt kết nối** chứ không kết thúc êm, để điện thoại báo tải lỗi thay vì lưu file thiếu.
+- `410 Gone` khi token hết hạn → giao diện tự gọi lại `/api/resolve`. Token `/zip` gửi vào `/dl` → `400 INVALID_TOKEN`.
+- Kiểm chứng với CDN thật ở M6: TikTok video có cookie (h264 576×1024), IG reel ghép 1080p (VP9 + AAC, 3,5 MB), FB reel ghép 1440p AV1 (stream bình thường, đọc 21 MB rồi ngắt → ffmpeg bị kill), ảnh + MP3 slideshow TikTok chỉ với `Referer`, `Range: bytes=1000000-` → 206 đúng phần còn lại.
+- Lưu ý: axum trả lời `HEAD` bằng chính handler `GET` → `HEAD` vào link HD sẽ khởi động rồi kill ffmpeg. Không được bọc `/dl` bằng lớp nén (hỏng `Range`/`Content-Length`).
 
 ### `GET /thumb/{token}` (dự phòng)
 Phase 0 xác nhận cả ba CDN cho nhúng ảnh từ domain khác (`CORP: cross-origin` hoặc không đặt) → mặc định `thumbnail_url` là **URL CDN trực tiếp**, `<img referrerpolicy="no-referrer">`. `/thumb` chỉ bật khi một nền tảng đổi chính sách (cấu hình theo nền tảng).
@@ -336,7 +341,7 @@ Quy tắc (đã cập nhật theo Phase 0):
 4. Gộp trùng (IG trả 3 format progressive giống hệt); tối đa 3 lựa chọn mỗi item. Nhãn độ phân giải lấy theo **cạnh ngắn**, làm tròn xuống mức chuẩn (TikTok 576×1024 → "540p"). Bản ghép chỉ được đưa ra khi hình lớn hơn bản progressive; IG/FB progressive không có kích thước → **giả định 720p** (đo ở Phase 0). Kết quả M3: TikTok `540p` + `1080p` (h265) · IG `HD` + `1080p` (ghép) · FB `HD` + `1440p` (ghép) + `SD`. Khi `height` là `null` (IG/FB progressive): xếp hạng theo `format_id` (`hd` > `sd`), nhãn hiển thị "HD"/"SD" thay vì "720p".
 5. Bỏ định dạng vượt `MAX_FILESIZE_MB`.
 6. **Ảnh**: IG lấy `thumbnails[-1]` (ảnh gốc, không có tham số cắt `s…x…`/`p…x…`); TikTok/FB lấy từ gallery-dl. TikTok slideshow kèm 1 file mp3 nhạc nền → lựa chọn "Tải nhạc".
-7. **HD bằng ghép ffmpeg** (IG 1080p VP9, FB tới 1440p AV1): `ffmpeg -i <video> -i <audio> -c copy -movflags frag_keyframe+empty_moov -f mp4 pipe:1`. Phase 0 đo: 0,4s, ~66 MB RAM cho reel 13s. Đánh đổi: không có `Content-Length`, không tải tiếp được; VP9/AV1 có thể không xem được trên iPhone cũ → hiển thị nhãn "HD (có thể không tương thích một số máy)". **Đã chốt: có trong MVP.** Lựa chọn mặc định vẫn là bản h264; HD là lựa chọn thêm. ffmpeg chạy chung semaphore với nhóm "tác vụ nặng" (`FFMPEG_MAX_CONCURRENCY`, mặc định 4) và bị kill khi client ngắt kết nối.
+7. **HD bằng ghép ffmpeg** (IG 1080p VP9, FB tới 1440p AV1), lệnh thật trong `src/stream/mux.rs`: `ffmpeg -nostdin -hide_banner -loglevel error` + cho **mỗi** input `-protocol_whitelist https,tls,tcp -rw_timeout 30000000 [-user_agent …] [-headers "Referer: …\r\nCookie: …\r\n"] -i <url>` + `-map 0:v:0 -map 1:a:0 -c copy -xerror -movflags frag_keyframe+empty_moov -f mp4 pipe:1`. **`-xerror` bắt buộc**: thiếu nó, ffmpeg coi kết nối CDN bị đứt giữa chừng là kết thúc bình thường (exit 0) → điện thoại lưu nửa video như tải xong (có test). `-rw_timeout`: CDN im lặng 30s thì bỏ, không giữ chỗ ffmpeg mãi. Hết chỗ (`FFMPEG_MAX_CONCURRENCY`) → chờ tối đa 10s rồi `503 BUSY`. Phase 0 đo: 0,4s, ~66 MB RAM cho reel 13s. Đánh đổi: không có `Content-Length`, không tải tiếp được; VP9/AV1 có thể không xem được trên iPhone cũ → hiển thị nhãn "HD (có thể không tương thích một số máy)". **Đã chốt: có trong MVP.** Lựa chọn mặc định vẫn là bản h264; HD là lựa chọn thêm. ffmpeg chạy chung semaphore với nhóm "tác vụ nặng" (`FFMPEG_MAX_CONCURRENCY`, mặc định 4) và bị kill khi client ngắt kết nối.
 
 | Nền tảng | Progressive tốt nhất (Phase 0) | Cao nhất nếu ghép |
 |---|---|---|
@@ -388,7 +393,7 @@ Slug cụ thể sẽ chốt theo nghiên cứu từ khoá ở Phase 3.
 
 | Mối đe doạ | Biện pháp |
 |---|---|
-| SSRF / dùng server tải URL bất kỳ | Whitelist domain trong `platform.rs`; `--use-extractors` chỉ 3 nền tảng; `--` trước URL; `/dl` chỉ nhận token do server mã hoá |
+| SSRF / dùng server tải URL bất kỳ | Whitelist domain trong `platform.rs`; `--use-extractors` chỉ 3 nền tảng; `--` trước URL; `/dl` chỉ nhận token do server mã hoá; URL trong token phải là https thuộc **danh sách CDN** (`src/stream/mod.rs`: `fbcdn.net`, `cdninstagram.com`, `tiktokcdn.com`, `tiktokcdn-us.com`, `tiktok.com`, `tiktokv.com`, `ibyteimg.com`; ngoài danh sách → 500 + log `error` kèm host), redirect của CDN tối đa 3 bước và cũng phải trong danh sách. **Kẽ hở chấp nhận**: ffmpeg tự đi theo redirect HTTP mà không kiểm tra danh sách (chỉ bị giới hạn giao thức `https,tls,tcp`); dòng lệnh ffmpeg chứa URL ký số + cookie nên thấy được qua `ps` / `/proc/*/cmdline` trên máy chủ — chấp nhận được khi chạy trong container riêng (Phase 4) |
 | Spam `/api/resolve` | Rate limit theo IP (mặc định 10 req/phút, burst 5); single-flight cho URL trùng; Turnstile chỉ thêm khi cần |
 | Chiếm băng thông | Tối đa 3 stream đồng thời / IP; `MAX_FILESIZE_MB` (mặc định 500); `MAX_DURATION_SECS` |
 | Chèn tham số vào yt-dlp | Không nối chuỗi shell — truyền mảng tham số qua `tokio::process::Command`; URL đã chuẩn hoá |
@@ -409,6 +414,7 @@ Slug cụ thể sẽ chốt theo nghiên cứu từ khoá ở Phase 3.
 | `UPSTREAM_BLOCKED` | 503 | Nền tảng chặn / giới hạn server | Nền tảng đang chặn tạm thời |
 | `TIMEOUT` | 504 | yt-dlp quá thời gian | Quá thời gian xử lý, thử lại |
 | `TOO_LARGE` | 413 | Vượt giới hạn dung lượng/thời lượng | File quá lớn |
+| `BUSY` | 503 | Hết chỗ chạy ffmpeg (bản HD ghép) sau 10s chờ | Máy chủ đang bận, thử lại sau ít phút |
 | `INVALID_TOKEN` | 400 | Token bị sửa / không giải mã được | Link tải không hợp lệ |
 | `TOKEN_EXPIRED` | 410 | Token hết hạn | (tự phân tích lại) |
 | `INTERNAL` | 500 | Còn lại | Có lỗi xảy ra |
@@ -423,6 +429,8 @@ Mẫu stderr đã gặp ở Phase 0:
 | gallery-dl `HttpError: '401 Unauthorized'` | `PRIVATE_OR_LOGIN_REQUIRED` |
 
 Bổ sung khi làm M3 (`src/extractor/mod.rs`, kiểm tra theo thứ tự): IG `empty media response` → `PRIVATE_OR_LOGIN_REQUIRED` (có thể là bài đã xoá); TikTok `Your IP address is blocked` và `HTTP Error 403` → `UPSTREAM_BLOCKED` (TikTok trả câu này cả với ID không tồn tại); `Requested post not available` / `HTTP Error 404` → `NOT_FOUND`; FB bài viết: yt-dlp lỗi rồi gallery-dl cũng lỗi → `NOT_FOUND` (đúng dòng `Cannot parse data` ở trên; FB trả `'500 Internal Server Error'` cho bài không tồn tại), trừ khi lỗi nói rõ cần đăng nhập / quá giờ / quá lớn. Mã HTTP luôn so kèm chữ (`error 403`, `403 forbidden`), không so số trần vì ID bài viết là chuỗi số dài. yt-dlp lỗi → exit 1; gallery-dl `-j` luôn exit 0 (lỗi nằm trong JSON `[-1, {...}]` hoặc dòng `[error]` ở stderr).
+
+Lỗi ffmpeg khi ghép (stderr đã thay URL bằng host trước khi log): `403 Forbidden` / `401 Unauthorized` → `UPSTREAM_BLOCKED`; `404 Not Found` / `410 Gone` → `NOT_FOUND`; `Server returned …` / lỗi kết nối khác → `UPSTREAM_BLOCKED`; còn lại → `INTERNAL`.
 
 Các mẫu chặn IP / rate limit sẽ thu thập trên VM **[P0-VM]**.
 

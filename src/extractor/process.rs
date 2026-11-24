@@ -139,7 +139,7 @@ async fn read_capped(
 }
 
 /// Read everything but keep only the last `keep` bytes.
-async fn read_tail(
+pub(crate) async fn read_tail(
     mut reader: impl AsyncRead + Unpin,
     keep: usize,
 ) -> Result<Vec<u8>, ProcessError> {

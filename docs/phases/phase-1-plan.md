@@ -1,6 +1,6 @@
 # Phase 1 — Backend lõi (Rust) · Kế hoạch
 
-> Trạng thái: **Đã duyệt — đang làm** (xong: M1–M5) · Lập: 2026-11-23 · Cách làm: (A) từng milestone + ghi chú học Rust ([docs/learn-rust/](../learn-rust/)), commit thẳng `master`
+> Trạng thái: **Đã duyệt — đang làm** (xong: M1–M6) · Lập: 2026-11-23 · Cách làm: (A) từng milestone + ghi chú học Rust ([docs/learn-rust/](../learn-rust/)), commit thẳng `master`
 > Dựa trên: [system-design.md](../system-design.md) v0.2, [phase-0-summary.md](phase-0-summary.md)
 
 ## 1. Mục tiêu và phạm vi
@@ -117,6 +117,7 @@ Mỗi bước kết thúc ở trạng thái **build + test xanh** và là **1 co
 - **Direct**: `reqwest` stream từ CDN với header trong token, chuyển tiếp `Range` / `Content-Range` / `Content-Length` / `Accept-Ranges`, đặt `Content-Disposition`, `Content-Type`. Lỗi CDN 403/404 → `UPSTREAM_BLOCKED` / `NOT_FOUND`.
 - **Muxed**: `ffmpeg -headers … -i <video> -i <audio> -map 0:v -map 1:a -c copy -movflags frag_keyframe+empty_moov -f mp4 pipe:1`; stream stdout; **kill ffmpeg khi client ngắt** (`kill_on_drop`); semaphore `FFMPEG_MAX_CONCURRENCY`.
 - ✅ Test với wiremock: header đúng, 206 khi có Range, token sai/hết hạn, CDN trả 403. Test mux dùng 2 file mẫu nhỏ do ffmpeg tự tạo (`testsrc` + `sine`) phục vụ qua wiremock.
+- *Khi làm thêm: danh sách CDN được phép, mã lỗi `BUSY`, giới hạn dung lượng khi stream (kể cả tổng trong `Content-Range`), cắt kết nối khi hỏng giữa chừng, test kill ffmpeg khi client ngắt (trước byte đầu và giữa chừng); cache kết quả mở link rút gọn 24h (`ShortLinkCache`). Đã chạy thử với CDN thật (system-design §6). E5 (`Range` → 206) đạt.*
 
 ### M7 — `/zip/{token}`
 - `async_zip` chế độ store, ghi thẳng vào response body; tải tuần tự từng file từ CDN; đặt tên `01.jpg`, …, `audio.mp3`; giới hạn `MAX_ZIP_MB` (dừng và báo lỗi trong luồng nếu vượt).

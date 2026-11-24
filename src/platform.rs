@@ -34,7 +34,7 @@ pub const MAX_REDIRECTS: usize = 5;
 pub const REDIRECT_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Sent when opening short links; some platforms answer differently to unknown clients.
-const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 \
+pub(crate) const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 \
                           (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

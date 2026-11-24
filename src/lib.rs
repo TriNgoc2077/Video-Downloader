@@ -11,6 +11,7 @@ pub mod filename;
 pub mod model;
 pub mod platform;
 pub mod routes;
+pub mod stream;
 pub mod token;
 
 use std::sync::Arc;
@@ -18,16 +19,17 @@ use std::sync::Arc;
 use axum::Router;
 use axum::routing::{get, post};
 
-use crate::cache::MediaCache;
+use crate::cache::{MediaCache, ShortLinkCache};
 use crate::config::Config;
 use crate::extractor::SharedExtractor;
 use crate::platform::{HttpRedirects, REDIRECT_TIMEOUT};
+use crate::stream::{CdnPolicy, Streamer};
 use crate::token::Tokens;
 
 /// Shared state handed to every request handler.
 ///
 /// Cloning it is cheap: every field is an `Arc` or a handle around one, so all
-/// requests share the same config, extractor, cache and keys.
+/// requests share the same config, extractor, caches, keys and download client.
 #[derive(Clone)]
 pub struct AppState {
     pub config: Arc<Config>,
@@ -35,6 +37,8 @@ pub struct AppState {
     pub redirects: HttpRedirects,
     pub tokens: Arc<Tokens>,
     pub cache: MediaCache,
+    pub short_links: ShortLinkCache,
+    pub streamer: Arc<Streamer>,
 }
 
 impl AppState {
@@ -53,6 +57,8 @@ impl AppState {
             tokens: Arc::new(Tokens::from_config(&config)),
             redirects: HttpRedirects::new(REDIRECT_TIMEOUT)?,
             cache: MediaCache::new(),
+            short_links: ShortLinkCache::new(),
+            streamer: Arc::new(Streamer::new(&config, CdnPolicy::production())?),
             extractor,
             config: Arc::new(config),
         })
@@ -64,6 +70,7 @@ pub fn build_app(state: AppState) -> Router {
     Router::new()
         .route("/healthz", get(routes::health::healthz))
         .route("/api/resolve", post(routes::api::resolve))
+        .route("/dl/{token}", get(routes::download::download))
         .fallback(routes::not_found)
         .with_state(state)
 }

@@ -1,6 +1,7 @@
 //! HTTP handlers, grouped by area.
 
 pub mod api;
+pub mod download;
 pub mod health;
 
 use crate::error::{AppError, ErrorCode};

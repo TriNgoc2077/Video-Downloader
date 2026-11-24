@@ -21,12 +21,15 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
 dotenvy = "0.15.7"
 url = { version = "2.5.9", features = ["serde"] }
-reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "http2"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "http2", "stream"] }
 chacha20poly1305 = "0.11.0"
 base64 = "0.23.1"
 miniz_oxide = "0.9.1"
 percent-encoding = "2.3.2"
 moka = { version = "0.12.16", features = ["future"] }
+futures-util = "0.3.34"
+tokio-util = { version = "0.7.20", features = ["io"] }
+bytes = "1"
 
 [dev-dependencies]
 tower = { version = "0.5.3", features = ["util"] }

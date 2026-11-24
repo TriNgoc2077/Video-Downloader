@@ -19,7 +19,7 @@ use crate::AppState;
 use crate::error::{AppError, ErrorCode};
 use crate::filename::{download_name, zip_name};
 use crate::model::{Compat, MediaInfo, MediaItem, MediaKind, Source};
-use crate::platform::{self, Platform};
+use crate::platform::Platform;
 use crate::token::{Job, TOKEN_TTL, ZipEntry};
 
 #[derive(Debug, Deserialize)]
@@ -72,7 +72,10 @@ pub async fn resolve(
     let Json(request) =
         body.map_err(|e| AppError::with_detail(ErrorCode::InvalidUrl, e.body_text()))?;
 
-    let url = platform::resolve(&request.url, &state.redirects).await?;
+    let url = state
+        .short_links
+        .resolve(&request.url, &state.redirects)
+        .await?;
     let (info, cache_hit) = state.cache.get_or_extract(&url, &state.extractor).await?;
     tracing::info!(
         platform = ?info.platform,

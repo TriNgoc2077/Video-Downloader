@@ -20,6 +20,8 @@ pub enum ErrorCode {
     UpstreamBlocked,
     Timeout,
     TooLarge,
+    /// Too many HD (ffmpeg) downloads running right now.
+    Busy,
     InvalidToken,
     TokenExpired,
     Internal,
@@ -37,7 +39,7 @@ impl ErrorCode {
             Self::TooLarge => StatusCode::PAYLOAD_TOO_LARGE,
             Self::RateLimited => StatusCode::TOO_MANY_REQUESTS,
             Self::Internal => StatusCode::INTERNAL_SERVER_ERROR,
-            Self::UpstreamBlocked => StatusCode::SERVICE_UNAVAILABLE,
+            Self::UpstreamBlocked | Self::Busy => StatusCode::SERVICE_UNAVAILABLE,
             Self::Timeout => StatusCode::GATEWAY_TIMEOUT,
         }
     }
@@ -53,6 +55,7 @@ impl ErrorCode {
             Self::UpstreamBlocked => "Nền tảng đang tạm chặn, vui lòng thử lại sau.",
             Self::Timeout => "Xử lý quá lâu, vui lòng thử lại.",
             Self::TooLarge => "File quá lớn để tải.",
+            Self::Busy => "Máy chủ đang bận, vui lòng thử lại sau ít phút.",
             Self::InvalidToken => "Link tải không hợp lệ.",
             Self::TokenExpired => "Link tải đã hết hạn, vui lòng phân tích lại.",
             Self::Internal => "Có lỗi xảy ra, vui lòng thử lại.",
@@ -64,7 +67,7 @@ impl ErrorCode {
 ///
 /// `detail` is for logs only — it is never sent to the user (it may contain
 /// internal information such as tool output).
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug, Clone, thiserror::Error)]
 #[error("{code:?}")]
 pub struct AppError {
     pub code: ErrorCode,
