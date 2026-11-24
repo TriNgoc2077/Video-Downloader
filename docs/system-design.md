@@ -1,6 +1,6 @@
 # Tài liệu thiết kế hệ thống
 
-> Phiên bản: 0.2 (sau Phase 0 local) · Cập nhật: 2026-11-23
+> Phiên bản: 0.3 (sau Phase 1) · Cập nhật: 2026-11-24
 > Điểm đánh dấu **[P0-VM]** còn chờ kiểm tra trên VM Oracle. Kết quả Phase 0: [phase-0-summary.md](phases/phase-0-summary.md).
 
 ## Mục lục
@@ -140,7 +140,7 @@ yt-dlp --ignore-config --no-cache-dir -J --no-warnings
 | `vt.tiktok.com/…`, `vm.tiktok.com/…` | (mở redirect trước) | URL thật quyết định video hay photo |
 | `instagram.com/reel/…`, `/p/…`, `/tv/…` | yt-dlp `--ignore-no-formats-error` | Bài ảnh: lấy `thumbnails[-1]` của từng entry làm ảnh gốc; gallery-dl bị 401 |
 | `facebook.com/reel/…`, `/watch`, `/videos/…`, `fb.watch` | yt-dlp | |
-| `facebook.com/…/posts/…`, `/photo…` | yt-dlp → **fallback gallery-dl** khi `Cannot parse data` / không có video | Bài viết có thể chứa video hoặc ảnh |
+| `facebook.com/…/posts/…`, `/photo…` | yt-dlp → **fallback gallery-dl** khi `Cannot parse data` / không có video / **đòi đăng nhập** | Bài viết có thể chứa video hoặc ảnh. M9: FB thỉnh thoảng (2/~10 lượt) trả yt-dlp `only available for registered users` cho bài **công khai**; các lượt khác `Cannot parse data` → gallery-dl lấy được |
 | `facebook.com/share/…` | (mở redirect trước) | **[P0-VM]** cần thêm mẫu |
 
 Mở link rút gọn: `reqwest` với redirect policy giới hạn (≤ 5 bước), **mỗi bước phải nằm trong whitelist domain** (chống SSRF qua redirect).
@@ -258,7 +258,7 @@ Lỗi: `4xx/5xx` với `{ "error": { "code": "PRIVATE_OR_LOGIN_REQUIRED", "messa
 - Lưu ý: axum trả lời `HEAD` bằng chính handler `GET` → `HEAD` vào link HD sẽ khởi động rồi kill ffmpeg. Không được bọc `/dl` bằng lớp nén (hỏng `Range`/`Content-Length`).
 
 ### `GET /thumb/{token}` (dự phòng)
-Phase 0 xác nhận cả ba CDN cho nhúng ảnh từ domain khác (`CORP: cross-origin` hoặc không đặt) → mặc định `thumbnail_url` là **URL CDN trực tiếp**, `<img referrerpolicy="no-referrer">`. `/thumb` chỉ bật khi một nền tảng đổi chính sách (cấu hình theo nền tảng).
+Phase 0 xác nhận cả ba CDN cho nhúng ảnh từ domain khác (`CORP: cross-origin` hoặc không đặt) → mặc định `thumbnail_url` là **URL CDN trực tiếp**, `<img referrerpolicy="no-referrer">`. `/thumb` chỉ bật khi một nền tảng đổi chính sách (cấu hình theo nền tảng). **Chưa làm** (dời khỏi Phase 1): chỉ làm khi một CDN đổi CORP / chặn nhúng — `Job::File` + `/dl` đã có sẵn phần stream, chỉ cần thêm route và token cho thumbnail.
 
 ### `GET /zip/{token}`
 Stream file ZIP (không nén lại) gồm toàn bộ ảnh/video của một bài (§5.3). Không ghi đĩa: tải lần lượt từng file từ CDN và ghi thẳng vào luồng ZIP. `/api/resolve` trả thêm `zip_url` khi bài có từ 2 media trở lên.
@@ -273,6 +273,10 @@ Stream file ZIP (không nén lại) gồm toàn bộ ảnh/video của một bà
 Nhận link từ menu "Chia sẻ" của Android → render trang chủ với link điền sẵn và tự phân tích.
 
 ### `GET /healthz`, `GET /readyz`
+
+- `/healthz` → `200 {"status":"ok","version":"…"}`: tiến trình còn sống, trả lời HTTP (dùng cho uptime từ bên ngoài).
+- `/readyz` → `200 {"status":"ready","tools":{"yt-dlp":"ok","gallery-dl":"ok","ffmpeg":"ok"}}` hoặc `503` với `"status":"not_ready"` và từng công cụ `ok` / `failed` / `unknown` (chưa kiểm tra lần nào). Dùng cho healthcheck Docker (Phase 4).
+- `/readyz` **không chạy tiến trình nào**: một task nền (`src/readiness.rs`) chạy `--version` (`-version` với ffmpeg) của 3 công cụ lúc khởi động và mỗi 60 s (mỗi lần tối đa 10 s), lưu kết quả vào biến atomic; handler chỉ đọc. Tránh việc ai cũng bắt server sinh tiến trình được, và tránh readiness "nhấp nháy" khi máy đang tải nặng. Không trả đường dẫn công cụ; không bị rate limit.
 
 ## 7. Mô hình dữ liệu
 
@@ -436,7 +440,7 @@ Mẫu stderr đã gặp ở Phase 0:
 | `[facebook] …: Cannot parse data` | Fallback gallery-dl; vẫn lỗi → `NOT_FOUND` |
 | gallery-dl `HttpError: '401 Unauthorized'` | `PRIVATE_OR_LOGIN_REQUIRED` |
 
-Bổ sung khi làm M3 (`src/extractor/mod.rs`, kiểm tra theo thứ tự): IG `empty media response` → `PRIVATE_OR_LOGIN_REQUIRED` (có thể là bài đã xoá); TikTok `Your IP address is blocked` và `HTTP Error 403` → `UPSTREAM_BLOCKED` (TikTok trả câu này cả với ID không tồn tại); `Requested post not available` / `HTTP Error 404` → `NOT_FOUND`; FB bài viết: yt-dlp lỗi rồi gallery-dl cũng lỗi → `NOT_FOUND` (đúng dòng `Cannot parse data` ở trên; FB trả `'500 Internal Server Error'` cho bài không tồn tại), trừ khi lỗi nói rõ cần đăng nhập / quá giờ / quá lớn. Mã HTTP luôn so kèm chữ (`error 403`, `403 forbidden`), không so số trần vì ID bài viết là chuỗi số dài. yt-dlp lỗi → exit 1; gallery-dl `-j` luôn exit 0 (lỗi nằm trong JSON `[-1, {...}]` hoặc dòng `[error]` ở stderr).
+Bổ sung khi làm M3 (`src/extractor/mod.rs`, kiểm tra theo thứ tự): IG `empty media response` → `PRIVATE_OR_LOGIN_REQUIRED` (có thể là bài đã xoá); TikTok `Your IP address is blocked` và `HTTP Error 403` → `UPSTREAM_BLOCKED` (TikTok trả câu này cả với ID không tồn tại); `Requested post not available` / `HTTP Error 404` → `NOT_FOUND`; FB bài viết: yt-dlp lỗi rồi gallery-dl cũng lỗi → `NOT_FOUND` (đúng dòng `Cannot parse data` ở trên; FB trả `'500 Internal Server Error'` cho bài không tồn tại), trừ khi lỗi nói rõ cần đăng nhập / quá giờ / quá lớn. Bổ sung ở M9: yt-dlp `only available for registered users` → `PRIVATE_OR_LOGIN_REQUIRED` (trước đó rơi vào `INTERNAL` 500); với tuyến có fallback (bài FB, link TikTok không rõ loại), lỗi "cần đăng nhập" của yt-dlp **cũng thử gallery-dl**; cả hai lỗi → báo `PRIVATE_OR_LOGIN_REQUIRED` của yt-dlp. Mã HTTP luôn so kèm chữ (`error 403`, `403 forbidden`), không so số trần vì ID bài viết là chuỗi số dài. yt-dlp lỗi → exit 1; gallery-dl `-j` luôn exit 0 (lỗi nằm trong JSON `[-1, {...}]` hoặc dòng `[error]` ở stderr).
 
 Lỗi ffmpeg khi ghép (stderr đã thay URL bằng host trước khi log): `403 Forbidden` / `401 Unauthorized` → `UPSTREAM_BLOCKED`; `404 Not Found` / `410 Gone` → `NOT_FOUND`; `Server returned …` / lỗi kết nối khác → `UPSTREAM_BLOCKED`; còn lại → `INTERNAL`.
 
@@ -505,6 +509,8 @@ flowchart LR
 | 5.000 | ~6 TB | Vẫn trong giới hạn Oracle free |
 | 20.000 | ~24 TB | Vượt free tier → cần phương án bên dưới |
 | 50.000 | ~60 TB | |
+
+**Số đo RAM ở Phase 1** (`scripts/load-test.sh`, bản release, máy local): 20 lượt `/dl` đồng thời file FB 83 MB × 3 vòng → RSS server đỉnh **15–16 MB** (client đọc hết tốc độ) và **35–38 MB** (client chỉ đọc 1 MB/s, CDN nhanh hơn client → server phải giữ dữ liệu chờ); không tăng dần qua các vòng. Chưa tính tiến trình yt-dlp (~70 MB/lượt phân tích) và ffmpeg (ghép HD, giới hạn bởi `FFMPEG_MAX_CONCURRENCY`) → giới hạn thực tế là **băng thông và số tiến trình con**, không phải RAM của server.
 
 **Phương án khi vượt** (đánh giá lại lúc cần, giá phải kiểm tra lại):
 

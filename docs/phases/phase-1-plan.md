@@ -1,6 +1,6 @@
 # Phase 1 — Backend lõi (Rust) · Kế hoạch
 
-> Trạng thái: **Đã duyệt — đang làm** (xong: M1–M8) · Lập: 2026-11-23 · Cách làm: (A) từng milestone + ghi chú học Rust ([docs/learn-rust/](../learn-rust/)), commit thẳng `master`
+> Trạng thái: **Hoàn thành** (M1–M9, [tóm tắt](phase-1-summary.md)) · Lập: 2026-11-23 · Cách làm: (A) từng milestone + ghi chú học Rust ([docs/learn-rust/](../learn-rust/)), commit thẳng `master`
 > Dựa trên: [system-design.md](../system-design.md) v0.2, [phase-0-summary.md](phase-0-summary.md)
 
 ## 1. Mục tiêu và phạm vi
@@ -9,7 +9,7 @@ Một server Rust chạy được trên máy local, cung cấp đầy đủ API 
 
 **Có trong Phase 1**
 
-- `POST /api/resolve`, `GET /dl/{token}` (thường + HD ghép), `GET /zip/{token}`, `GET /thumb/{token}` (dự phòng, mặc định tắt), `/healthz`, `/readyz`
+- `POST /api/resolve`, `GET /dl/{token}` (thường + HD ghép), `GET /zip/{token}`, ~~`GET /thumb/{token}` (dự phòng, mặc định tắt)~~ *(dời lại: chỉ làm khi một CDN chặn nhúng ảnh — system-design §6)*, `/healthz`, `/readyz` *(làm ở M9)*
 - Nhận diện, chuẩn hoá và mở link rút gọn; router yt-dlp / gallery-dl
 - Token mã hoá, cache + gộp request trùng, rate limit, giới hạn dung lượng / số stream
 - Test offline (không cần mạng) + bộ test "live" chạy tay với 6 link mẫu
@@ -24,14 +24,14 @@ Một server Rust chạy được trên máy local, cung cấp đầy đủ API 
 
 | # | Điều kiện | Cách kiểm chứng |
 |---|---|---|
-| E1 | `curl` tải được video thường, video HD, ảnh, mp3 và ZIP cho 6 link mẫu | `scripts/e2e-live.sh` báo 6/6 |
-| E2 | File tải về hợp lệ | `ffprobe` đọc được video; ảnh mở được; ZIP giải nén được |
-| E3 | Server không ghi file xuống đĩa | Chạy e2e trong khi theo dõi thư mục tạm / `strace -e trace=openat` không thấy file media |
-| E4 | RAM ổn định với 20 lượt tải đồng thời | RSS của server < 150 MB (chưa tính tiến trình yt-dlp/ffmpeg) và không tăng dần qua 3 vòng |
-| E5 | Tải tiếp được (`Range`) với định dạng thường | `curl -r 1000000-` trả 206 đúng phần còn lại |
+| E1 | `curl` tải được video thường, video HD, ảnh, mp3 và ZIP cho 6 link mẫu | `scripts/e2e-live.sh` báo 6/6 · ✅ M9 |
+| E2 | File tải về hợp lệ | `ffprobe` đọc được video; ảnh mở được; ZIP giải nén được · ✅ M9 |
+| E3 | Server không ghi file xuống đĩa | Chạy e2e trong khi theo dõi thư mục tạm / `strace -e trace=openat` không thấy file media · ✅ M9 |
+| E4 | RAM ổn định với 20 lượt tải đồng thời | RSS của server < 150 MB (chưa tính tiến trình yt-dlp/ffmpeg) và không tăng dần qua 3 vòng · ✅ M9 |
+| E5 | Tải tiếp được (`Range`) với định dạng thường | `curl -r 1000000-` trả 206 đúng phần còn lại · ✅ M6, M9 |
 | E6 | Chống lạm dụng hoạt động | Test: URL ngoài whitelist → 400; vượt rate limit → 429; token sửa 1 byte → 400; token hết hạn → 410 · ✅ M8: `api_test`, `token`, `limits_test` |
-| E7 | Chất lượng code | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` đều xanh |
-| E8 | Có tài liệu tóm tắt | `docs/phases/phase-1-summary.md` |
+| E7 | Chất lượng code | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` đều xanh · ✅ M9 |
+| E8 | Có tài liệu tóm tắt | `docs/phases/phase-1-summary.md` · ✅ M9 |
 
 ## 3. Cấu trúc dự án
 
@@ -138,6 +138,7 @@ Mỗi bước kết thúc ở trạng thái **build + test xanh** và là **1 co
 - Kiểm tra E3 (không ghi đĩa).
 - Viết `docs/phases/phase-1-summary.md`, cập nhật system-design nếu có thay đổi.
 - ✅ Đạt E1–E8.
+- *Khi làm: thêm `/readyz` (task nền kiểm tra yt-dlp/gallery-dl/ffmpeg mỗi 60 s, handler chỉ đọc kết quả); hai script tự chạy server release riêng với giới hạn nâng tạm (mọi request đến từ 127.0.0.1), không in token; E3 bằng `E2E_WRAP="strace -f …"`; e2e phát hiện FB thỉnh thoảng trả yt-dlp "only available for registered users" cho bài công khai → sửa phân loại lỗi + cho fallback gallery-dl. Số đo ở [phase-1-summary.md](phase-1-summary.md).*
 
 ## 5. Chiến lược test
 

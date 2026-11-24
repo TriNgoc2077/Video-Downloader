@@ -11,6 +11,7 @@ pub mod filename;
 pub mod limits;
 pub mod model;
 pub mod platform;
+pub mod readiness;
 pub mod routes;
 pub mod stream;
 pub mod token;
@@ -27,6 +28,7 @@ use crate::config::Config;
 use crate::extractor::SharedExtractor;
 use crate::limits::RequestLimits;
 use crate::platform::{HttpRedirects, REDIRECT_TIMEOUT};
+use crate::readiness::Readiness;
 use crate::stream::{CdnPolicy, Streamer};
 use crate::token::Tokens;
 
@@ -44,6 +46,7 @@ pub struct AppState {
     pub short_links: ShortLinkCache,
     pub streamer: Arc<Streamer>,
     pub limits: Arc<RequestLimits>,
+    pub readiness: Readiness,
 }
 
 impl AppState {
@@ -65,6 +68,7 @@ impl AppState {
             short_links: ShortLinkCache::new(),
             streamer: Arc::new(Streamer::new(&config, CdnPolicy::production())?),
             limits: Arc::new(RequestLimits::new(&config)),
+            readiness: Readiness::from_config(&config),
             extractor,
             config: Arc::new(config),
         })
@@ -92,6 +96,7 @@ pub fn build_app(state: AppState) -> Router {
         .route_layer(from_fn_with_state(state.clone(), limits::limit_streams));
     Router::new()
         .route("/healthz", get(routes::health::healthz))
+        .route("/readyz", get(routes::health::readyz))
         .merge(resolve)
         .merge(downloads)
         .fallback(routes::not_found)

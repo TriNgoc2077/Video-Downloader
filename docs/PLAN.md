@@ -1,6 +1,6 @@
 # Kế hoạch dự án — Web tải video Instagram / Facebook / TikTok
 
-> Trạng thái: **Phase 0 xong (local)**, phần VM dời sang Phase 4 ([tóm tắt](phases/phase-0-summary.md)) · **Phase 1 đang làm** (M8/9 xong, [plan](phases/phase-1-plan.md))
+> Trạng thái: **Phase 0 xong (local)**, phần VM dời sang Phase 4 ([tóm tắt](phases/phase-0-summary.md)) · **Phase 1 xong** ([tóm tắt](phases/phase-1-summary.md)) · Tiếp theo: Phase 2
 > Cập nhật lần cuối: 2026-11-24
 > Chi tiết kỹ thuật: [system-design.md](system-design.md)
 
@@ -57,6 +57,8 @@ Ghi lại cho mỗi link: có mp4 progressive (sẵn hình + tiếng) không; li
 Nhận diện + chuẩn hoá URL (mở link rút gọn), `Extractor` trait + yt-dlp + gallery-dl + router, `/api/resolve`, `/dl/{token}` (progressive + HD ghép bằng ffmpeg), `/zip/{token}`, token mã hoá, rate limit, whitelist, giới hạn dung lượng. Unit test + integration test với extractor giả lập.
 
 ✅ Xong khi: `curl` tải được video (thường + HD), ảnh và ZIP cả 3 nền tảng; server không ghi file xuống đĩa; RAM ổn định với 20 lượt tải đồng thời.
+
+**Đã đạt 2026-11-24** — [phase-1-summary.md](phases/phase-1-summary.md).
 
 ### Phase 2 — Giao diện mobile-first + PWA
 Trang chủ, trang kết quả (preview, chọn chất lượng, carousel, **"Tải tất cả": ZIP / lưu cả loạt**, nút **"Lưu vào Ảnh"** qua Web Share), trạng thái lỗi rõ ràng, tiếng Việt. PWA: manifest, service worker (chỉ cache tài nguyên tĩnh), Share Target, **trang hướng dẫn cài PWA** (Android / iOS).

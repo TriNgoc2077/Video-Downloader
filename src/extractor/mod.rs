@@ -109,8 +109,15 @@ pub enum ExtractErrorKind {
 
 impl ExtractErrorKind {
     /// May another tool succeed where this one failed?
+    ///
+    /// `LoginRequired` too: Facebook sometimes shows yt-dlp a login wall
+    /// ("only available for registered users") for a *public* post that
+    /// gallery-dl can read (M9: 2 of ~10 runs on the same post).
     pub fn allows_fallback(self) -> bool {
-        matches!(self, Self::Unsupported | Self::NoMedia)
+        matches!(
+            self,
+            Self::Unsupported | Self::NoMedia | Self::LoginRequired
+        )
     }
 }
 
@@ -182,6 +189,7 @@ const ERROR_PATTERNS: &[(ExtractErrorKind, &[&str])] = &[
         &[
             "empty media response", // Instagram: private, deleted, or age-restricted
             "login required",
+            "registered users", // yt-dlp FB: "only available for registered users"
             "log in",
             "logged-in",
             "logged in",
@@ -322,10 +330,14 @@ where
             Route::YtDlpThenGalleryDl => match self.ytdlp.extract(url).await {
                 Err(e) if e.kind.allows_fallback() => {
                     tracing::debug!(%url, error = %e, "yt-dlp gave up, trying gallery-dl");
-                    self.gallerydl
-                        .extract(url)
-                        .await
-                        .map_err(after_failed_fallback)
+                    self.gallerydl.extract(url).await.map_err(|g| {
+                        // A login wall from yt-dlp is the clearer reason.
+                        if e.kind == ExtractErrorKind::LoginRequired {
+                            e
+                        } else {
+                            after_failed_fallback(g)
+                        }
+                    })
                 }
                 other => other,
             },
@@ -367,6 +379,10 @@ mod tests {
             (
                 "ERROR: [facebook] 2125083911757174: Cannot parse data; please report this issue on  https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template.",
                 NoMedia,
+            ),
+            (
+                "ERROR: [facebook] 2125083911757174: This video is only available for registered users. Use --cookies-from-browser or --cookies for the authentication.",
+                LoginRequired,
             ),
             (
                 "ERROR: [Instagram] DdYNQ9sFoz0: No video formats found!; please report this issue",
@@ -474,14 +490,32 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn no_fallback_when_the_post_is_private() {
+    async fn login_wall_from_ytdlp_falls_back_to_gallery_dl() {
+        // M9: yt-dlp sometimes gets a login wall for a public FB post.
         let router = Router::new(
             FakeExtractor::failing(LoginRequired),
             FakeExtractor::ok(fake::sample_info(Platform::Facebook)),
         );
         let url = normalize("https://www.facebook.com/u/posts/1").unwrap();
-        let err = router.extract(&url).await.unwrap_err();
-        assert_eq!(err.kind, LoginRequired);
+        assert!(router.extract(&url).await.is_ok());
+        assert_eq!(router.gallerydl.calls(), 1);
+
+        // Both fail: the login wall is the reason reported, not NOT_FOUND.
+        let router = Router::new(
+            FakeExtractor::failing(LoginRequired),
+            FakeExtractor::failing(Blocked),
+        );
+        assert_eq!(router.extract(&url).await.unwrap_err().kind, LoginRequired);
+    }
+
+    #[tokio::test]
+    async fn login_wall_on_a_facebook_video_has_no_fallback() {
+        let router = Router::new(
+            FakeExtractor::failing(LoginRequired),
+            FakeExtractor::ok(fake::sample_info(Platform::Facebook)),
+        );
+        let url = normalize("https://www.facebook.com/reel/1").unwrap();
+        assert_eq!(router.extract(&url).await.unwrap_err().kind, LoginRequired);
         assert_eq!(router.gallerydl.calls(), 0);
     }
 

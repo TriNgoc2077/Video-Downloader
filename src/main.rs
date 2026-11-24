@@ -4,6 +4,7 @@ use std::net::SocketAddr;
 use std::time::Duration;
 
 use pastego::config::Config;
+use pastego::readiness::CHECK_INTERVAL;
 use pastego::{AppState, build_app};
 use tokio::net::TcpListener;
 use tokio::sync::oneshot;
@@ -20,7 +21,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let config = Config::from_env()?;
     let addr = config.bind_addr;
-    let app = build_app(AppState::new(config)?);
+    let state = AppState::new(config)?;
+    // Checks yt-dlp / gallery-dl / ffmpeg now and every minute (for `/readyz`).
+    state.readiness.spawn_checks(CHECK_INTERVAL);
+    let app = build_app(state);
 
     let listener = TcpListener::bind(addr).await?;
     tracing::info!(%addr, "PasteGo listening");
