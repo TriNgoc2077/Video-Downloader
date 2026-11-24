@@ -1,6 +1,6 @@
 # Phase 1 — Backend lõi (Rust) · Kế hoạch
 
-> Trạng thái: **Đã duyệt — đang làm** (xong: M1, M2) · Lập: 2026-11-23 · Cách làm: (A) từng milestone + ghi chú học Rust ([docs/learn-rust/](../learn-rust/)), commit thẳng `master`
+> Trạng thái: **Đã duyệt — đang làm** (xong: M1, M2, M3) · Lập: 2026-11-23 · Cách làm: (A) từng milestone + ghi chú học Rust ([docs/learn-rust/](../learn-rust/)), commit thẳng `master`
 > Dựa trên: [system-design.md](../system-design.md) v0.2, [phase-0-summary.md](phase-0-summary.md)
 
 ## 1. Mục tiêu và phạm vi
@@ -99,7 +99,7 @@ Mỗi bước kết thúc ở trạng thái **build + test xanh** và là **1 co
 - `select.rs`: quy tắc §9 — progressive (`null` = chưa rõ), loại `download` TikTok, gộp trùng, nhãn HD/SD, tạo lựa chọn HD ghép (`Source::Muxed`), đánh dấu `compat`.
 - `Router`: chọn extractor theo `UrlKind`, fallback FB post → gallery-dl; map stderr → mã lỗi (bảng §14).
 - `FakeExtractor` cho test.
-- Fixture: lấy JSON Phase 0, **thay mọi URL CDN bằng URL giả**, cắt bớt trường không dùng.
+- Fixture: lấy JSON Phase 0, **thay mọi URL CDN bằng URL giả**, cắt bớt trường không dùng. *Khi làm: `python3 -I scripts/make-fixtures.py` tạo lại `tests/fixtures/` từ `spikes/phase0/out/verify/` (thay URL CDN, cookie, tên/tiêu đề; giữ cấu trúc). Thêm test live `tests/extractor_live_test.rs` (`--ignored`) chạy lệnh thật với 6 link mẫu.*
 - ✅ Test chọn định dạng cho cả 6 fixture khớp bảng ở phase-0-summary §3; test map lỗi từ stderr mẫu.
 
 ### M4 — Token (`token.rs`)

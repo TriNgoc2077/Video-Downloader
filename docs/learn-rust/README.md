@@ -6,6 +6,7 @@ Mỗi milestone của Phase 1 có một bài ghi chú, giải thích **các khá
 |---|---|---|
 | [M1 — Khung dự án](m1-khung-du-an.md) | M1 | Cargo, module, `struct`/`enum`, `Option`/`Result`/`?`, `match`, ownership cơ bản, trait, generic, closure, `Arc`, async/await, macro, test |
 | [M2 — Nhận diện & chuẩn hoá URL](m2-nhan-dien-url.md) | M2 | `String` vs `&str`, `const`/tuple/slice, iterator, `match` trên slice, trường riêng tư, `mut`/`&mut`, trait tự định nghĩa + bản giả, builder, `Mutex`, wiremock, `#[ignore]` |
+| [M3 — Extractor](m3-extractor.md) | M3 | module thư mục, `pub(crate)`, enum mang dữ liệu, serde `Deserialize`/`Value`, chạy tiến trình con, `Drop`, `Semaphore`, `timeout`, `try_join!`, struct generic + `where`, chuỗi `From` cho lỗi, lifetime `'a`, sắp xếp nhiều tiêu chí, let-chain/`let else`, `AtomicUsize` |
 
 ## Cách đọc
 

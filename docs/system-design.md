@@ -262,30 +262,29 @@ enum Platform { Instagram, Facebook, TikTok }
 
 struct NormalizedUrl { platform: Platform, url: Url }
 
-struct MediaInfo {
+struct MediaInfo {               // src/model.rs
     platform: Platform,
     id: String,
-    title: Option<String>,
+    title: Option<String>,      // dòng đầu của description, không có thì title (≤ 100 ký tự)
     author: Option<String>,
     duration: Option<f64>,
     items: Vec<MediaItem>,
-    fetched_at: Instant,
-}
+}                               // (không có fetched_at: TTL do moka lo, M5)
 
 struct MediaItem {
     index: usize,
-    kind: MediaKind,            // Video | Image
+    kind: MediaKind,            // Video | Image | Audio (nhạc nền slideshow TikTok)
     thumbnail: Option<Remote>,
-    formats: Vec<Format>,       // đã lọc + sắp xếp (§9)
+    formats: Vec<Format>,       // đã lọc + sắp xếp (§9); formats[0] = mặc định, xem được mọi nơi
 }
 
 struct Format {
-    label: String,              // "720p", "Ảnh gốc"
-    ext: String,                // mp4 | jpg
-    height: Option<u32>,
+    label: String,              // "540p", "HD", "SD", "Ảnh gốc", "MP3"
+    ext: String,                // mp4 | jpg | png | mp3
+    resolution: Option<u32>,    // CẠNH NGẮN (1080 cho 1080×1920); None khi nền tảng không cho biết
     filesize: Option<u64>,
     has_audio: bool,
-    compat: Compat,             // H264 (xem được mọi nơi) | Limited (h265/VP9/AV1)
+    compat: Compat,             // Universal (h264/jpg/mp3) | Limited (h265/VP9/AV1)
     source: Source,
 }
 
@@ -296,7 +295,7 @@ enum Source {
 
 struct Remote {                 // đủ để server tự tải lại
     url: Url,
-    headers: Vec<(String, String)>,   // từ http_headers của yt-dlp (UA, Referer, Cookie của TikTok…)
+    headers: Vec<(String, String)>,   // chỉ giữ User-Agent, Referer + Cookie (TikTok, đã bỏ ngoặc kép)
 }
 ```
 
@@ -322,7 +321,7 @@ Quy tắc (đã cập nhật theo Phase 0):
    - Loại format DASH tách (`vcodec="none"` hoặc `acodec="none"`).
 2. **TikTok**: loại format `download` (bản có watermark). Đưa ra 2 lựa chọn: **"HD" (h265, tới 1080p)** và **"Tương thích" (h264)**.
 3. Ưu tiên `mp4` + `h264` cho lựa chọn mặc định (xem được trên mọi điện thoại).
-4. Gộp trùng (IG trả 3 format progressive giống hệt); tối đa 3 lựa chọn mỗi item. Khi `height` là `null` (IG/FB progressive): xếp hạng theo `format_id` (`hd` > `sd`), nhãn hiển thị "HD"/"SD" thay vì "720p".
+4. Gộp trùng (IG trả 3 format progressive giống hệt); tối đa 3 lựa chọn mỗi item. Nhãn độ phân giải lấy theo **cạnh ngắn**, làm tròn xuống mức chuẩn (TikTok 576×1024 → "540p"). Bản ghép chỉ được đưa ra khi hình lớn hơn bản progressive; IG/FB progressive không có kích thước → **giả định 720p** (đo ở Phase 0). Kết quả M3: TikTok `540p` + `1080p` (h265) · IG `HD` + `1080p` (ghép) · FB `HD` + `1440p` (ghép) + `SD`. Khi `height` là `null` (IG/FB progressive): xếp hạng theo `format_id` (`hd` > `sd`), nhãn hiển thị "HD"/"SD" thay vì "720p".
 5. Bỏ định dạng vượt `MAX_FILESIZE_MB`.
 6. **Ảnh**: IG lấy `thumbnails[-1]` (ảnh gốc, không có tham số cắt `s…x…`/`p…x…`); TikTok/FB lấy từ gallery-dl. TikTok slideshow kèm 1 file mp3 nhạc nền → lựa chọn "Tải nhạc".
 7. **HD bằng ghép ffmpeg** (IG 1080p VP9, FB tới 1440p AV1): `ffmpeg -i <video> -i <audio> -c copy -movflags frag_keyframe+empty_moov -f mp4 pipe:1`. Phase 0 đo: 0,4s, ~66 MB RAM cho reel 13s. Đánh đổi: không có `Content-Length`, không tải tiếp được; VP9/AV1 có thể không xem được trên iPhone cũ → hiển thị nhãn "HD (có thể không tương thích một số máy)". **Đã chốt: có trong MVP.** Lựa chọn mặc định vẫn là bản h264; HD là lựa chọn thêm. ffmpeg chạy chung semaphore với nhóm "tác vụ nặng" (`FFMPEG_MAX_CONCURRENCY`, mặc định 4) và bị kill khi client ngắt kết nối.
@@ -410,6 +409,8 @@ Mẫu stderr đã gặp ở Phase 0:
 | `[Instagram] …: No video formats found!` | Không còn gặp khi dùng `--ignore-no-formats-error` (bài ảnh) |
 | `[facebook] …: Cannot parse data` | Fallback gallery-dl; vẫn lỗi → `NOT_FOUND` |
 | gallery-dl `HttpError: '401 Unauthorized'` | `PRIVATE_OR_LOGIN_REQUIRED` |
+
+Bổ sung khi làm M3 (`src/extractor/mod.rs`, kiểm tra theo thứ tự): IG `empty media response` → `PRIVATE_OR_LOGIN_REQUIRED` (có thể là bài đã xoá); TikTok `Your IP address is blocked` và `HTTP Error 403` → `UPSTREAM_BLOCKED` (TikTok trả câu này cả với ID không tồn tại); `Requested post not available` / `HTTP Error 404` → `NOT_FOUND`; FB bài viết: yt-dlp lỗi rồi gallery-dl cũng lỗi → `NOT_FOUND` (đúng dòng `Cannot parse data` ở trên; FB trả `'500 Internal Server Error'` cho bài không tồn tại), trừ khi lỗi nói rõ cần đăng nhập / quá giờ / quá lớn. Mã HTTP luôn so kèm chữ (`error 403`, `403 forbidden`), không so số trần vì ID bài viết là chuỗi số dài. yt-dlp lỗi → exit 1; gallery-dl `-j` luôn exit 0 (lỗi nằm trong JSON `[-1, {...}]` hoặc dòng `[error]` ở stderr).
 
 Các mẫu chặn IP / rate limit sẽ thu thập trên VM **[P0-VM]**.
 

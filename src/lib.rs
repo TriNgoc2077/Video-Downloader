@@ -5,6 +5,8 @@
 
 pub mod config;
 pub mod error;
+pub mod extractor;
+pub mod model;
 pub mod platform;
 pub mod routes;
 

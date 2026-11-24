@@ -1,0 +1,478 @@
+//! Turning a link into a [`MediaInfo`] by running yt-dlp or gallery-dl.
+//!
+//! ```text
+//! NormalizedUrl ──► Router ──► YtDlp ─────┐   (subprocess: process.rs)
+//!                     │                   ├──► JSON ──► select.rs ──► MediaInfo
+//!                     └──────► GalleryDl ─┘
+//! ```
+//!
+//! The [`Router`] picks the tool from the platform and [`UrlKind`]
+//! (system-design §4) and falls back from yt-dlp to gallery-dl for Facebook
+//! posts.
+
+pub mod fake;
+pub mod gallerydl;
+pub mod process;
+pub mod select;
+pub mod ytdlp;
+
+use std::future::Future;
+use std::sync::Arc;
+
+use crate::config::Config;
+use crate::error::{AppError, ErrorCode};
+use crate::model::MediaInfo;
+use crate::platform::{NormalizedUrl, Platform, UrlKind};
+
+use self::gallerydl::GalleryDl;
+use self::process::{ProcessError, ProcessRunner};
+use self::ytdlp::YtDlp;
+
+/// Largest JSON we accept from a tool. A 29-photo TikTok slideshow is ~1 MB.
+pub const MAX_TOOL_OUTPUT: usize = 20 * 1024 * 1024;
+
+/// Anything that can turn a validated link into a [`MediaInfo`].
+pub trait Extractor {
+    fn extract(
+        &self,
+        url: &NormalizedUrl,
+    ) -> impl Future<Output = Result<MediaInfo, ExtractError>> + Send;
+}
+
+/// Size limits applied while choosing formats.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Limits {
+    pub max_filesize_bytes: u64,
+    pub max_duration_secs: u64,
+}
+
+impl Limits {
+    pub fn from_config(config: &Config) -> Self {
+        Self {
+            max_filesize_bytes: config.max_filesize_mb * 1024 * 1024,
+            max_duration_secs: config.max_duration_secs,
+        }
+    }
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Self::from_config(&Config::default())
+    }
+}
+
+/// Why an extraction failed. More detailed than [`ErrorCode`]: the router needs
+/// to know whether trying the other tool makes sense.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExtractErrorKind {
+    /// The tool does not handle this kind of URL.
+    Unsupported,
+    /// The tool understood the URL but found nothing it can download.
+    NoMedia,
+    LoginRequired,
+    NotFound,
+    /// The platform refused us (403, 429, "IP blocked"…).
+    Blocked,
+    Timeout,
+    TooLarge,
+    Other,
+}
+
+impl ExtractErrorKind {
+    /// May another tool succeed where this one failed?
+    pub fn allows_fallback(self) -> bool {
+        matches!(self, Self::Unsupported | Self::NoMedia)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{kind:?}: {detail}")]
+pub struct ExtractError {
+    pub kind: ExtractErrorKind,
+    /// For logs only (tool output, parse errors…).
+    pub detail: String,
+}
+
+impl ExtractError {
+    pub fn new(kind: ExtractErrorKind, detail: impl Into<String>) -> Self {
+        Self {
+            kind,
+            detail: detail.into(),
+        }
+    }
+
+    /// Build an error from a tool's error text (stderr, or gallery-dl's error message).
+    pub fn from_tool_output(text: &str) -> Self {
+        Self::new(classify_message(text), last_lines(text, 3))
+    }
+}
+
+impl From<ExtractError> for AppError {
+    fn from(e: ExtractError) -> Self {
+        let code = match e.kind {
+            ExtractErrorKind::Unsupported => ErrorCode::UnsupportedPlatform,
+            ExtractErrorKind::NoMedia | ExtractErrorKind::NotFound => ErrorCode::NotFound,
+            ExtractErrorKind::LoginRequired => ErrorCode::PrivateOrLoginRequired,
+            ExtractErrorKind::Blocked => ErrorCode::UpstreamBlocked,
+            ExtractErrorKind::Timeout => ErrorCode::Timeout,
+            ExtractErrorKind::TooLarge => ErrorCode::TooLarge,
+            ExtractErrorKind::Other => ErrorCode::Internal,
+        };
+        AppError::with_detail(code, e.detail)
+    }
+}
+
+impl From<ProcessError> for ExtractError {
+    fn from(e: ProcessError) -> Self {
+        let kind = match e {
+            ProcessError::Timeout(_) => ExtractErrorKind::Timeout,
+            _ => ExtractErrorKind::Other,
+        };
+        Self::new(kind, e.to_string())
+    }
+}
+
+/// Text patterns seen in real yt-dlp / gallery-dl errors (system-design §14),
+/// checked **in this order** — the first group with a match wins.
+/// Patterns are lowercase; the message is lowercased before matching.
+const ERROR_PATTERNS: &[(ExtractErrorKind, &[&str])] = &[
+    (
+        ExtractErrorKind::Unsupported,
+        &["unsupported url", "no suitable extractor"],
+    ),
+    (
+        ExtractErrorKind::NoMedia,
+        &[
+            "cannot parse data",
+            "no video formats found",
+            "no media found",
+        ],
+    ),
+    (
+        ExtractErrorKind::LoginRequired,
+        &[
+            "empty media response", // Instagram: private, deleted, or age-restricted
+            "login required",
+            "log in",
+            "logged-in",
+            "logged in",
+            "401 unauthorized",
+            "private",
+        ],
+    ),
+    // HTTP codes are matched with their words ("error 403", "403 forbidden"),
+    // never as bare numbers: post ids are long digit strings ("…1740308").
+    // "Blocked" comes before "NotFound" because "503 service unavailable"
+    // contains "unavailable".
+    (
+        ExtractErrorKind::Blocked,
+        &[
+            "ip address is blocked", // TikTok (also seen for a non-existent video id)
+            "error 403",
+            "403 forbidden",
+            "error 429",
+            "429 too many",
+            "too many requests",
+            "rate-limit",
+            "rate limit",
+            "500 internal server error", // gallery-dl: "'500 Internal Server Error' for …"
+            "502 bad gateway",
+            "503 service unavailable",
+            "error 500", // yt-dlp: "HTTP Error 503: Service Unavailable"
+            "error 502",
+            "error 503",
+        ],
+    ),
+    (
+        ExtractErrorKind::NotFound,
+        &[
+            "error 404",
+            "404 not found",
+            "not available",
+            "unavailable",
+            "does not exist",
+            "not found",
+            "has been removed",
+        ],
+    ),
+    (ExtractErrorKind::Timeout, &["timed out", "timeout"]),
+];
+
+/// Decide what kind of failure a tool's error text describes.
+pub fn classify_message(text: &str) -> ExtractErrorKind {
+    // Only look at the error lines when there are any: info lines such as
+    // "[tiktok][info] Solving JavaScript challenge" must not influence the result.
+    let lower = text.to_lowercase();
+    let error_lines: Vec<&str> = lower.lines().filter(|l| l.contains("error")).collect();
+    let haystack = if error_lines.is_empty() {
+        lower.clone()
+    } else {
+        error_lines.join("\n")
+    };
+
+    ERROR_PATTERNS
+        .iter()
+        .find(|(_, patterns)| patterns.iter().any(|p| haystack.contains(p)))
+        .map(|(kind, _)| *kind)
+        .unwrap_or(ExtractErrorKind::Other)
+}
+
+fn last_lines(text: &str, n: usize) -> String {
+    let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
+    lines[lines.len().saturating_sub(n)..].join("\n")
+}
+
+/// Which tool(s) to run for a link.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Route {
+    YtDlp,
+    GalleryDl,
+    /// yt-dlp first; gallery-dl if yt-dlp says "not for me" / "nothing here".
+    YtDlpThenGalleryDl,
+}
+
+/// The routing table of system-design §4.
+pub fn route(url: &NormalizedUrl) -> Route {
+    match (url.platform(), url.kind()) {
+        (Platform::TikTok, UrlKind::Photo) => Route::GalleryDl,
+        (Platform::TikTok, UrlKind::Video) => Route::YtDlp,
+        (Platform::TikTok, _) => Route::YtDlpThenGalleryDl,
+        // gallery-dl gets 401 on Instagram; yt-dlp handles photos too.
+        (Platform::Instagram, _) => Route::YtDlp,
+        (Platform::Facebook, UrlKind::Video) => Route::YtDlp,
+        (Platform::Facebook, _) => Route::YtDlpThenGalleryDl,
+    }
+}
+
+/// Runs the right extractor for each link.
+///
+/// Generic over the two extractors so tests can plug in [`fake::FakeExtractor`].
+pub struct Router<Y, G> {
+    ytdlp: Y,
+    gallerydl: G,
+}
+
+impl<Y, G> Router<Y, G> {
+    pub fn new(ytdlp: Y, gallerydl: G) -> Self {
+        Self { ytdlp, gallerydl }
+    }
+}
+
+impl Router<YtDlp, GalleryDl> {
+    /// The real router: both tools share one [`ProcessRunner`], so
+    /// `EXTRACT_MAX_CONCURRENCY` limits yt-dlp and gallery-dl *together*.
+    pub fn from_config(config: &Config) -> Self {
+        let runner = Arc::new(ProcessRunner::new(
+            config.extract_max_concurrency,
+            config.extract_timeout,
+            MAX_TOOL_OUTPUT,
+        ));
+        let limits = Limits::from_config(config);
+        let proxy = config.extract_proxy_url.clone();
+        Self::new(
+            YtDlp::new(
+                config.ytdlp_path.clone(),
+                proxy.clone(),
+                runner.clone(),
+                limits,
+            ),
+            GalleryDl::new(config.gallerydl_path.clone(), proxy, runner, limits),
+        )
+    }
+}
+
+impl<Y, G> Extractor for Router<Y, G>
+where
+    Y: Extractor + Sync,
+    G: Extractor + Sync,
+{
+    async fn extract(&self, url: &NormalizedUrl) -> Result<MediaInfo, ExtractError> {
+        match route(url) {
+            Route::YtDlp => self.ytdlp.extract(url).await,
+            Route::GalleryDl => self.gallerydl.extract(url).await,
+            Route::YtDlpThenGalleryDl => match self.ytdlp.extract(url).await {
+                Err(e) if e.kind.allows_fallback() => {
+                    tracing::debug!(%url, error = %e, "yt-dlp gave up, trying gallery-dl");
+                    self.gallerydl
+                        .extract(url)
+                        .await
+                        .map_err(after_failed_fallback)
+                }
+                other => other,
+            },
+        }
+    }
+}
+
+/// Both tools failed on a Facebook post (system-design §14): report
+/// `NotFound`, except for failures that clearly say something else.
+/// Facebook answers a deleted or mistyped post with "500 Internal Server
+/// Error", which on its own would look like a block.
+fn after_failed_fallback(e: ExtractError) -> ExtractError {
+    match e.kind {
+        ExtractErrorKind::LoginRequired
+        | ExtractErrorKind::Timeout
+        | ExtractErrorKind::TooLarge => e,
+        _ => ExtractError::new(
+            ExtractErrorKind::NotFound,
+            format!("both tools failed: {e}"),
+        ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::extractor::fake::FakeExtractor;
+    use crate::platform::normalize;
+    use ExtractErrorKind::*;
+
+    #[test]
+    fn error_messages_from_real_runs() {
+        let cases = [
+            (
+                "ERROR: No suitable extractor found for URL https://www.tiktok.com/@i_miss.h/photo/7665534225449241877",
+                Unsupported,
+            ),
+            ("ERROR: Unsupported URL: https://example.com", Unsupported),
+            (
+                "ERROR: [facebook] 2125083911757174: Cannot parse data; please report this issue on  https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template.",
+                NoMedia,
+            ),
+            (
+                "ERROR: [Instagram] DdYNQ9sFoz0: No video formats found!; please report this issue",
+                NoMedia,
+            ),
+            (
+                "ERROR: [Instagram] AAAAAAAAAAA: Instagram sent an empty media response. Check if this post is accessible in your browser without being logged-in.",
+                LoginRequired,
+            ),
+            (
+                "'401 Unauthorized' for 'https://www.instagram.com/api/v1/media/3987996065068910312/info/'",
+                LoginRequired,
+            ),
+            (
+                "[tiktok][info] Solving JavaScript challenge\n[tiktok][error] https://www.tiktok.com/@nobody_x/video/7000000000000000001: Requested post not available",
+                NotFound,
+            ),
+            (
+                "ERROR: [TikTok] 123: Unable to download webpage: HTTP Error 404: Not Found",
+                NotFound,
+            ),
+            (
+                // Digits of the id must not look like an HTTP status.
+                "ERROR: [TikTok] 7658861391901740308: Requested post not available",
+                NotFound,
+            ),
+            (
+                "ERROR: [facebook] 1: HTTP Error 503: Service Unavailable",
+                Blocked,
+            ),
+            (
+                "ERROR: [TikTok] 7000000000000000001: Your IP address is blocked from accessing this post",
+                Blocked,
+            ),
+            (
+                "ERROR: [TikTok] 7658861391901740308: Unable to download webpage: HTTP Error 403: Forbidden (caused by <HTTPError 403: Forbidden>)",
+                Blocked,
+            ),
+            (
+                "'500 Internal Server Error' for 'https://www.facebook.com/100027667585148/posts/1/'",
+                Blocked,
+            ),
+            (
+                "ERROR: [Instagram] x: HTTP Error 429: Too Many Requests",
+                Blocked,
+            ),
+            ("ERROR: [facebook] 1: Read timed out.", Timeout),
+            ("ERROR: something nobody has seen before", Other),
+            ("", Other),
+        ];
+        for (text, expected) in cases {
+            assert_eq!(classify_message(text), expected, "for {text:?}");
+        }
+    }
+
+    #[test]
+    fn routing_table() {
+        let cases = [
+            ("https://www.tiktok.com/@u/video/1", Route::YtDlp),
+            ("https://www.tiktok.com/@u/photo/1", Route::GalleryDl),
+            ("https://www.tiktok.com/@u", Route::YtDlpThenGalleryDl),
+            ("https://www.instagram.com/reel/A", Route::YtDlp),
+            ("https://www.instagram.com/p/A", Route::YtDlp),
+            ("https://www.facebook.com/reel/1", Route::YtDlp),
+            (
+                "https://www.facebook.com/u/posts/1",
+                Route::YtDlpThenGalleryDl,
+            ),
+            (
+                "https://www.facebook.com/photo?fbid=1",
+                Route::YtDlpThenGalleryDl,
+            ),
+        ];
+        for (input, expected) in cases {
+            assert_eq!(route(&normalize(input).unwrap()), expected, "for {input}");
+        }
+    }
+
+    #[tokio::test]
+    async fn facebook_post_falls_back_to_gallery_dl() {
+        let router = Router::new(
+            FakeExtractor::failing(NoMedia),
+            FakeExtractor::ok(fake::sample_info(Platform::Facebook)),
+        );
+        let url = normalize("https://www.facebook.com/u/posts/1").unwrap();
+        assert!(router.extract(&url).await.is_ok());
+        assert_eq!(router.ytdlp.calls(), 1);
+        assert_eq!(router.gallerydl.calls(), 1);
+    }
+
+    #[tokio::test]
+    async fn both_tools_failing_on_a_facebook_post_is_not_found() {
+        let router = Router::new(
+            FakeExtractor::failing(NoMedia),
+            FakeExtractor::failing(Blocked),
+        );
+        let url = normalize("https://www.facebook.com/u/posts/1").unwrap();
+        assert_eq!(router.extract(&url).await.unwrap_err().kind, NotFound);
+
+        let router = Router::new(
+            FakeExtractor::failing(NoMedia),
+            FakeExtractor::failing(LoginRequired),
+        );
+        assert_eq!(router.extract(&url).await.unwrap_err().kind, LoginRequired);
+    }
+
+    #[tokio::test]
+    async fn no_fallback_when_the_post_is_private() {
+        let router = Router::new(
+            FakeExtractor::failing(LoginRequired),
+            FakeExtractor::ok(fake::sample_info(Platform::Facebook)),
+        );
+        let url = normalize("https://www.facebook.com/u/posts/1").unwrap();
+        let err = router.extract(&url).await.unwrap_err();
+        assert_eq!(err.kind, LoginRequired);
+        assert_eq!(router.gallerydl.calls(), 0);
+    }
+
+    #[tokio::test]
+    async fn tiktok_photo_goes_straight_to_gallery_dl() {
+        let router = Router::new(
+            FakeExtractor::failing(Other),
+            FakeExtractor::ok(fake::sample_info(Platform::TikTok)),
+        );
+        let url = normalize("https://www.tiktok.com/@u/photo/1").unwrap();
+        assert!(router.extract(&url).await.is_ok());
+        assert_eq!(router.ytdlp.calls(), 0);
+    }
+
+    #[test]
+    fn extract_errors_map_to_api_codes() {
+        let code = |kind| AppError::from(ExtractError::new(kind, "")).code;
+        assert_eq!(code(LoginRequired), ErrorCode::PrivateOrLoginRequired);
+        assert_eq!(code(NoMedia), ErrorCode::NotFound);
+        assert_eq!(code(Blocked), ErrorCode::UpstreamBlocked);
+        assert_eq!(code(Unsupported), ErrorCode::UnsupportedPlatform);
+    }
+}

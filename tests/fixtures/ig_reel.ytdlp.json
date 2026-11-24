@@ -1,0 +1,327 @@
+{
+ "id": "Dfre2NUSl2m",
+ "title": "Sample title",
+ "description": "Sample description",
+ "channel": "sample_channel",
+ "uploader": "Sample Author",
+ "http_headers": {
+  "Referer": "https://www.instagram.com/"
+ },
+ "formats": [
+  {
+   "format_id": "dash-1841888040172691a",
+   "ext": "m4a",
+   "width": null,
+   "height": null,
+   "tbr": 81.23,
+   "format_note": "DASH audio",
+   "filesize": null,
+   "container": "m4a_dash",
+   "vcodec": "none",
+   "acodec": "mp4a.40.5",
+   "url": "https://instagram.fsgn5-22.fna.fbcdn.net/fake/1.mp4",
+   "protocol": "https",
+   "filesize_approx": null,
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.instagram.com/"
+   }
+  },
+  {
+   "url": "https://instagram.fsgn5-13.fna.fbcdn.net/fake/2.mp4",
+   "protocol": "https",
+   "ext": "mp4",
+   "tbr": null,
+   "filesize_approx": null,
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.instagram.com/"
+   },
+   "format_id": "1"
+  },
+  {
+   "url": "https://instagram.fsgn5-13.fna.fbcdn.net/fake/2.mp4",
+   "protocol": "https",
+   "ext": "mp4",
+   "tbr": null,
+   "filesize_approx": null,
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.instagram.com/"
+   },
+   "format_id": "2"
+  },
+  {
+   "url": "https://instagram.fsgn5-13.fna.fbcdn.net/fake/2.mp4",
+   "protocol": "https",
+   "ext": "mp4",
+   "tbr": null,
+   "filesize_approx": null,
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.instagram.com/"
+   },
+   "format_id": "3"
+  },
+  {
+   "format_id": "dash-1842930990068396v",
+   "ext": "mp4",
+   "width": 540,
+   "height": 960,
+   "tbr": 159.353,
+   "format_note": "DASH video",
+   "filesize": null,
+   "container": "mp4_dash",
+   "vcodec": "vp09.00.30.08.00.01.01.01.00",
+   "acodec": "none",
+   "url": "https://instagram.fsgn5-18.fna.fbcdn.net/fake/3.mp4",
+   "protocol": "https",
+   "filesize_approx": null,
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.instagram.com/"
+   }
+  },
+  {
+   "format_id": "dash-1842931000068395v",
+   "ext": "mp4",
+   "width": 540,
+   "height": 960,
+   "tbr": 227.539,
+   "format_note": "DASH video",
+   "filesize": null,
+   "container": "mp4_dash",
+   "vcodec": "vp09.00.30.08.00.01.01.01.00",
+   "acodec": "none",
+   "url": "https://instagram.fsgn5-6.fna.fbcdn.net/fake/4.mp4",
+   "protocol": "https",
+   "filesize_approx": null,
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.instagram.com/"
+   }
+  },
+  {
+   "format_id": "dash-1842930996735062v",
+   "ext": "mp4",
+   "width": 540,
+   "height": 960,
+   "tbr": 307.778,
+   "format_note": "DASH video",
+   "filesize": null,
+   "container": "mp4_dash",
+   "vcodec": "vp09.00.30.08.00.01.01.01.00",
+   "acodec": "none",
+   "url": "https://instagram.fsgn5-15.fna.fbcdn.net/fake/5.mp4",
+   "protocol": "https",
+   "filesize_approx": null,
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.instagram.com/"
+   }
+  },
+  {
+   "format_id": "dash-1842930983401730v",
+   "ext": "mp4",
+   "width": 540,
+   "height": 960,
+   "tbr": 418.859,
+   "format_note": "DASH video",
+   "filesize": null,
+   "container": "mp4_dash",
+   "vcodec": "vp09.00.30.08.00.01.01.01.00",
+   "acodec": "none",
+   "url": "https://instagram.fsgn5-7.fna.fbcdn.net/fake/6.mp4",
+   "protocol": "https",
+   "filesize_approx": null,
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.instagram.com/"
+   }
+  },
+  {
+   "format_id": "dash-1842930986735063v",
+   "ext": "mp4",
+   "width": 720,
+   "height": 1280,
+   "tbr": 606.817,
+   "format_note": "DASH video",
+   "filesize": null,
+   "container": "mp4_dash",
+   "vcodec": "vp09.00.31.08.00.01.01.01.00",
+   "acodec": "none",
+   "url": "https://instagram.fsgn5-1.fna.fbcdn.net/fake/7.mp4",
+   "protocol": "https",
+   "filesize_approx": null,
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.instagram.com/"
+   }
+  },
+  {
+   "format_id": "dash-1842930993401729v",
+   "ext": "mp4",
+   "width": 720,
+   "height": 1280,
+   "tbr": 863.327,
+   "format_note": "DASH video",
+   "filesize": null,
+   "container": "mp4_dash",
+   "vcodec": "vp09.00.31.08.00.01.01.01.00",
+   "acodec": "none",
+   "url": "https://instagram.fsgn5-12.fna.fbcdn.net/fake/8.mp4",
+   "protocol": "https",
+   "filesize_approx": null,
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.instagram.com/"
+   }
+  },
+  {
+   "format_id": "dash-1842930980068397v",
+   "ext": "mp4",
+   "width": 720,
+   "height": 1280,
+   "tbr": 1258.56,
+   "format_note": "DASH video",
+   "filesize": null,
+   "container": "mp4_dash",
+   "vcodec": "vp09.00.31.08.00.01.01.01.00",
+   "acodec": "none",
+   "url": "https://instagram.fsgn5-21.fna.fbcdn.net/fake/9.mp4",
+   "protocol": "https",
+   "filesize_approx": null,
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.instagram.com/"
+   }
+  },
+  {
+   "format_id": "dash-1842931003401728v",
+   "ext": "mp4",
+   "width": 1080,
+   "height": 1920,
+   "tbr": 2115.434,
+   "format_note": "DASH video",
+   "filesize": null,
+   "container": "mp4_dash",
+   "vcodec": "vp09.00.40.08.00.01.01.01.00",
+   "acodec": "none",
+   "url": "https://instagram.fsgn5-21.fna.fbcdn.net/fake/10.mp4",
+   "protocol": "https",
+   "filesize_approx": null,
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.instagram.com/"
+   }
+  }
+ ],
+ "thumbnails": [
+  {
+   "url": "https://instagram.fsgn5-22.fna.fbcdn.net/fake/11.jpg",
+   "width": 150,
+   "height": 150,
+   "id": "0"
+  },
+  {
+   "url": "https://instagram.fsgn5-22.fna.fbcdn.net/fake/12.jpg",
+   "width": 240,
+   "height": 240,
+   "id": "1"
+  },
+  {
+   "url": "https://instagram.fsgn5-22.fna.fbcdn.net/fake/13.jpg",
+   "width": 240,
+   "height": 426,
+   "id": "2"
+  },
+  {
+   "url": "https://instagram.fsgn5-22.fna.fbcdn.net/fake/14.jpg",
+   "width": 320,
+   "height": 320,
+   "id": "3"
+  },
+  {
+   "url": "https://instagram.fsgn5-22.fna.fbcdn.net/fake/15.jpg",
+   "width": 320,
+   "height": 568,
+   "id": "4"
+  },
+  {
+   "url": "https://instagram.fsgn5-22.fna.fbcdn.net/fake/16.jpg",
+   "width": 480,
+   "height": 480,
+   "id": "5"
+  },
+  {
+   "url": "https://instagram.fsgn5-22.fna.fbcdn.net/fake/17.jpg",
+   "width": 480,
+   "height": 852,
+   "id": "6"
+  },
+  {
+   "url": "https://instagram.fsgn5-22.fna.fbcdn.net/fake/18.jpg",
+   "width": 640,
+   "height": 640,
+   "id": "7"
+  },
+  {
+   "url": "https://instagram.fsgn5-22.fna.fbcdn.net/fake/18.jpg",
+   "width": 640,
+   "height": 640,
+   "id": "8"
+  },
+  {
+   "url": "https://instagram.fsgn5-22.fna.fbcdn.net/fake/18.jpg",
+   "width": 640,
+   "height": 640,
+   "id": "9"
+  },
+  {
+   "url": "https://instagram.fsgn5-22.fna.fbcdn.net/fake/19.jpg",
+   "width": 640,
+   "height": 1136,
+   "id": "10"
+  }
+ ],
+ "webpage_url": "https://www.instagram.com/reel/Dfre2NUSl2m/",
+ "extractor_key": "Instagram",
+ "thumbnail": "https://instagram.fsgn5-22.fna.fbcdn.net/fake/19.jpg",
+ "_type": "video"
+}

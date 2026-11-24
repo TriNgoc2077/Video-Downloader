@@ -1,0 +1,324 @@
+{
+ "id": "7658861391901740308",
+ "formats": [
+  {
+   "format_id": "audio",
+   "url": "https://v58.tiktokcdn.com/fake/1",
+   "ext": "mp3",
+   "acodec": "mp3",
+   "vcodec": "none",
+   "protocol": "https",
+   "tbr": null,
+   "filesize_approx": null,
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.tiktok.com/@dung.mat_ket_noi/video/7658861391901740308"
+   }
+  },
+  {
+   "ext": "mp4",
+   "vcodec": "h264",
+   "acodec": "aac",
+   "format_id": "download",
+   "url": "https://v16-webapp-prime.tiktok.com/fake/2",
+   "format_note": "watermarked",
+   "protocol": "https",
+   "tbr": null,
+   "filesize_approx": null,
+   "cookies": "ttwid=fake-ttwid; Domain=.tiktok.com; Path=/; Secure; Expires=1826523298; tt_csrf_token=fake-tt_csrf_token; Domain=.tiktok.com; Path=/; Secure; tt_chain_token=\"fake-tt_chain_token\"; Domain=.tiktok.com; Path=/; Secure; Expires=1810971299",
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.tiktok.com/@dung.mat_ket_noi/video/7658861391901740308"
+   }
+  },
+  {
+   "ext": "mp4",
+   "vcodec": "h264",
+   "acodec": "aac",
+   "format_id": "h264_540p_3939328-0",
+   "tbr": 3939,
+   "format_note": null,
+   "filesize": 2521170,
+   "width": 576,
+   "height": 1024,
+   "url": "https://v16-webapp-prime.tiktok.com/fake/3",
+   "protocol": "https",
+   "cookies": "ttwid=fake-ttwid; Domain=.tiktok.com; Path=/; Secure; Expires=1826523298; tt_csrf_token=fake-tt_csrf_token; Domain=.tiktok.com; Path=/; Secure; tt_chain_token=\"fake-tt_chain_token\"; Domain=.tiktok.com; Path=/; Secure; Expires=1810971299",
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.tiktok.com/@dung.mat_ket_noi/video/7658861391901740308"
+   }
+  },
+  {
+   "ext": "mp4",
+   "vcodec": "h264",
+   "acodec": "aac",
+   "format_id": "h264_540p_3939328-1",
+   "tbr": 3939,
+   "format_note": null,
+   "filesize": 2521170,
+   "width": 576,
+   "height": 1024,
+   "url": "https://v19-webapp-prime.tiktok.com/fake/4",
+   "protocol": "https",
+   "cookies": "ttwid=fake-ttwid; Domain=.tiktok.com; Path=/; Secure; Expires=1826523298; tt_csrf_token=fake-tt_csrf_token; Domain=.tiktok.com; Path=/; Secure; tt_chain_token=\"fake-tt_chain_token\"; Domain=.tiktok.com; Path=/; Secure; Expires=1810971299",
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.tiktok.com/@dung.mat_ket_noi/video/7658861391901740308"
+   }
+  },
+  {
+   "ext": "mp4",
+   "vcodec": "h265",
+   "acodec": "aac",
+   "format_id": "bytevc1_540p_674001-0",
+   "tbr": 674,
+   "format_note": null,
+   "filesize": 431361,
+   "width": 576,
+   "height": 1024,
+   "url": "https://v16-webapp-prime.tiktok.com/fake/5",
+   "protocol": "https",
+   "cookies": "ttwid=fake-ttwid; Domain=.tiktok.com; Path=/; Secure; Expires=1826523298; tt_csrf_token=fake-tt_csrf_token; Domain=.tiktok.com; Path=/; Secure; tt_chain_token=\"fake-tt_chain_token\"; Domain=.tiktok.com; Path=/; Secure; Expires=1810971299",
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.tiktok.com/@dung.mat_ket_noi/video/7658861391901740308"
+   }
+  },
+  {
+   "ext": "mp4",
+   "vcodec": "h265",
+   "acodec": "aac",
+   "format_id": "bytevc1_540p_674001-1",
+   "tbr": 674,
+   "format_note": null,
+   "filesize": 431361,
+   "width": 576,
+   "height": 1024,
+   "url": "https://v19-webapp-prime.tiktok.com/fake/6",
+   "protocol": "https",
+   "cookies": "ttwid=fake-ttwid; Domain=.tiktok.com; Path=/; Secure; Expires=1826523298; tt_csrf_token=fake-tt_csrf_token; Domain=.tiktok.com; Path=/; Secure; tt_chain_token=\"fake-tt_chain_token\"; Domain=.tiktok.com; Path=/; Secure; Expires=1810971299",
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.tiktok.com/@dung.mat_ket_noi/video/7658861391901740308"
+   }
+  },
+  {
+   "ext": "mp4",
+   "vcodec": "h265",
+   "acodec": "aac",
+   "format_id": "bytevc1_540p_890759-0",
+   "tbr": 890,
+   "format_note": null,
+   "filesize": 570086,
+   "width": 576,
+   "height": 1024,
+   "url": "https://v16-webapp-prime.tiktok.com/fake/7",
+   "protocol": "https",
+   "cookies": "ttwid=fake-ttwid; Domain=.tiktok.com; Path=/; Secure; Expires=1826523298; tt_csrf_token=fake-tt_csrf_token; Domain=.tiktok.com; Path=/; Secure; tt_chain_token=\"fake-tt_chain_token\"; Domain=.tiktok.com; Path=/; Secure; Expires=1810971299",
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.tiktok.com/@dung.mat_ket_noi/video/7658861391901740308"
+   }
+  },
+  {
+   "ext": "mp4",
+   "vcodec": "h265",
+   "acodec": "aac",
+   "format_id": "bytevc1_540p_890759-1",
+   "tbr": 890,
+   "format_note": null,
+   "filesize": 570086,
+   "width": 576,
+   "height": 1024,
+   "url": "https://v19-webapp-prime.tiktok.com/fake/8",
+   "protocol": "https",
+   "cookies": "ttwid=fake-ttwid; Domain=.tiktok.com; Path=/; Secure; Expires=1826523298; tt_csrf_token=fake-tt_csrf_token; Domain=.tiktok.com; Path=/; Secure; tt_chain_token=\"fake-tt_chain_token\"; Domain=.tiktok.com; Path=/; Secure; Expires=1810971299",
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.tiktok.com/@dung.mat_ket_noi/video/7658861391901740308"
+   }
+  },
+  {
+   "ext": "mp4",
+   "vcodec": "h265",
+   "acodec": "aac",
+   "format_id": "bytevc1_540p_1004626-0",
+   "tbr": 1004,
+   "format_note": null,
+   "filesize": 642961,
+   "width": 576,
+   "height": 1024,
+   "url": "https://v16-webapp-prime.tiktok.com/fake/9",
+   "protocol": "https",
+   "cookies": "ttwid=fake-ttwid; Domain=.tiktok.com; Path=/; Secure; Expires=1826523298; tt_csrf_token=fake-tt_csrf_token; Domain=.tiktok.com; Path=/; Secure; tt_chain_token=\"fake-tt_chain_token\"; Domain=.tiktok.com; Path=/; Secure; Expires=1810971299",
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.tiktok.com/@dung.mat_ket_noi/video/7658861391901740308"
+   }
+  },
+  {
+   "ext": "mp4",
+   "vcodec": "h265",
+   "acodec": "aac",
+   "format_id": "bytevc1_540p_1004626-1",
+   "tbr": 1004,
+   "format_note": null,
+   "filesize": 642961,
+   "width": 576,
+   "height": 1024,
+   "url": "https://v19-webapp-prime.tiktok.com/fake/10",
+   "protocol": "https",
+   "cookies": "ttwid=fake-ttwid; Domain=.tiktok.com; Path=/; Secure; Expires=1826523298; tt_csrf_token=fake-tt_csrf_token; Domain=.tiktok.com; Path=/; Secure; tt_chain_token=\"fake-tt_chain_token\"; Domain=.tiktok.com; Path=/; Secure; Expires=1810971299",
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.tiktok.com/@dung.mat_ket_noi/video/7658861391901740308"
+   }
+  },
+  {
+   "ext": "mp4",
+   "vcodec": "h265",
+   "acodec": "aac",
+   "format_id": "bytevc1_720p_1218287-0",
+   "tbr": 1218,
+   "format_note": null,
+   "filesize": 779704,
+   "width": 720,
+   "height": 1280,
+   "url": "https://v16-webapp-prime.tiktok.com/fake/11",
+   "protocol": "https",
+   "cookies": "ttwid=fake-ttwid; Domain=.tiktok.com; Path=/; Secure; Expires=1826523298; tt_csrf_token=fake-tt_csrf_token; Domain=.tiktok.com; Path=/; Secure; tt_chain_token=\"fake-tt_chain_token\"; Domain=.tiktok.com; Path=/; Secure; Expires=1810971299",
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.tiktok.com/@dung.mat_ket_noi/video/7658861391901740308"
+   }
+  },
+  {
+   "ext": "mp4",
+   "vcodec": "h265",
+   "acodec": "aac",
+   "format_id": "bytevc1_720p_1218287-1",
+   "tbr": 1218,
+   "format_note": null,
+   "filesize": 779704,
+   "width": 720,
+   "height": 1280,
+   "url": "https://v19-webapp-prime.tiktok.com/fake/12",
+   "protocol": "https",
+   "cookies": "ttwid=fake-ttwid; Domain=.tiktok.com; Path=/; Secure; Expires=1826523298; tt_csrf_token=fake-tt_csrf_token; Domain=.tiktok.com; Path=/; Secure; tt_chain_token=\"fake-tt_chain_token\"; Domain=.tiktok.com; Path=/; Secure; Expires=1810971299",
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.tiktok.com/@dung.mat_ket_noi/video/7658861391901740308"
+   }
+  },
+  {
+   "ext": "mp4",
+   "vcodec": "h265",
+   "acodec": "aac",
+   "format_id": "bytevc1_1080p_2314910-0",
+   "tbr": 2314,
+   "format_note": null,
+   "filesize": 1481543,
+   "width": 1080,
+   "height": 1920,
+   "url": "https://v16-webapp-prime.tiktok.com/fake/13",
+   "protocol": "https",
+   "cookies": "ttwid=fake-ttwid; Domain=.tiktok.com; Path=/; Secure; Expires=1826523298; tt_csrf_token=fake-tt_csrf_token; Domain=.tiktok.com; Path=/; Secure; tt_chain_token=\"fake-tt_chain_token\"; Domain=.tiktok.com; Path=/; Secure; Expires=1810971299",
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.tiktok.com/@dung.mat_ket_noi/video/7658861391901740308"
+   }
+  },
+  {
+   "ext": "mp4",
+   "vcodec": "h265",
+   "acodec": "aac",
+   "format_id": "bytevc1_1080p_2314910-1",
+   "tbr": 2314,
+   "format_note": null,
+   "filesize": 1481543,
+   "width": 1080,
+   "height": 1920,
+   "url": "https://v19-webapp-prime.tiktok.com/fake/14",
+   "protocol": "https",
+   "cookies": "ttwid=fake-ttwid; Domain=.tiktok.com; Path=/; Secure; Expires=1826523298; tt_csrf_token=fake-tt_csrf_token; Domain=.tiktok.com; Path=/; Secure; tt_chain_token=\"fake-tt_chain_token\"; Domain=.tiktok.com; Path=/; Secure; Expires=1810971299",
+   "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate",
+    "Referer": "https://www.tiktok.com/@dung.mat_ket_noi/video/7658861391901740308"
+   }
+  }
+ ],
+ "http_headers": {
+  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+  "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+  "Accept-Language": "en-us,en;q=0.5",
+  "Sec-Fetch-Mode": "navigate",
+  "Referer": "https://www.tiktok.com/@dung.mat_ket_noi/video/7658861391901740308"
+ },
+ "channel": "sample_channel",
+ "uploader": "Sample Author",
+ "duration": 5,
+ "title": "Sample title",
+ "description": "",
+ "thumbnails": [
+  {
+   "id": "dynamicCover",
+   "url": "https://p16-common-sign.tiktokcdn.com/fake/15.image"
+  },
+  {
+   "id": "cover",
+   "url": "https://p16-common-sign.tiktokcdn.com/fake/16.image"
+  },
+  {
+   "id": "originCover",
+   "url": "https://p16-common-sign.tiktokcdn.com/fake/17.image"
+  }
+ ],
+ "webpage_url": "https://www.tiktok.com/@dung.mat_ket_noi/video/7658861391901740308",
+ "extractor_key": "TikTok",
+ "thumbnail": "https://p16-common-sign.tiktokcdn.com/fake/17.image",
+ "cookies": "ttwid=fake-ttwid; Domain=.tiktok.com; Path=/; Secure; Expires=1826523298; tt_csrf_token=fake-tt_csrf_token; Domain=.tiktok.com; Path=/; Secure; tt_chain_token=\"fake-tt_chain_token\"; Domain=.tiktok.com; Path=/; Secure; Expires=1810971299",
+ "_type": "video"
+}

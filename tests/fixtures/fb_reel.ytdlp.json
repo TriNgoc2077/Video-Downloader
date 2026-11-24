@@ -1,0 +1,227 @@
+{
+ "title": "Sample title",
+ "description": "Sample description",
+ "uploader": "Sample Author",
+ "thumbnail": "https://scontent.fsgn5-5.fna.fbcdn.net/fake/1.jpg",
+ "duration": 241.162,
+ "id": "873327428427497",
+ "formats": [
+  {
+   "format_id": "1182429190735507a",
+   "ext": "m4a",
+   "width": null,
+   "height": null,
+   "tbr": 65.215,
+   "format_note": "DASH audio",
+   "filesize": null,
+   "container": "m4a_dash",
+   "vcodec": "none",
+   "acodec": "mp4a.40.5",
+   "url": "https://video.fsgn5-9.fna.fbcdn.net/fake/2.mp4",
+   "http_headers": {
+    "User-Agent": "facebookexternalhit/1.1",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate"
+   },
+   "protocol": "https"
+  },
+  {
+   "format_id": "sd",
+   "url": "https://video.fsgn5-12.fna.fbcdn.net/fake/3.mp4",
+   "http_headers": {
+    "User-Agent": "facebookexternalhit/1.1",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate"
+   },
+   "protocol": "https",
+   "ext": "mp4",
+   "tbr": null,
+   "filesize_approx": null
+  },
+  {
+   "format_id": "hd",
+   "url": "https://video.fsgn5-22.fna.fbcdn.net/fake/4.mp4",
+   "http_headers": {
+    "User-Agent": "facebookexternalhit/1.1",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate"
+   },
+   "protocol": "https",
+   "ext": "mp4",
+   "tbr": null,
+   "filesize_approx": null
+  },
+  {
+   "format_id": "1556098862400698v",
+   "ext": "mp4",
+   "width": 1280,
+   "height": 720,
+   "tbr": 992.618,
+   "format_note": "DASH video",
+   "filesize": null,
+   "container": "mp4_dash",
+   "vcodec": "av01.0.05M.08.0.111.01.01.01.0",
+   "acodec": "none",
+   "url": "https://video.fsgn5-6.fna.fbcdn.net/fake/5.mp4",
+   "http_headers": {
+    "User-Agent": "facebookexternalhit/1.1",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate"
+   },
+   "protocol": "https"
+  },
+  {
+   "format_id": "1618976349463696v",
+   "ext": "mp4",
+   "width": 1280,
+   "height": 720,
+   "tbr": 1361.003,
+   "format_note": "DASH video",
+   "filesize": null,
+   "container": "mp4_dash",
+   "vcodec": "av01.0.05M.08.0.111.01.01.01.0",
+   "acodec": "none",
+   "url": "https://video.fsgn5-10.fna.fbcdn.net/fake/6.mp4",
+   "http_headers": {
+    "User-Agent": "facebookexternalhit/1.1",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate"
+   },
+   "protocol": "https"
+  },
+  {
+   "format_id": "1504416550789910v",
+   "ext": "mp4",
+   "width": 1280,
+   "height": 720,
+   "tbr": 1901.7,
+   "format_note": "DASH video",
+   "filesize": null,
+   "container": "mp4_dash",
+   "vcodec": "av01.0.05M.08.0.111.01.01.01.0",
+   "acodec": "none",
+   "url": "https://video.fsgn5-2.fna.fbcdn.net/fake/7.mp4",
+   "http_headers": {
+    "User-Agent": "facebookexternalhit/1.1",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate"
+   },
+   "protocol": "https"
+  },
+  {
+   "format_id": "887074520432724v",
+   "ext": "mp4",
+   "width": 1280,
+   "height": 720,
+   "tbr": 2499.946,
+   "format_note": "DASH video",
+   "filesize": null,
+   "container": "mp4_dash",
+   "vcodec": "av01.0.05M.08.0.111.01.01.01.0",
+   "acodec": "none",
+   "url": "https://video.fsgn5-8.fna.fbcdn.net/fake/8.mp4",
+   "http_headers": {
+    "User-Agent": "facebookexternalhit/1.1",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate"
+   },
+   "protocol": "https"
+  },
+  {
+   "format_id": "1785193992138285v",
+   "ext": "mp4",
+   "width": 1280,
+   "height": 720,
+   "tbr": 3443.833,
+   "format_note": "DASH video",
+   "filesize": null,
+   "container": "mp4_dash",
+   "vcodec": "av01.0.05M.08.0.111.01.01.01.0",
+   "acodec": "none",
+   "url": "https://video.fsgn5-3.fna.fbcdn.net/fake/9.mp4",
+   "http_headers": {
+    "User-Agent": "facebookexternalhit/1.1",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate"
+   },
+   "protocol": "https"
+  },
+  {
+   "format_id": "1308521664656172v",
+   "ext": "mp4",
+   "width": 1280,
+   "height": 720,
+   "tbr": 4574.477,
+   "format_note": "DASH video",
+   "filesize": null,
+   "container": "mp4_dash",
+   "vcodec": "av01.0.05M.08.0.111.01.01.01.0",
+   "acodec": "none",
+   "url": "https://video.fsgn5-7.fna.fbcdn.net/fake/10.mp4",
+   "http_headers": {
+    "User-Agent": "facebookexternalhit/1.1",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate"
+   },
+   "protocol": "https"
+  },
+  {
+   "format_id": "1362114165654256v",
+   "ext": "mp4",
+   "width": 1920,
+   "height": 1080,
+   "tbr": 5959.131,
+   "format_note": "DASH video",
+   "filesize": null,
+   "container": "mp4_dash",
+   "vcodec": "av01.0.08M.08.0.111.01.01.01.0",
+   "acodec": "none",
+   "url": "https://video.fsgn5-10.fna.fbcdn.net/fake/11.mp4",
+   "http_headers": {
+    "User-Agent": "facebookexternalhit/1.1",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate"
+   },
+   "protocol": "https"
+  },
+  {
+   "format_id": "1378673983738955v",
+   "ext": "mp4",
+   "width": 2560,
+   "height": 1440,
+   "tbr": 7262.717,
+   "format_note": "DASH video",
+   "filesize": null,
+   "container": "mp4_dash",
+   "vcodec": "av01.0.12M.08.0.111.01.01.01.0",
+   "acodec": "none",
+   "url": "https://video.fsgn5-7.fna.fbcdn.net/fake/12.mp4",
+   "http_headers": {
+    "User-Agent": "facebookexternalhit/1.1",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-us,en;q=0.5",
+    "Sec-Fetch-Mode": "navigate"
+   },
+   "protocol": "https"
+  }
+ ],
+ "webpage_url": "https://m.facebook.com/watch/?v=873327428427497&_rdr",
+ "extractor_key": "Facebook",
+ "thumbnails": [
+  {
+   "url": "https://scontent.fsgn5-5.fna.fbcdn.net/fake/1.jpg",
+   "id": "0"
+  }
+ ],
+ "_type": "video"
+}
