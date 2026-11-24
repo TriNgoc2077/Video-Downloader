@@ -400,10 +400,11 @@ Slug cụ thể sẽ chốt theo nghiên cứu từ khoá ở Phase 3.
 | Mối đe doạ | Biện pháp |
 |---|---|
 | SSRF / dùng server tải URL bất kỳ | Whitelist domain trong `platform.rs`; `--use-extractors` chỉ 3 nền tảng; `--` trước URL; `/dl` chỉ nhận token do server mã hoá; URL trong token phải là https thuộc **danh sách CDN** (`src/stream/mod.rs`: `fbcdn.net`, `cdninstagram.com`, `tiktokcdn.com`, `tiktokcdn-us.com`, `tiktok.com`, `tiktokv.com`, `ibyteimg.com`; ngoài danh sách → 500 + log `error` kèm host), redirect của CDN tối đa 3 bước và cũng phải trong danh sách. **Kẽ hở chấp nhận**: ffmpeg tự đi theo redirect HTTP mà không kiểm tra danh sách (chỉ bị giới hạn giao thức `https,tls,tcp`); dòng lệnh ffmpeg chứa URL ký số + cookie nên thấy được qua `ps` / `/proc/*/cmdline` trên máy chủ — chấp nhận được khi chạy trong container riêng (Phase 4) |
-| Spam `/api/resolve` | Rate limit theo IP (mặc định 10 req/phút, burst 5); single-flight cho URL trùng; Turnstile chỉ thêm khi cần |
-| Chiếm băng thông | Tối đa 3 stream đồng thời / IP; `MAX_FILESIZE_MB` (mặc định 500); `MAX_DURATION_SECS` |
+| Spam `/api/resolve` | Rate limit theo client (`src/limits.rs`, crate `governor`; mặc định 10 req/phút, burst 5 — `RATE_LIMIT_RESOLVE_PER_MIN` / `_BURST`), kiểm tra **trước** khi đọc body nên request hỏng cũng bị tính; body ≤ 4 KB; cả lượt resolve ≤ `RESOLVE_TIMEOUT_SECS` (30s) → `504 TIMEOUT`; single-flight cho URL trùng; Turnstile chỉ thêm khi cần |
+| Chiếm băng thông | Tối đa `MAX_STREAMS_PER_IP` (3) lượt `/dl` + `/zip` đồng thời mỗi client — "chỗ" nằm trong body response, trả lại khi tải xong hoặc client ngắt; lượt thứ 4 → `429 TOO_MANY_DOWNLOADS`; `MAX_FILESIZE_MB` (mặc định 500); `MAX_DURATION_SECS` |
 | Chèn tham số vào yt-dlp | Không nối chuỗi shell — truyền mảng tham số qua `tokio::process::Command`; URL đã chuẩn hoá |
-| Lộ IP thật của client sai | Chỉ tin `X-Forwarded-For` từ Caddy (trusted proxy) |
+| Lộ IP thật của client sai / giả IP | Chỉ đọc `X-Forwarded-For` khi kết nối đến từ `TRUSTED_PROXIES` (mặc định `127.0.0.1, ::1`; Phase 4 phải đặt địa chỉ container Caddy); đọc **từ phải sang trái**, bỏ qua proxy tin cậy, lấy địa chỉ đầu tiên không tin cậy (phần bên trái do client tự viết); gặp giá trị hỏng → dùng địa chỉ socket. Mọi địa chỉ chuẩn hoá trước (`::ffff:a.b.c.d` → `a.b.c.d`). "Client" = 1 địa chỉ IPv4 hoặc 1 **mạng IPv6 /64** (một thuê bao có cả /64, đổi địa chỉ tuỳ ý). Rủi ro: nhà mạng di động VN dùng CGNAT (nhiều thuê bao chung 1 IPv4) → giới hạn có thể chặn nhầm người thật; chỉnh ở Phase 4 |
+| Lộ token qua log | Không có lớp log URI (URI của `/dl` chính là token); không có lớp nén (hỏng `Range`/`Content-Length`) |
 | Header injection qua tên file | Lọc tên file: ASCII an toàn cho `filename`, UTF-8 percent-encode cho `filename*` |
 | Lộ khoá | `TOKEN_KEY` qua biến môi trường / Docker secret, không commit |
 | XSS | Askama tự escape; CSP chặt (`default-src 'self'`, `img-src 'self' data:`) |
@@ -416,7 +417,8 @@ Slug cụ thể sẽ chốt theo nghiên cứu từ khoá ở Phase 3.
 | `UNSUPPORTED_PLATFORM` | 400 | Không thuộc IG/FB/TikTok | Hiện chỉ hỗ trợ Instagram, Facebook, TikTok |
 | `PRIVATE_OR_LOGIN_REQUIRED` | 403 | Nội dung private / cần đăng nhập | Nội dung riêng tư, không thể tải |
 | `NOT_FOUND` | 404 | Bài bị xoá / sai link | Không tìm thấy bài viết |
-| `RATE_LIMITED` | 429 | Vượt giới hạn | Thử lại sau ít phút (kèm `Retry-After`) |
+| `RATE_LIMITED` | 429 | Vượt giới hạn `/api/resolve` (kèm `Retry-After` = số giây tới lượt kế tiếp, ≥ 1) | Thử lại sau ít phút |
+| `TOO_MANY_DOWNLOADS` | 429 | Quá `MAX_STREAMS_PER_IP` lượt tải cùng lúc (kèm `Retry-After: 10`) | Đang tải nhiều file cùng lúc, chờ file trước xong |
 | `UPSTREAM_BLOCKED` | 503 | Nền tảng chặn / giới hạn server | Nền tảng đang chặn tạm thời |
 | `TIMEOUT` | 504 | yt-dlp quá thời gian | Quá thời gian xử lý, thử lại |
 | `TOO_LARGE` | 413 | Vượt giới hạn dung lượng/thời lượng | File quá lớn |

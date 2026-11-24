@@ -17,6 +17,8 @@ pub enum ErrorCode {
     PrivateOrLoginRequired,
     NotFound,
     RateLimited,
+    /// Too many downloads running at once from one client.
+    TooManyDownloads,
     UpstreamBlocked,
     Timeout,
     TooLarge,
@@ -37,7 +39,7 @@ impl ErrorCode {
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::TokenExpired => StatusCode::GONE,
             Self::TooLarge => StatusCode::PAYLOAD_TOO_LARGE,
-            Self::RateLimited => StatusCode::TOO_MANY_REQUESTS,
+            Self::RateLimited | Self::TooManyDownloads => StatusCode::TOO_MANY_REQUESTS,
             Self::Internal => StatusCode::INTERNAL_SERVER_ERROR,
             Self::UpstreamBlocked | Self::Busy => StatusCode::SERVICE_UNAVAILABLE,
             Self::Timeout => StatusCode::GATEWAY_TIMEOUT,
@@ -52,6 +54,9 @@ impl ErrorCode {
             Self::PrivateOrLoginRequired => "Nội dung riêng tư hoặc cần đăng nhập, không thể tải.",
             Self::NotFound => "Không tìm thấy nội dung. Bài viết có thể đã bị xoá.",
             Self::RateLimited => "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.",
+            Self::TooManyDownloads => {
+                "Bạn đang tải nhiều file cùng lúc, hãy chờ các file trước tải xong."
+            }
             Self::UpstreamBlocked => "Nền tảng đang tạm chặn, vui lòng thử lại sau.",
             Self::Timeout => "Xử lý quá lâu, vui lòng thử lại.",
             Self::TooLarge => "File quá lớn để tải.",

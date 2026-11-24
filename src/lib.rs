@@ -8,6 +8,7 @@ pub mod config;
 pub mod error;
 pub mod extractor;
 pub mod filename;
+pub mod limits;
 pub mod model;
 pub mod platform;
 pub mod routes;
@@ -17,11 +18,14 @@ pub mod token;
 use std::sync::Arc;
 
 use axum::Router;
+use axum::extract::DefaultBodyLimit;
+use axum::middleware::from_fn_with_state;
 use axum::routing::{get, post};
 
 use crate::cache::{MediaCache, ShortLinkCache};
 use crate::config::Config;
 use crate::extractor::SharedExtractor;
+use crate::limits::RequestLimits;
 use crate::platform::{HttpRedirects, REDIRECT_TIMEOUT};
 use crate::stream::{CdnPolicy, Streamer};
 use crate::token::Tokens;
@@ -39,6 +43,7 @@ pub struct AppState {
     pub cache: MediaCache,
     pub short_links: ShortLinkCache,
     pub streamer: Arc<Streamer>,
+    pub limits: Arc<RequestLimits>,
 }
 
 impl AppState {
@@ -59,19 +64,37 @@ impl AppState {
             cache: MediaCache::new(),
             short_links: ShortLinkCache::new(),
             streamer: Arc::new(Streamer::new(&config, CdnPolicy::production())?),
+            limits: Arc::new(RequestLimits::new(&config)),
             extractor,
             config: Arc::new(config),
         })
     }
 }
 
+/// `/api/resolve` bodies are tiny (`{"url": "…"}`, links ≤ 2 KB).
+pub const MAX_RESOLVE_BODY: usize = 4 * 1024;
+
 /// Build the router with all routes. Used by `main` and by tests.
+///
+/// Layers wrap from the outside in: `identify` (who is the client?) runs
+/// first for every request, then the per-route limits, then the handler.
+/// Deliberately absent: response compression (would break `Range` and
+/// `Content-Length` on downloads) and URI request logging (the URI of a
+/// download *is* its token).
 pub fn build_app(state: AppState) -> Router {
-    Router::new()
-        .route("/healthz", get(routes::health::healthz))
+    let resolve = Router::new()
         .route("/api/resolve", post(routes::api::resolve))
+        .layer(DefaultBodyLimit::max(MAX_RESOLVE_BODY))
+        .route_layer(from_fn_with_state(state.clone(), limits::limit_resolve));
+    let downloads = Router::new()
         .route("/dl/{token}", get(routes::download::download))
         .route("/zip/{token}", get(routes::zip::download_all))
+        .route_layer(from_fn_with_state(state.clone(), limits::limit_streams));
+    Router::new()
+        .route("/healthz", get(routes::health::healthz))
+        .merge(resolve)
+        .merge(downloads)
         .fallback(routes::not_found)
+        .layer(from_fn_with_state(state.clone(), limits::identify))
         .with_state(state)
 }

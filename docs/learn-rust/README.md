@@ -11,6 +11,7 @@ Mỗi milestone của Phase 1 có một bài ghi chú, giải thích **các khá
 | [M5 — API resolve + cache](m5-api-resolve.md) | M5 | trait object `dyn`, `Pin<Box<dyn Future>>`/`Box::pin`, blanket impl, ép kiểu `Arc<T>` → `Arc<dyn Trait>`, `pub type`, extractor của axum (`State`, `Json`, `JsonRejection`), destructuring trong tham số, `skip_serializing_if`, cache single-flight (moka), tuple, `bool::then`, log có cấu trúc, test `spawn`/`abort`/`timeout` |
 | [M6 — Tải file & ghép HD](m6-download.md) | M6 | `Stream` (iterator bất đồng bộ), `unfold`, body stream + cắt kết nối khi lỗi, `'static`/`Send` cho body, `acquire_owned`, header HTTP (`HeaderName`/`HeaderValue`), closure `move`, `tokio::spawn` + `JoinHandle`, shadowing, `let … else` với enum, `OnceLock`, test với CDN giả |
 | [M7 — ZIP "Tải tất cả"](m7-zip.md) | M7 | định dạng nhị phân (little-endian `to_le_bytes`, cờ bit `<<`/`\|`, `as` cắt số), struct làm sổ ghi chép, `Option::take`, `finish(self)` tiêu thụ giá trị, `mem::replace`, `BoxStream`/`.boxed()`, `Vec` làm ngăn xếp, `div_euclid`/`clamp`, CRC32, khối deflate "không nén", test bằng nhiều trình đọc độc lập (kể cả đọc tuần tự) |
+| [M8 — Giới hạn & chống lạm dụng](m8-limits.md) | M8 | middleware axum (`from_fn_with_state`, `Next`, thứ tự `.layer`/`route_layer`, `merge`), request extensions + newtype, tự cài `Drop` (RAII), `HashMap::entry`, phép bit trên `u128`, `to_canonical`, `NonZeroU32`, hàm generic với nhiều trait bound, thuật toán rate limit |
 
 ## Cách đọc
 

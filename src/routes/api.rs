@@ -13,6 +13,7 @@
 use axum::Json;
 use axum::extract::State;
 use axum::extract::rejection::JsonRejection;
+use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 
 use crate::AppState;
@@ -69,13 +70,26 @@ pub async fn resolve(
     body: Result<Json<ResolveRequest>, JsonRejection>,
 ) -> Result<Json<ResolveResponse>, AppError> {
     // A missing/broken body gets our usual JSON error, not axum's plain text.
-    let Json(request) =
-        body.map_err(|e| AppError::with_detail(ErrorCode::InvalidUrl, e.body_text()))?;
+    let Json(request) = body.map_err(|e| {
+        let code = if e.status() == StatusCode::PAYLOAD_TOO_LARGE {
+            ErrorCode::TooLarge
+        } else {
+            ErrorCode::InvalidUrl
+        };
+        AppError::with_detail(code, e.body_text())
+    })?;
 
-    let url = state
-        .short_links
-        .resolve(&request.url, &state.redirects)
-        .await?;
+    // One time limit for everything below (short link + extraction).
+    tokio::time::timeout(
+        state.config.resolve_timeout,
+        resolve_link(&state, &request.url),
+    )
+    .await
+    .map_err(|_| AppError::with_detail(ErrorCode::Timeout, "resolve took too long"))?
+}
+
+async fn resolve_link(state: &AppState, link: &str) -> Result<Json<ResolveResponse>, AppError> {
+    let url = state.short_links.resolve(link, &state.redirects).await?;
     let (info, cache_hit) = state.cache.get_or_extract(&url, &state.extractor).await?;
     tracing::info!(
         platform = ?info.platform,
@@ -84,7 +98,7 @@ pub async fn resolve(
         cache_hit,
         "resolved"
     );
-    Ok(Json(build_response(&info, &state)))
+    Ok(Json(build_response(&info, state)))
 }
 
 fn build_response(info: &MediaInfo, state: &AppState) -> ResolveResponse {

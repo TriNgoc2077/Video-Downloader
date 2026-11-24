@@ -53,8 +53,15 @@ fn facebook_reel() -> MediaInfo {
 }
 
 /// A fresh app around `fake`. Keep the returned `fake` handle to count calls.
+/// Rate limits are raised: these tests send many requests from one (test) client;
+/// the limits themselves are tested in `limits_test.rs`.
 fn app(fake: &Arc<FakeExtractor>) -> (Router, AppState) {
-    let state = AppState::with_extractor(Config::default(), fake.clone()).unwrap();
+    let config = Config {
+        rate_limit_resolve_per_min: 10_000,
+        rate_limit_resolve_burst: 10_000,
+        ..Config::default()
+    };
+    let state = AppState::with_extractor(config, fake.clone()).unwrap();
     (build_app(state.clone()), state)
 }
 

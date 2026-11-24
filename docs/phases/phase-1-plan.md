@@ -1,6 +1,6 @@
 # Phase 1 — Backend lõi (Rust) · Kế hoạch
 
-> Trạng thái: **Đã duyệt — đang làm** (xong: M1–M7) · Lập: 2026-11-23 · Cách làm: (A) từng milestone + ghi chú học Rust ([docs/learn-rust/](../learn-rust/)), commit thẳng `master`
+> Trạng thái: **Đã duyệt — đang làm** (xong: M1–M8) · Lập: 2026-11-23 · Cách làm: (A) từng milestone + ghi chú học Rust ([docs/learn-rust/](../learn-rust/)), commit thẳng `master`
 > Dựa trên: [system-design.md](../system-design.md) v0.2, [phase-0-summary.md](phase-0-summary.md)
 
 ## 1. Mục tiêu và phạm vi
@@ -29,7 +29,7 @@ Một server Rust chạy được trên máy local, cung cấp đầy đủ API 
 | E3 | Server không ghi file xuống đĩa | Chạy e2e trong khi theo dõi thư mục tạm / `strace -e trace=openat` không thấy file media |
 | E4 | RAM ổn định với 20 lượt tải đồng thời | RSS của server < 150 MB (chưa tính tiến trình yt-dlp/ffmpeg) và không tăng dần qua 3 vòng |
 | E5 | Tải tiếp được (`Range`) với định dạng thường | `curl -r 1000000-` trả 206 đúng phần còn lại |
-| E6 | Chống lạm dụng hoạt động | Test: URL ngoài whitelist → 400; vượt rate limit → 429; token sửa 1 byte → 400; token hết hạn → 410 |
+| E6 | Chống lạm dụng hoạt động | Test: URL ngoài whitelist → 400; vượt rate limit → 429; token sửa 1 byte → 400; token hết hạn → 410 · ✅ M8: `api_test`, `token`, `limits_test` |
 | E7 | Chất lượng code | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` đều xanh |
 | E8 | Có tài liệu tóm tắt | `docs/phases/phase-1-summary.md` |
 
@@ -130,6 +130,7 @@ Mỗi bước kết thúc ở trạng thái **build + test xanh** và là **1 co
 - IP client: chỉ đọc `X-Forwarded-For` khi request đến từ `TRUSTED_PROXIES`, ngược lại dùng IP socket.
 - Timeout tổng cho request resolve; giới hạn body request (1 KB).
 - ✅ Test: 429 + `Retry-After`; stream thứ 4 cùng IP bị từ chối; XFF giả từ IP không tin cậy bị bỏ qua.
+- *Khi làm: dùng thẳng crate `governor` thay `tower_governor` (cần lỗi JSON + logic IP riêng); client = IPv4 hoặc mạng IPv6 /64; XFF đọc từ phải sang trái; body ≤ 4 KB (khớp `MAX_INPUT_LEN` 2048 của M2) thay vì 1 KB; mã lỗi mới `TOO_MANY_DOWNLOADS`; thêm `RATE_LIMIT_RESOLVE_BURST`, `RESOLVE_TIMEOUT_SECS`.*
 
 ### M9 — Kiểm thử thật & đo đạc
 - `scripts/e2e-live.sh`: với mỗi link mẫu → resolve → tải từng lựa chọn → `ffprobe` / kiểm tra ảnh / `unzip -t` → in bảng kết quả.

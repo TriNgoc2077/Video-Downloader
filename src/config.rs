@@ -32,6 +32,10 @@ pub struct Config {
     pub max_duration_secs: u64,
     pub max_zip_mb: u64,
     pub rate_limit_resolve_per_min: u32,
+    /// How many resolve requests may come at once before the per-minute rate applies.
+    pub rate_limit_resolve_burst: u32,
+    /// Time limit for a whole `/api/resolve` (short link + extraction).
+    pub resolve_timeout: Duration,
     pub max_streams_per_ip: usize,
     /// Only requests coming from these IPs may set `X-Forwarded-For`.
     pub trusted_proxies: Vec<IpAddr>,
@@ -60,8 +64,13 @@ impl Default for Config {
             max_duration_secs: 3600,
             max_zip_mb: 1000,
             rate_limit_resolve_per_min: 10,
+            rate_limit_resolve_burst: 5,
+            resolve_timeout: Duration::from_secs(30),
             max_streams_per_ip: 3,
-            trusted_proxies: vec![IpAddr::from([127, 0, 0, 1])],
+            trusted_proxies: vec![
+                IpAddr::from([127, 0, 0, 1]),
+                IpAddr::from(std::net::Ipv6Addr::LOCALHOST),
+            ],
             token_key: None,
             token_key_previous: None,
         }
@@ -115,12 +124,31 @@ impl Config {
             max_filesize_mb: parse_or(&lookup, "MAX_FILESIZE_MB", d.max_filesize_mb)?,
             max_duration_secs: parse_or(&lookup, "MAX_DURATION_SECS", d.max_duration_secs)?,
             max_zip_mb: parse_or(&lookup, "MAX_ZIP_MB", d.max_zip_mb)?,
-            rate_limit_resolve_per_min: parse_or(
-                &lookup,
+            rate_limit_resolve_per_min: not_zero(
                 "RATE_LIMIT_RESOLVE_PER_MIN",
-                d.rate_limit_resolve_per_min,
+                parse_or(
+                    &lookup,
+                    "RATE_LIMIT_RESOLVE_PER_MIN",
+                    d.rate_limit_resolve_per_min,
+                )?,
             )?,
-            max_streams_per_ip: parse_or(&lookup, "MAX_STREAMS_PER_IP", d.max_streams_per_ip)?,
+            rate_limit_resolve_burst: not_zero(
+                "RATE_LIMIT_RESOLVE_BURST",
+                parse_or(
+                    &lookup,
+                    "RATE_LIMIT_RESOLVE_BURST",
+                    d.rate_limit_resolve_burst,
+                )?,
+            )?,
+            resolve_timeout: Duration::from_secs(parse_or(
+                &lookup,
+                "RESOLVE_TIMEOUT_SECS",
+                d.resolve_timeout.as_secs(),
+            )?),
+            max_streams_per_ip: not_zero(
+                "MAX_STREAMS_PER_IP",
+                parse_or(&lookup, "MAX_STREAMS_PER_IP", d.max_streams_per_ip)?,
+            )?,
             trusted_proxies: match lookup("TRUSTED_PROXIES") {
                 None => d.trusted_proxies,
                 Some(raw) => parse_list(&raw, "TRUSTED_PROXIES")?,
@@ -149,6 +177,21 @@ where
             reason: e.to_string(),
         }),
     }
+}
+
+/// Limits of 0 make no sense (and would block everyone): refuse them.
+fn not_zero<T>(key: &'static str, value: T) -> Result<T, ConfigError>
+where
+    T: PartialEq + Default + std::fmt::Display,
+{
+    if value == T::default() {
+        return Err(ConfigError {
+            key,
+            value: value.to_string(),
+            reason: "must be at least 1".to_string(),
+        });
+    }
+    Ok(value)
 }
 
 /// Like [`parse_or`] for secret keys: an empty value means "not set", and the
@@ -227,6 +270,18 @@ mod tests {
             cfg.extract_proxy_url.is_none(),
             "empty string means 'not set'"
         );
+    }
+
+    #[test]
+    fn zero_limits_are_refused() {
+        for key in [
+            "RATE_LIMIT_RESOLVE_PER_MIN",
+            "RATE_LIMIT_RESOLVE_BURST",
+            "MAX_STREAMS_PER_IP",
+        ] {
+            let err = Config::from_lookup(env(&[(key, "0")])).unwrap_err();
+            assert!(err.to_string().contains(key), "{err}");
+        }
     }
 
     #[test]
