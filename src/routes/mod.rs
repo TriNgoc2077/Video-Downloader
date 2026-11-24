@@ -3,6 +3,7 @@
 pub mod api;
 pub mod download;
 pub mod health;
+pub mod zip;
 
 use crate::error::{AppError, ErrorCode};
 

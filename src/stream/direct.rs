@@ -37,12 +37,7 @@ pub async fn send(
 ) -> Result<Response, AppError> {
     streamer.check(&remote.url)?;
 
-    let mut request = streamer.http.get(remote.url.clone());
-    for (name, value) in &remote.headers {
-        if safe_header_value(value) {
-            request = request.header(name.as_str(), value.as_str());
-        }
-    }
+    let mut request = cdn_request(streamer, remote);
     if let Some(range) = client_headers.get(header::RANGE).filter(|v| valid_range(v)) {
         request = request.header(header::RANGE, range.clone());
     }
@@ -70,11 +65,7 @@ pub async fn send(
             );
             return Ok(response);
         }
-        StatusCode::FORBIDDEN | StatusCode::UNAUTHORIZED | StatusCode::TOO_MANY_REQUESTS => {
-            return Err(cdn_error(ErrorCode::UpstreamBlocked, status));
-        }
-        s if s.is_client_error() => return Err(cdn_error(ErrorCode::NotFound, status)),
-        s => return Err(cdn_error(ErrorCode::UpstreamBlocked, s)),
+        other => return Err(status_error(other)),
     }
 
     // Refuse before sending anything when the size is known to be too big.
@@ -140,6 +131,29 @@ where
     )
 }
 
+/// A GET to the CDN carrying only the headers from the token.
+pub(super) fn cdn_request(streamer: &Streamer, remote: &Remote) -> reqwest::RequestBuilder {
+    let mut request = streamer.http.get(remote.url.clone());
+    for (name, value) in &remote.headers {
+        if safe_header_value(value) {
+            request = request.header(name.as_str(), value.as_str());
+        }
+    }
+    request
+}
+
+/// Our error code for a CDN answer that is not a success.
+pub(super) fn status_error(status: StatusCode) -> AppError {
+    let code = match status {
+        StatusCode::FORBIDDEN | StatusCode::UNAUTHORIZED | StatusCode::TOO_MANY_REQUESTS => {
+            ErrorCode::UpstreamBlocked
+        }
+        s if s.is_client_error() => ErrorCode::NotFound,
+        _ => ErrorCode::UpstreamBlocked,
+    };
+    AppError::with_detail(code, format!("CDN answered {status}"))
+}
+
 /// Accept only one plain byte range, e.g. `bytes=1000-` or `bytes=0-499`.
 fn valid_range(value: &HeaderValue) -> bool {
     let Ok(text) = value.to_str() else {
@@ -182,17 +196,13 @@ fn copy_headers(from: &reqwest::header::HeaderMap, to: &mut HeaderMap, names: &[
 
 /// Network errors. `without_url()`: reqwest's message would contain the full
 /// signed CDN URL, which must not reach the logs.
-fn upstream_error(e: reqwest::Error) -> AppError {
+pub(super) fn upstream_error(e: reqwest::Error) -> AppError {
     let code = if e.is_timeout() {
         ErrorCode::Timeout
     } else {
         ErrorCode::UpstreamBlocked
     };
     AppError::with_detail(code, format!("CDN request failed: {}", e.without_url()))
-}
-
-fn cdn_error(code: ErrorCode, status: StatusCode) -> AppError {
-    AppError::with_detail(code, format!("CDN answered {status}"))
 }
 
 #[cfg(test)]

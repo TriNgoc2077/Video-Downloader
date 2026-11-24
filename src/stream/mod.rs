@@ -2,6 +2,7 @@
 //!
 //! - [`direct`]: one CDN file → client, byte for byte, with `Range` support.
 //! - [`mux`]: video + audio → ffmpeg (copy, no re-encoding) → client.
+//! - [`zip`]: every file of a post → one ZIP, built on the fly.
 //!
 //! Both stream: memory use stays small whatever the file size, and nothing is
 //! written to disk. Both **abort the connection** when something fails midway,
@@ -9,6 +10,7 @@
 
 pub mod direct;
 pub mod mux;
+pub mod zip;
 
 use std::io;
 use std::path::PathBuf;
@@ -95,6 +97,8 @@ pub struct Streamer {
     ffmpeg: PathBuf,
     mux_slots: Arc<Semaphore>,
     max_bytes: u64,
+    /// Limit for a whole "download all" ZIP.
+    max_zip_bytes: u64,
     /// How long an HD download may wait for a free ffmpeg slot → else `BUSY`.
     pub mux_queue_timeout: Duration,
     /// How long ffmpeg may take to produce its first bytes.
@@ -130,6 +134,7 @@ impl Streamer {
             ffmpeg: config.ffmpeg_path.clone(),
             mux_slots: Arc::new(Semaphore::new(config.ffmpeg_max_concurrency.max(1))),
             max_bytes: config.max_filesize_mb * 1024 * 1024,
+            max_zip_bytes: config.max_zip_mb * 1024 * 1024,
             mux_queue_timeout: Duration::from_secs(10),
             mux_first_byte_timeout: Duration::from_secs(30),
             mux_io_timeout: READ_TIMEOUT,

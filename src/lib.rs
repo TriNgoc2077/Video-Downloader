@@ -71,6 +71,7 @@ pub fn build_app(state: AppState) -> Router {
         .route("/healthz", get(routes::health::healthz))
         .route("/api/resolve", post(routes::api::resolve))
         .route("/dl/{token}", get(routes::download::download))
+        .route("/zip/{token}", get(routes::zip::download_all))
         .fallback(routes::not_found)
         .with_state(state)
 }

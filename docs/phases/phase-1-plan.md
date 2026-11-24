@@ -1,6 +1,6 @@
 # Phase 1 — Backend lõi (Rust) · Kế hoạch
 
-> Trạng thái: **Đã duyệt — đang làm** (xong: M1–M6) · Lập: 2026-11-23 · Cách làm: (A) từng milestone + ghi chú học Rust ([docs/learn-rust/](../learn-rust/)), commit thẳng `master`
+> Trạng thái: **Đã duyệt — đang làm** (xong: M1–M7) · Lập: 2026-11-23 · Cách làm: (A) từng milestone + ghi chú học Rust ([docs/learn-rust/](../learn-rust/)), commit thẳng `master`
 > Dựa trên: [system-design.md](../system-design.md) v0.2, [phase-0-summary.md](phase-0-summary.md)
 
 ## 1. Mục tiêu và phạm vi
@@ -63,7 +63,7 @@ video-downloader/
 │  ├─ stream/
 │  │  ├─ direct.rs              # proxy CDN -> client, chuyển tiếp Range
 │  │  ├─ mux.rs                 # ffmpeg ghép HD -> stdout -> client
-│  │  └─ zip.rs                 # ZIP store-mode dạng stream
+│  │  └─ zip.rs                 # ZIP store-mode dạng stream (tự viết)
 │  ├─ limits.rs                 # rate limit, giới hạn stream / IP
 │  └─ routes/ { api.rs, download.rs, health.rs }
 └─ tests/
@@ -122,6 +122,7 @@ Mỗi bước kết thúc ở trạng thái **build + test xanh** và là **1 co
 ### M7 — `/zip/{token}`
 - `async_zip` chế độ store, ghi thẳng vào response body; tải tuần tự từng file từ CDN; đặt tên `01.jpg`, …, `audio.mp3`; giới hạn `MAX_ZIP_MB` (dừng và báo lỗi trong luồng nếu vượt).
 - Video trong ZIP dùng bản h264 mặc định (không ghép HD trong ZIP).
+- *Khi làm: tự viết bộ ghi ZIP thay vì `async_zip` (system-design §6), dạng deflate "khối không nén" để Java `ZipInputStream` (Android) đọc được; lỗi giữa chừng cắt kết nối; đã thử ZIP thật TikTok 30 file + IG 6 ảnh: `unzip -t` và `ZipInputStream` OK.*
 - ✅ Test: ZIP 3 file giả → giải nén bằng crate `zip`/lệnh `unzip -t` OK; một file lỗi giữa chừng → kết thúc luồng có kiểm soát.
 
 ### M8 — Giới hạn & chống lạm dụng (`limits.rs`)
@@ -153,7 +154,7 @@ Test offline không phụ thuộc Instagram/TikTok → luôn ổn định; bộ 
 |---|---|
 | ~~Token quá dài (cookie + URL TikTok ~1–3 KB)~~ | ✅ Đã xử lý ở M4: ZIP 29 ảnh không nén ~14,8 KB → **luôn nén deflate**; token thật dài nhất 2 855 ký tự (system-design §8) |
 | Link mẫu hết hạn / bị xoá khi chạy live | Thay link khác cùng loại; bộ offline vẫn xanh |
-| `async_zip` khó dùng ở chế độ stream | Dự phòng: tự ghi ZIP store-mode (định dạng đơn giản, không nén) |
+| ~~`async_zip` khó dùng ở chế độ stream~~ | ✅ M7 dùng phương án dự phòng: tự ghi ZIP không nén (`src/stream/zip.rs`) |
 | Nền tảng đổi API giữa chừng | Cập nhật yt-dlp/gallery-dl qua `tools-versions.txt` + `dev-setup.sh` |
 
 ## 7. Cần chốt trước khi bắt đầu

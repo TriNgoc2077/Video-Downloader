@@ -30,8 +30,10 @@ moka = { version = "0.12.16", features = ["future"] }
 futures-util = "0.3.34"
 tokio-util = { version = "0.7.20", features = ["io"] }
 bytes = "1"
+crc32fast = "1.5.5"
 
 [dev-dependencies]
 tower = { version = "0.5.3", features = ["util"] }
 http-body-util = "0.1.5"
 wiremock = "0.6.5"
+zip = { version = "9.8.2", default-features = false, features = ["deflate-flate2-zlib-rs"] }

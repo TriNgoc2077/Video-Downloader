@@ -195,7 +195,7 @@ Bài nhiều media có nút **"Tải tất cả (N)"** mở ra các lựa chọn
 |---|---|---|---|
 | **Lưu vào Ảnh / Thư viện** (mặc định trên điện thoại) | JS tải lần lượt từng file qua `/dl/{token}` (cùng domain) thành `Blob` → `navigator.share({ files })` → bảng chia sẻ của hệ điều hành → "Lưu N ảnh/video" | iPhone (Safari), Android Chrome | Dữ liệu nằm trong RAM điện thoại → giới hạn tổng dung lượng (mặc định ~150 MB), vượt thì đề xuất ZIP. Một số máy không hỗ trợ chia sẻ file → ẩn lựa chọn này (`navigator.canShare`) |
 | **Tải lần lượt** (mặc định trên máy tính) | JS kích hoạt tải từng file, cách nhau ~400 ms | Chrome/Edge/Firefox máy tính, Android | Trình duyệt hỏi "Cho phép tải nhiều file" ở lần đầu; iPhone Safari xử lý kém → không dùng mặc định trên iOS |
-| **ZIP** | `GET /zip/{token}` → server stream ZIP (chế độ *store*, không nén vì jpg/mp4 đã nén sẵn) | Mọi thiết bị, bài rất nhiều file / dung lượng lớn | Phải giải nén; trên iPhone file vào app Tệp |
+| **ZIP** | `GET /zip/{token}` → server stream ZIP (không nén lại vì jpg/mp4 đã nén sẵn) | Mọi thiết bị, bài rất nhiều file / dung lượng lớn | Phải giải nén; trên iPhone file vào app Tệp |
 
 Chi tiết:
 
@@ -203,7 +203,7 @@ Chi tiết:
 - Tải song song tối đa 3 file một lúc, có thanh tiến độ, nút Huỷ.
 - Có cùng cơ chế cho **một file**: trên iPhone, nút "Lưu vào Ảnh" giải quyết chuyện file tải về chỉ vào app Tệp (§11).
 - Video HD ghép (VP9/AV1) không đưa vào "Lưu vào Ảnh" mặc định trên iOS, vì app Ảnh có thể không nhận; mặc định dùng bản h264.
-- ZIP: tên file `PasteGo_<nền tảng>_<id>.zip`, bên trong đánh số `01.jpg`, `02.jpg`, … `audio.mp3`. Giới hạn tổng `MAX_ZIP_MB` (mặc định 1000).
+- ZIP: tên file `<tiêu đề bài>.zip` (không có tiêu đề: `pastego_<nền tảng>_<id>.zip`, M4), bên trong đánh số `01.jpg`, `02.jpg`, … `audio.mp3`. Giới hạn tổng `MAX_ZIP_MB` (mặc định 1000; tối đa ~4 GB vì không dùng ZIP64).
 
 ## 6. API
 
@@ -261,7 +261,13 @@ Lỗi: `4xx/5xx` với `{ "error": { "code": "PRIVATE_OR_LOGIN_REQUIRED", "messa
 Phase 0 xác nhận cả ba CDN cho nhúng ảnh từ domain khác (`CORP: cross-origin` hoặc không đặt) → mặc định `thumbnail_url` là **URL CDN trực tiếp**, `<img referrerpolicy="no-referrer">`. `/thumb` chỉ bật khi một nền tảng đổi chính sách (cấu hình theo nền tảng).
 
 ### `GET /zip/{token}`
-Stream file ZIP (không nén, chế độ *store*) gồm toàn bộ ảnh/video của một bài (§5.3). Không ghi đĩa: tải lần lượt từng file từ CDN và ghi thẳng vào luồng ZIP. `/api/resolve` trả thêm `zip_url` khi bài có từ 2 media trở lên.
+Stream file ZIP (không nén lại) gồm toàn bộ ảnh/video của một bài (§5.3). Không ghi đĩa: tải lần lượt từng file từ CDN và ghi thẳng vào luồng ZIP. `/api/resolve` trả thêm `zip_url` khi bài có từ 2 media trở lên.
+
+- Bộ ghi ZIP tự viết (`src/stream/zip.rs`, APPNOTE 6.3): mỗi file = local header (cờ bit 3 "data descriptor" + bit 11 "tên UTF-8") + dữ liệu + data descriptor (CRC32, kích thước); cuối cùng là central directory + end record. Quyền file Unix `rw-r--r--`, ngày giờ theo kiểu MS-DOS (UTC).
+- **Method 8 (deflate) chỉ gồm các khối "không nén"** (RFC 1951 §3.2.4: mỗi ≤ 65 535 byte thêm khung 5 byte, cuối mỗi file một khối rỗng `01 00 00 FF FF`) — vẫn không nén, không tốn CPU (+5 byte/64 KB). Bản đầu dùng method 0 (*stored*) bị Java `ZipInputStream` (đọc từ đầu đến cuối, phổ biến trên Android) từ chối: "only DEFLATED entries can have EXT descriptor". Kiểm chứng bằng crate `zip`, `unzip -t`, `zipfile` của Python và Java `ZipInputStream` (`tests/support/ZipStreamCheck.java`). Thay cho `async_zip` (phương án dự phòng trong plan): toàn bộ trạng thái nằm trong body stream nên điện thoại ngắt là dừng tải ngay, lỗi là cắt kết nối.
+- File đầu tiên được mở **trước** khi trả header (CDN từ chối → mã lỗi bình thường). File sau lỗi / bị cắt / ngoài danh sách CDN / vượt `MAX_ZIP_MB` → **cắt kết nối** (không bao giờ ra ZIP "hợp lệ" mà thiếu file). File nào có `Content-Length` vượt hạn mức còn lại → dừng ngay, không tải.
+- Không `Content-Length`, `Accept-Ranges: none`. Tên trong ZIP được lọc lại (chống "zip slip" `../`).
+- Đo thật ở M7: ZIP slideshow TikTok 30 file / 1,8 MB → 6,6 s (tuần tự); carousel IG 6 ảnh / 1,9 MB → 0,6 s.
 
 ### `GET /share?url=…` (PWA Share Target)
 Nhận link từ menu "Chia sẻ" của Android → render trang chủ với link điền sẵn và tự phân tích.
