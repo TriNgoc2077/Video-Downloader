@@ -177,7 +177,7 @@ fn normalize_url(mut url: Url) -> Result<NormalizedUrl, AppError> {
     // Changing http -> https is always allowed by the url crate, so the result is ignored.
     let _ = url.set_scheme("https");
     url.set_fragment(None);
-    let canonical = canonical_host(platform, &host);
+    let canonical = canonical_host(platform, &host, url.path());
     url.set_host(Some(canonical))
         .map_err(|e| invalid(format!("cannot set host {canonical}: {e}")))?;
     clean_query(&mut url, platform);
@@ -195,9 +195,12 @@ fn normalize_url(mut url: Url) -> Result<NormalizedUrl, AppError> {
 
 /// One host per platform, so that the same post always gives the same URL
 /// (= the same cache key). Short-link hosts are left alone.
-fn canonical_host(platform: Platform, host: &str) -> &str {
+/// `m.tiktok.com` stays only for its old `/v/<id>.html` links; yt-dlp does
+/// not accept `m.tiktok.com/@user/video/…` ("No suitable extractor", seen in M5).
+fn canonical_host<'a>(platform: Platform, host: &'a str, path: &str) -> &'a str {
     match (platform, host) {
-        (Platform::TikTok, "vt.tiktok.com" | "vm.tiktok.com" | "m.tiktok.com") => host,
+        (Platform::TikTok, "vt.tiktok.com" | "vm.tiktok.com") => host,
+        (Platform::TikTok, "m.tiktok.com") if path.starts_with("/v/") => host,
         (Platform::TikTok, _) => "www.tiktok.com",
         (Platform::Facebook, "fb.watch") => host,
         (Platform::Facebook, _) => "www.facebook.com",
@@ -527,6 +530,18 @@ mod tests {
             (
                 "  https://www.tiktok.com/@u/video/1#comments \n",
                 Accepted("https://www.tiktok.com/@u/video/1", TikTok, Video),
+            ),
+            (
+                "https://m.tiktok.com/@u/video/1",
+                Accepted("https://www.tiktok.com/@u/video/1", TikTok, Video),
+            ),
+            (
+                "https://m.tiktok.com/v/7658861391901740308.html",
+                Accepted(
+                    "https://m.tiktok.com/v/7658861391901740308.html",
+                    TikTok,
+                    Video,
+                ),
             ),
             (
                 "HTTPS://WWW.TIKTOK.COM/@u/video/1",

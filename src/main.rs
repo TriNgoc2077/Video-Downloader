@@ -20,7 +20,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let config = Config::from_env()?;
     let addr = config.bind_addr;
-    let app = build_app(AppState::new(config));
+    let app = build_app(AppState::new(config)?);
 
     let listener = TcpListener::bind(addr).await?;
     tracing::info!(%addr, "PasteGo listening");

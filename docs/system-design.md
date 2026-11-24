@@ -214,7 +214,7 @@ Request:
 { "url": "https://www.instagram.com/reel/XXXX/?igsh=abc" }
 ```
 
-Response `200`:
+Response `200` (`src/routes/api.rs` — kiểu response riêng, **không bao giờ** gửi `MediaInfo`/`Remote`: URL video/âm thanh và mọi header/cookie chỉ ra ngoài **bên trong token**; riêng `thumbnail_url` là URL CDN trực tiếp, và với ảnh thì đó chính là ảnh gốc — chấp nhận được vì là ảnh công khai, server vẫn chỉ tải những gì nằm trong token):
 ```json
 {
   "platform": "instagram",
@@ -226,16 +226,24 @@ Response `200`:
     {
       "index": 0,
       "kind": "video",
-      "thumbnail_url": "/thumb/<token>",
+      "thumbnail_url": "https://…fbcdn.net/…jpg",
       "formats": [
-        { "label": "720p", "ext": "mp4", "height": 720, "filesize": 3145728,
-          "has_audio": true, "download_url": "/dl/<token>" }
+        { "label": "HD", "ext": "mp4", "resolution": null, "filesize": null,
+          "has_audio": true, "compat": "universal", "download_url": "/dl/<token>" },
+        { "label": "1080p", "ext": "mp4", "resolution": 1080, "filesize": null,
+          "has_audio": true, "compat": "limited", "download_url": "/dl/<token>" }
       ]
     }
   ],
-  "expires_in": 600
+  "zip_url": "/zip/<token>",
+  "expires_in": 3600
 }
 ```
+
+- `zip_url` chỉ có khi bài có ≥ 2 file đơn (item chỉ có bản ghép bị bỏ khỏi ZIP); tên trong ZIP: `01.jpg`, `02.mp4`, …, `audio.mp3`.
+- `thumbnail_url` là URL CDN trực tiếp (xem `/thumb` bên dưới). `kind`: `video` | `image` | `audio`; `compat`: `universal` | `limited`.
+- Body sai (không phải JSON, thiếu `url`, sai `Content-Type`) → `400 INVALID_URL` theo đúng định dạng lỗi §14.
+- Cache (`src/cache.rs`, moka): khoá = URL đã chuẩn hoá **sau** khi mở link rút gọn, TTL 10 phút, 10 000 mục; nhiều request cùng lúc cho một bài → extractor chạy 1 lần; lỗi không được cache; request dẫn đầu bị huỷ (điện thoại ngắt) thì request đang chờ tự chạy lại, không treo (có test).
 
 Lỗi: `4xx/5xx` với `{ "error": { "code": "PRIVATE_OR_LOGIN_REQUIRED", "message": "…" } }` (§14).
 
@@ -304,7 +312,7 @@ struct Remote {                 // đủ để server tự tải lại
 **Thiết kế: token tự chứa, mã hoá** (không cần tra cache khi tải).
 
 - Nội dung (`src/token.rs`): `{ v: 1, exp, job }` với `job` = `File { source: Source, filename, kind }` (cho `/dl`) hoặc `Zip { filename, entries: [{ name, remote: Remote }] }` (cho `/zip` — chỉ file đơn `Remote`, không ghép ffmpeg trong ZIP) → JSON → **nén deflate** → mã hoá **XChaCha20-Poly1305** → base64url (không padding).
-- Bố cục byte: `[định dạng = 1][nonce ngẫu nhiên 24 byte][ciphertext + tag 16 byte]`; byte định dạng là dữ liệu kèm (AAD) nên cũng được xác thực. Thứ tự mở: độ dài (≤ 16 KB) → base64 → byte định dạng → giải mã khoá hiện tại rồi khoá cũ → giải nén (≤ 1 MB) → JSON → `v` → `exp`. Mọi lỗi → `INVALID_TOKEN`; chỉ token **thật** đã quá hạn mới thành `TOKEN_EXPIRED` (410).
+- Bố cục byte: `[định dạng = 1][nonce ngẫu nhiên 24 byte][ciphertext + tag 16 byte]`; byte định dạng là dữ liệu kèm (AAD) nên cũng được xác thực. Thứ tự mở: độ dài (≤ 16 KB) → base64 → byte định dạng → giải mã khoá hiện tại rồi khoá cũ → giải nén (≤ 1 MB) → JSON → `v` → `exp`. Lỗi trước bước giải mã → `INVALID_TOKEN` (400). Token **thật** (giải mã được) mà quá hạn, **hoặc** không đọc được vì do bản build khác tạo ra (đổi `v`/cấu trúc `Job` sau deploy) → `TOKEN_EXPIRED` (410) để giao diện tự phân tích lại link.
 - Nén trước khi mã hoá là chấp nhận được ở đây: bí mật duy nhất trong token là cookie phiên TikTok mới cho từng lần trích xuất; việc chính của token là chống sửa, không phải giấu.
 - Độ dài đo ở M4 với URL CDN thật (Phase 0): TikTok video 1 128 ký tự · IG reel 1 603 · IG/FB ghép 2 URL 1 694 / 1 632 · ZIP 6 ảnh IG 2 044 · **ZIP 29 ảnh + mp3 TikTok 2 855** (không nén: ~14,8 KB). Trường hợp xấu nhất (30 URL ngẫu nhiên 300 ký tự): 8 662.
 - `exp`: **60 phút**. Phase 0 đo thời hạn URL CDN: IG/FB `oe=` ≈ +35h…+107h, TikTok `expire=` ≈ +48h → 60 phút an toàn, đủ để người dùng mở trang lâu rồi mới bấm tải.

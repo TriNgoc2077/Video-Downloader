@@ -17,6 +17,7 @@ pub mod select;
 pub mod ytdlp;
 
 use std::future::Future;
+use std::pin::Pin;
 use std::sync::Arc;
 
 use crate::config::Config;
@@ -38,6 +39,34 @@ pub trait Extractor {
         url: &NormalizedUrl,
     ) -> impl Future<Output = Result<MediaInfo, ExtractError>> + Send;
 }
+
+/// A boxed, sendable future: what [`DynExtractor`] returns.
+pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
+/// [`Extractor`] in a form that can live behind `dyn` (in `AppState`).
+///
+/// `Extractor::extract` returns "some future type, different for each
+/// extractor", which `dyn` cannot hold. This version puts the future in a
+/// `Box`, so every extractor returns the *same* type. Never implement it by
+/// hand: every `Extractor` gets it for free (blanket impl below).
+pub trait DynExtractor: Send + Sync {
+    fn extract_boxed<'a>(
+        &'a self,
+        url: &'a NormalizedUrl,
+    ) -> BoxFuture<'a, Result<MediaInfo, ExtractError>>;
+}
+
+impl<E: Extractor + Send + Sync> DynExtractor for E {
+    fn extract_boxed<'a>(
+        &'a self,
+        url: &'a NormalizedUrl,
+    ) -> BoxFuture<'a, Result<MediaInfo, ExtractError>> {
+        Box::pin(self.extract(url))
+    }
+}
+
+/// The extractor as shared by all requests.
+pub type SharedExtractor = Arc<dyn DynExtractor>;
 
 /// Size limits applied while choosing formats.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

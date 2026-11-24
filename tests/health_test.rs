@@ -10,7 +10,7 @@ use tower::ServiceExt; // provides `.oneshot()`
 
 /// Send one GET request to a fresh app, return status + parsed JSON body.
 async fn get(path: &str) -> (StatusCode, serde_json::Value) {
-    let app = build_app(AppState::new(Config::default()));
+    let app = build_app(AppState::new(Config::default()).unwrap());
     let response = app
         .oneshot(Request::get(path).body(Body::empty()).unwrap())
         .await

@@ -3,6 +3,7 @@
 //! `main.rs` only starts the process; everything else lives here so that
 //! integration tests (in `tests/`) can build the exact same app.
 
+pub mod cache;
 pub mod config;
 pub mod error;
 pub mod extractor;
@@ -15,24 +16,46 @@ pub mod token;
 use std::sync::Arc;
 
 use axum::Router;
-use axum::routing::get;
+use axum::routing::{get, post};
 
+use crate::cache::MediaCache;
 use crate::config::Config;
+use crate::extractor::SharedExtractor;
+use crate::platform::{HttpRedirects, REDIRECT_TIMEOUT};
+use crate::token::Tokens;
 
 /// Shared state handed to every request handler.
 ///
-/// `Arc` = shared, read-only ownership: cloning it is cheap (it only bumps a
-/// counter), so every request can hold a handle to the same `Config`.
+/// Cloning it is cheap: every field is an `Arc` or a handle around one, so all
+/// requests share the same config, extractor, cache and keys.
 #[derive(Clone)]
 pub struct AppState {
     pub config: Arc<Config>,
+    pub extractor: SharedExtractor,
+    pub redirects: HttpRedirects,
+    pub tokens: Arc<Tokens>,
+    pub cache: MediaCache,
 }
 
 impl AppState {
-    pub fn new(config: Config) -> Self {
-        Self {
+    /// The real thing: yt-dlp + gallery-dl as configured.
+    pub fn new(config: Config) -> Result<Self, reqwest::Error> {
+        let extractor = Arc::new(extractor::Router::from_config(&config));
+        Self::with_extractor(config, extractor)
+    }
+
+    /// Same, with any extractor (tests pass a `FakeExtractor`).
+    pub fn with_extractor(
+        config: Config,
+        extractor: SharedExtractor,
+    ) -> Result<Self, reqwest::Error> {
+        Ok(Self {
+            tokens: Arc::new(Tokens::from_config(&config)),
+            redirects: HttpRedirects::new(REDIRECT_TIMEOUT)?,
+            cache: MediaCache::new(),
+            extractor,
             config: Arc::new(config),
-        }
+        })
     }
 }
 
@@ -40,6 +63,7 @@ impl AppState {
 pub fn build_app(state: AppState) -> Router {
     Router::new()
         .route("/healthz", get(routes::health::healthz))
+        .route("/api/resolve", post(routes::api::resolve))
         .fallback(routes::not_found)
         .with_state(state)
 }

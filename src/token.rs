@@ -176,7 +176,13 @@ impl Tokens {
             job,
         };
         let json = serde_json::to_vec(&sealed).expect("our types always serialize");
-        let compressed = compress_to_vec(&json, 9);
+        self.seal(&json)
+    }
+
+    /// Compress, encrypt and encode any JSON bytes (split out so tests can
+    /// seal payloads that `issue_at` would never produce).
+    fn seal(&self, json: &[u8]) -> String {
+        let compressed = compress_to_vec(json, 9);
 
         // A new random nonce for every token. 24 bytes is large enough that
         // two random nonces never collide in practice.
@@ -200,7 +206,7 @@ impl Tokens {
     }
 
     /// Open a token from a URL. Any change to it → `INVALID_TOKEN`;
-    /// too old → `TOKEN_EXPIRED`.
+    /// too old, or made by a different build → `TOKEN_EXPIRED`.
     pub fn open(&self, token: &str) -> Result<Job, AppError> {
         self.open_at(token, unix_now())
     }
@@ -241,13 +247,16 @@ impl Tokens {
             })
             .map_err(|_| invalid("authentication failed (tampered, or unknown key)"))?;
 
-        // Only reached for tokens we made ourselves.
+        // From here on the token is known to be genuine (made with our key).
+        // If it still cannot be read, it was issued by an older/newer build
+        // whose `Job` looked different (e.g. right after a deploy). Answer
+        // "expired" (410) so the page quietly re-resolves the link.
         let json = decompress_to_vec_with_limit(&compressed, MAX_PLAINTEXT)
-            .map_err(|e| invalid(format!("inflate: {e:?}")))?;
+            .map_err(|e| other_build(format!("inflate: {e:?}")))?;
         let opened: Opened =
-            serde_json::from_slice(&json).map_err(|e| invalid(format!("json: {e}")))?;
+            serde_json::from_slice(&json).map_err(|e| other_build(format!("json: {e}")))?;
         if opened.v != PAYLOAD_VERSION {
-            return Err(invalid(format!("payload version {}", opened.v)));
+            return Err(other_build(format!("payload version {}", opened.v)));
         }
         // Checked last, so only *genuine* old tokens get "expired" (410), which
         // makes the page re-resolve the link. A forged one stays 400.
@@ -267,6 +276,14 @@ pub fn unix_now() -> u64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0)
+}
+
+/// A genuine token we can no longer read (see `open_at`).
+fn other_build(detail: String) -> AppError {
+    AppError::with_detail(
+        ErrorCode::TokenExpired,
+        format!("issued by another build: {detail}"),
+    )
 }
 
 /// The detail is only logged, never shown to the user (M1).
@@ -376,6 +393,17 @@ mod tests {
             .open_at(&URL_SAFE_NO_PAD.encode(&bytes), NOW + 10 * 3600)
             .unwrap_err();
         assert_eq!(err.code, ErrorCode::InvalidToken);
+    }
+
+    #[test]
+    fn genuine_but_unreadable_token_counts_as_expired() {
+        let tokens = Tokens::new(&key(1), None);
+        let future_version = tokens.seal(br#"{"v":99,"exp":1900000000,"job":{"teleport":{}}}"#);
+        let old_shape = tokens.seal(br#"{"v":1,"exp":1900000000,"job":{"file":{"url":"x"}}}"#);
+        for token in [future_version, old_shape] {
+            let err = tokens.open_at(&token, NOW).unwrap_err();
+            assert_eq!(err.code, ErrorCode::TokenExpired, "{:?}", err.detail);
+        }
     }
 
     #[test]

@@ -8,6 +8,7 @@ Mỗi milestone của Phase 1 có một bài ghi chú, giải thích **các khá
 | [M2 — Nhận diện & chuẩn hoá URL](m2-nhan-dien-url.md) | M2 | `String` vs `&str`, `const`/tuple/slice, iterator, `match` trên slice, trường riêng tư, `mut`/`&mut`, trait tự định nghĩa + bản giả, builder, `Mutex`, wiremock, `#[ignore]` |
 | [M3 — Extractor](m3-extractor.md) | M3 | module thư mục, `pub(crate)`, enum mang dữ liệu, serde `Deserialize`/`Value`, chạy tiến trình con, `Drop`, `Semaphore`, `timeout`, `try_join!`, struct generic + `where`, chuỗi `From` cho lỗi, lifetime `'a`, sắp xếp nhiều tiêu chí, let-chain/`let else`, `AtomicUsize` |
 | [M4 — Token & tên file](m4-token.md) | M4 | mã hoá có xác thực (AEAD), tự cài `FromStr`, tự viết `Debug` để giấu bí mật, struct mượn/sở hữu cho serde, thao tác byte (`split_first`, `split_at`, XOR), UTF-8 byte vs ký tự, `matches!` với khoảng ký tự, `const fn`, khi nào dùng `expect`, đưa thời gian vào làm tham số, `#[allow]` có lý do |
+| [M5 — API resolve + cache](m5-api-resolve.md) | M5 | trait object `dyn`, `Pin<Box<dyn Future>>`/`Box::pin`, blanket impl, ép kiểu `Arc<T>` → `Arc<dyn Trait>`, `pub type`, extractor của axum (`State`, `Json`, `JsonRejection`), destructuring trong tham số, `skip_serializing_if`, cache single-flight (moka), tuple, `bool::then`, log có cấu trúc, test `spawn`/`abort`/`timeout` |
 
 ## Cách đọc
 
