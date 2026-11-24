@@ -1,6 +1,6 @@
 # Phase 1 — Backend lõi (Rust) · Kế hoạch
 
-> Trạng thái: **Đã duyệt — đang làm** (xong: M1, M2, M3) · Lập: 2026-11-23 · Cách làm: (A) từng milestone + ghi chú học Rust ([docs/learn-rust/](../learn-rust/)), commit thẳng `master`
+> Trạng thái: **Đã duyệt — đang làm** (xong: M1–M4) · Lập: 2026-11-23 · Cách làm: (A) từng milestone + ghi chú học Rust ([docs/learn-rust/](../learn-rust/)), commit thẳng `master`
 > Dựa trên: [system-design.md](../system-design.md) v0.2, [phase-0-summary.md](phase-0-summary.md)
 
 ## 1. Mục tiêu và phạm vi
@@ -58,6 +58,7 @@ video-downloader/
 │  │  ├─ gallerydl.rs           # gọi + parse JSON gallery-dl
 │  │  └─ select.rs              # chọn định dạng (§9)
 │  ├─ token.rs
+│  ├─ filename.rs               # tên file an toàn + Content-Disposition (thêm ở M4)
 │  ├─ cache.rs
 │  ├─ stream/
 │  │  ├─ direct.rs              # proxy CDN -> client, chuyển tiếp Range
@@ -149,7 +150,7 @@ Test offline không phụ thuộc Instagram/TikTok → luôn ổn định; bộ 
 
 | Rủi ro | Giảm thiểu |
 |---|---|
-| Token quá dài (cookie + URL TikTok ~1–3 KB) | Đo ở M4; nếu > 4 KB thì nén payload (deflate) trước khi mã hoá, hoặc chuyển cookie sang cache phía server |
+| ~~Token quá dài (cookie + URL TikTok ~1–3 KB)~~ | ✅ Đã xử lý ở M4: ZIP 29 ảnh không nén ~14,8 KB → **luôn nén deflate**; token thật dài nhất 2 855 ký tự (system-design §8) |
 | Link mẫu hết hạn / bị xoá khi chạy live | Thay link khác cùng loại; bộ offline vẫn xanh |
 | `async_zip` khó dùng ở chế độ stream | Dự phòng: tự ghi ZIP store-mode (định dạng đơn giản, không nén) |
 | Nền tảng đổi API giữa chừng | Cập nhật yt-dlp/gallery-dl qua `tools-versions.txt` + `dev-setup.sh` |

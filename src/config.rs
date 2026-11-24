@@ -8,6 +8,8 @@ use std::path::PathBuf;
 use std::str::FromStr;
 use std::time::Duration;
 
+use crate::token::TokenKey;
+
 /// All runtime settings. Created once at startup and shared (read-only) by all requests.
 #[derive(Debug, Clone)]
 pub struct Config {
@@ -33,6 +35,12 @@ pub struct Config {
     pub max_streams_per_ip: usize,
     /// Only requests coming from these IPs may set `X-Forwarded-For`.
     pub trusted_proxies: Vec<IpAddr>,
+
+    // Download tokens (secret!)
+    /// Key for new tokens. `None` = a random key at startup (dev only).
+    pub token_key: Option<TokenKey>,
+    /// The key before the last change; still accepted when opening tokens.
+    pub token_key_previous: Option<TokenKey>,
 }
 
 impl Default for Config {
@@ -54,6 +62,8 @@ impl Default for Config {
             rate_limit_resolve_per_min: 10,
             max_streams_per_ip: 3,
             trusted_proxies: vec![IpAddr::from([127, 0, 0, 1])],
+            token_key: None,
+            token_key_previous: None,
         }
     }
 }
@@ -115,6 +125,8 @@ impl Config {
                 None => d.trusted_proxies,
                 Some(raw) => parse_list(&raw, "TRUSTED_PROXIES")?,
             },
+            token_key: parse_secret(&lookup, "TOKEN_KEY")?,
+            token_key_previous: parse_secret(&lookup, "TOKEN_KEY_PREVIOUS")?,
         })
     }
 }
@@ -136,6 +148,25 @@ where
             value: raw,
             reason: e.to_string(),
         }),
+    }
+}
+
+/// Like [`parse_or`] for secret keys: an empty value means "not set", and the
+/// error message never contains the value itself (it would end up in logs).
+fn parse_secret(
+    lookup: &impl Fn(&str) -> Option<String>,
+    key: &'static str,
+) -> Result<Option<TokenKey>, ConfigError> {
+    match lookup(key).filter(|raw| !raw.trim().is_empty()) {
+        None => Ok(None),
+        Some(raw) => raw
+            .parse()
+            .map(Some)
+            .map_err(|e: crate::token::KeyError| ConfigError {
+                key,
+                value: "<hidden>".to_string(),
+                reason: e.to_string(),
+            }),
     }
 }
 
@@ -196,6 +227,30 @@ mod tests {
             cfg.extract_proxy_url.is_none(),
             "empty string means 'not set'"
         );
+    }
+
+    #[test]
+    fn token_keys() {
+        // 32 bytes of 0x07, base64.
+        let good = "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=";
+        let cfg =
+            Config::from_lookup(env(&[("TOKEN_KEY", good), ("TOKEN_KEY_PREVIOUS", "")])).unwrap();
+        assert!(cfg.token_key.is_some());
+        assert!(cfg.token_key_previous.is_none(), "empty means not set");
+        assert!(
+            !format!("{cfg:?}").contains(good),
+            "Debug must hide the key"
+        );
+    }
+
+    #[test]
+    fn bad_token_key_error_does_not_leak_it() {
+        let secret = "c2VjcmV0LWJ1dC10b28tc2hvcnQ="; // valid base64, 21 bytes
+        let err = Config::from_lookup(env(&[("TOKEN_KEY", secret)])).unwrap_err();
+        let message = err.to_string();
+        assert!(message.contains("TOKEN_KEY"));
+        assert!(message.contains("32 bytes"));
+        assert!(!message.contains(secret), "{message}");
     }
 
     #[test]

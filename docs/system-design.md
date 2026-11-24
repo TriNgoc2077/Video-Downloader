@@ -303,14 +303,18 @@ struct Remote {                 // đủ để server tự tải lại
 
 **Thiết kế: token tự chứa, mã hoá** (không cần tra cache khi tải).
 
-- Nội dung: `{ v: 1, source: Source, filename, kind, exp }` (token `/zip` chứa danh sách `Source` của mọi item) → serialize (JSON hoặc postcard) → mã hoá **XChaCha20-Poly1305** với khoá `TOKEN_KEY` → base64url.
+- Nội dung (`src/token.rs`): `{ v: 1, exp, job }` với `job` = `File { source: Source, filename, kind }` (cho `/dl`) hoặc `Zip { filename, entries: [{ name, remote: Remote }] }` (cho `/zip` — chỉ file đơn `Remote`, không ghép ffmpeg trong ZIP) → JSON → **nén deflate** → mã hoá **XChaCha20-Poly1305** → base64url (không padding).
+- Bố cục byte: `[định dạng = 1][nonce ngẫu nhiên 24 byte][ciphertext + tag 16 byte]`; byte định dạng là dữ liệu kèm (AAD) nên cũng được xác thực. Thứ tự mở: độ dài (≤ 16 KB) → base64 → byte định dạng → giải mã khoá hiện tại rồi khoá cũ → giải nén (≤ 1 MB) → JSON → `v` → `exp`. Mọi lỗi → `INVALID_TOKEN`; chỉ token **thật** đã quá hạn mới thành `TOKEN_EXPIRED` (410).
+- Nén trước khi mã hoá là chấp nhận được ở đây: bí mật duy nhất trong token là cookie phiên TikTok mới cho từng lần trích xuất; việc chính của token là chống sửa, không phải giấu.
+- Độ dài đo ở M4 với URL CDN thật (Phase 0): TikTok video 1 128 ký tự · IG reel 1 603 · IG/FB ghép 2 URL 1 694 / 1 632 · ZIP 6 ảnh IG 2 044 · **ZIP 29 ảnh + mp3 TikTok 2 855** (không nén: ~14,8 KB). Trường hợp xấu nhất (30 URL ngẫu nhiên 300 ký tự): 8 662.
 - `exp`: **60 phút**. Phase 0 đo thời hạn URL CDN: IG/FB `oe=` ≈ +35h…+107h, TikTok `expire=` ≈ +48h → 60 phút an toàn, đủ để người dùng mở trang lâu rồi mới bấm tải.
 - `Remote.headers` cho TikTok **bắt buộc** gồm `Referer` + `Cookie: tt_chain_token=…`. Giá trị cookie từ yt-dlp có dạng `tt_chain_token="…"` → **phải bỏ dấu ngoặc kép**, nếu không CDN trả 403.
 - Lợi ích:
   - Người dùng không đọc/sửa được URL đích → server **không thể bị dùng làm proxy mở**.
   - Không phụ thuộc cache → **nhiều instance** sau load balancer vẫn chạy đúng (§17).
-- Đánh đổi: token dài (~1–3 KB). Chấp nhận được với URL path; kiểm tra lại giới hạn của Caddy/trình duyệt ở Phase 1.
-- Đổi khoá: hỗ trợ `TOKEN_KEY` + `TOKEN_KEY_PREVIOUS` để xoay khoá không làm hỏng token đang dùng.
+- Đánh đổi: token dài (1–3 KB, xem số đo ở trên), về lý thuyết vẫn ổn với URL path. **Chưa kiểm chứng**: thử trên điện thoại thật ở Phase 2, qua Caddy ở Phase 4.
+- Đổi khoá: `TOKEN_KEY` (32 byte, base64 — `openssl rand -base64 32`) + `TOKEN_KEY_PREVIOUS` để xoay khoá không làm hỏng token đang dùng. Thiếu `TOKEN_KEY` → khoá ngẫu nhiên mỗi lần khởi động + cảnh báo (chỉ dùng cho dev: khởi động lại là mọi link cũ thành `INVALID_TOKEN`). Khoá không bao giờ xuất hiện trong log / thông báo lỗi.
+- Tên file (`src/filename.rs`): `<tiêu đề> - <NN nếu nhiều item> - <nhãn nếu là video>.<ext>`, tiêu đề đã lọc ký tự cấm, ký tự điều khiển và ký tự đảo chiều vô hình (U+202E…), cắt ≤ 150 byte; `Content-Disposition: attachment; filename="<ASCII>"; filename*=UTF-8''<percent-encode>`.
 
 ## 9. Chọn định dạng
 
