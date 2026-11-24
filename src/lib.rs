@@ -5,6 +5,7 @@
 
 pub mod config;
 pub mod error;
+pub mod platform;
 pub mod routes;
 
 use std::sync::Arc;

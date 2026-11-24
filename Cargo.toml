@@ -20,7 +20,10 @@ thiserror = "2.0.21"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
 dotenvy = "0.15.7"
+url = "2.5.9"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "http2"] }
 
 [dev-dependencies]
 tower = { version = "0.5.3", features = ["util"] }
 http-body-util = "0.1.5"
+wiremock = "0.6.5"

@@ -1,7 +1,7 @@
 # Kế hoạch dự án — Web tải video Instagram / Facebook / TikTok
 
-> Trạng thái: **Phase 0 xong (local)**, phần VM dời sang Phase 4 ([tóm tắt](phases/phase-0-summary.md)) · Tiếp theo: Phase 1
-> Cập nhật lần cuối: 2026-11-23
+> Trạng thái: **Phase 0 xong (local)**, phần VM dời sang Phase 4 ([tóm tắt](phases/phase-0-summary.md)) · **Phase 1 đang làm** (M2/9 xong, [plan](phases/phase-1-plan.md))
+> Cập nhật lần cuối: 2026-11-24
 > Chi tiết kỹ thuật: [system-design.md](system-design.md)
 
 ## 1. Mục tiêu

@@ -1,6 +1,6 @@
 # Phase 1 — Backend lõi (Rust) · Kế hoạch
 
-> Trạng thái: **Đã duyệt — đang làm** · Lập: 2026-11-23 · Cách làm: (A) từng milestone + ghi chú học Rust ([docs/learn-rust/](../learn-rust/)), commit thẳng `master`
+> Trạng thái: **Đã duyệt — đang làm** (xong: M1, M2) · Lập: 2026-11-23 · Cách làm: (A) từng milestone + ghi chú học Rust ([docs/learn-rust/](../learn-rust/)), commit thẳng `master`
 > Dựa trên: [system-design.md](../system-design.md) v0.2, [phase-0-summary.md](phase-0-summary.md)
 
 ## 1. Mục tiêu và phạm vi
@@ -87,7 +87,7 @@ Mỗi bước kết thúc ở trạng thái **build + test xanh** và là **1 co
 
 ### M2 — Nhận diện & chuẩn hoá URL (`platform.rs`)
 - Parse URL, whitelist host theo nền tảng (gồm subdomain `m.`, `www.`, `web.`).
-- Bỏ tham số theo dõi (`igsh`, `lqvp`, `avpt`, `mibextid`, `is_from_webapp`, `sender_device`, `_r`, `_t`…).
+- Bỏ tham số theo dõi (`igsh`, `lqvp`, `avpt`, `mibextid`, `is_from_webapp`, `sender_device`, `_r`, `_t`…). *Khi làm: dùng **danh sách giữ lại** thay vì danh sách bỏ — IG/TikTok bỏ hết query, FB chỉ giữ `v`, `story_fbid`, `id`, `fbid`; đưa host về một dạng (`www.…`), bỏ `#…` và `/` cuối → URL ổn định để làm khoá cache (M5).*
 - Mở link rút gọn (`vt.`/`vm.tiktok.com`, `fb.watch`, `facebook.com/share/…`): tối đa 5 bước redirect, **mỗi bước phải nằm trong whitelist** (chống SSRF).
 - Phân loại `UrlKind` (Video / Photo / Post / Unknown) để router chọn extractor.
 - ✅ Unit test dạng bảng ≥ 25 ca: 6 link mẫu, link có tracking, link sai domain, `http://`, IP thô, `localhost`, redirect ra ngoài whitelist (dùng wiremock).
