@@ -16,6 +16,16 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+// A link to one answer (/cau-hoi-thuong-gap#link-het-han, "Xem thêm" under an
+// error): open that <details>. Chrome does it by itself, not every browser.
+function openLinkedAnswer() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const target = id && document.getElementById(id);
+  if (target instanceof HTMLDetailsElement) target.open = true;
+}
+openLinkedAnswer();
+window.addEventListener('hashchange', openLinkedAnswer);
+
 (() => {
   const $ = (id) => document.getElementById(id);
   const form = $('resolve-form');
@@ -36,6 +46,19 @@ if ('serviceWorker' in navigator) {
   // Cheap local check so obvious junk does not cost a rate-limit token.
   // The real search for the link is done by the server (one source of truth).
   const PLATFORM_HINT = /(instagram\.com|instagr\.am|facebook\.com|fb\.com|fb\.watch|tiktok\.com)/i;
+
+  /** The FAQ answer behind each error (ids in templates/faq.html; tests/faq_test.rs checks them). */
+  const FAQ = '/cau-hoi-thuong-gap#';
+  const FAQ_LINKS = {
+    INVALID_URL: 'khong-tim-thay-link',
+    NO_LINK_FOUND: 'khong-tim-thay-link',
+    UNSUPPORTED_PLATFORM: 'nen-tang-ho-tro',
+    PRIVATE_OR_LOGIN_REQUIRED: 'bai-rieng-tu',
+    NOT_FOUND: 'khong-tim-thay-bai',
+    RATE_LIMITED: 'qua-nhieu-luot',
+    CONTENT_REMOVED: 'da-bi-go',
+    TEMPORARY: 'loi-tam-thoi',
+  };
 
   /** @type {AbortController | null} */
   let inflight = null;
@@ -106,7 +129,7 @@ if ('serviceWorker' in navigator) {
       return;
     }
     if (!PLATFORM_HINT.test(text)) {
-      showAlert({ title: T.noLink, hint: T.hintLink });
+      showAlert({ title: T.noLink, hint: T.hintLink, more: FAQ_LINKS.NO_LINK_FOUND });
       return;
     }
     resolve(text);
@@ -151,7 +174,7 @@ if ('serviceWorker' in navigator) {
       if (controller !== inflight) return false;
       setBusy(false);
       if (timedOut) {
-        showAlert({ title: T.timeout, hint: T.hintRetry, retry: () => resolve(text) });
+        showAlert({ title: T.timeout, hint: T.hintRetry, retry: () => resolve(text), more: FAQ_LINKS.TEMPORARY });
       } else if (err.name !== 'AbortError') {
         showAlert({ title: T.offline, hint: T.hintOffline, retry: () => resolve(text) });
       }
@@ -162,35 +185,37 @@ if ('serviceWorker' in navigator) {
     return false;
   }
 
+
   function showApiError(res, data, text) {
     const code = data?.error?.code;
     const title = data?.error?.message || T.unknown;
+    const more = FAQ_LINKS[code] ?? FAQ_LINKS.TEMPORARY;
     switch (code) {
       case 'RATE_LIMITED': {
         const seconds = Number.parseInt(res.headers.get('Retry-After') ?? '', 10);
-        startCountdown(title, Number.isFinite(seconds) && seconds > 0 ? seconds : 30);
+        startCountdown(title, Number.isFinite(seconds) && seconds > 0 ? seconds : 30, more);
         return;
       }
       case 'INVALID_URL':
       case 'NO_LINK_FOUND':
-        showAlert({ title, hint: T.hintLink });
+        showAlert({ title, hint: T.hintLink, more });
         return;
       case 'UNSUPPORTED_PLATFORM':
-        showAlert({ title, hint: T.hintPlatform });
+        showAlert({ title, hint: T.hintPlatform, more });
         return;
       case 'PRIVATE_OR_LOGIN_REQUIRED':
-        showAlert({ title, hint: T.hintPrivate });
+        showAlert({ title, hint: T.hintPrivate, more });
         return;
       case 'NOT_FOUND':
-        showAlert({ title });
+        showAlert({ title, more });
         return;
       case 'CONTENT_REMOVED':
         // A copyright takedown: retrying would not help.
-        showAlert({ title, hint: T.hintRemoved });
+        showAlert({ title, hint: T.hintRemoved, more });
         return;
       default:
         // 5xx, UPSTREAM_BLOCKED, TIMEOUT, BUSY…: worth another try.
-        showAlert({ title, hint: T.hintRetry, retry: () => resolve(text) });
+        showAlert({ title, hint: T.hintRetry, retry: () => resolve(text), more });
     }
   }
 
@@ -213,13 +238,20 @@ if ('serviceWorker' in navigator) {
   }
 
   /**
-   * @param {{title: string, hint?: string, retry?: () => void, keepResult?: boolean}} alert
+   * @param {{title: string, hint?: string, retry?: () => void, more?: string, keepResult?: boolean}} alert
+   *   `more`: id of the FAQ answer to link as "Xem thêm".
    * @returns {HTMLElement}
    */
-  function showAlert({ title, hint = '', retry, keepResult = false }) {
+  function showAlert({ title, hint = '', retry, more, keepResult = false }) {
     const box = clone('tpl-alert');
     fill(box, '.alert-title', title);
     fill(box, '.alert-hint', hint).hidden = !hint;
+    if (more) {
+      const link = box.querySelector('.alert-more a');
+      link.href = FAQ + more;
+      link.textContent = T.more;
+      link.parentElement.hidden = false;
+    }
     if (retry) {
       const action = box.querySelector('.alert-action');
       action.textContent = T.retry;
@@ -234,9 +266,9 @@ if ('serviceWorker' in navigator) {
     return box;
   }
 
-  function startCountdown(title, seconds) {
+  function startCountdown(title, seconds, more) {
     countdown = seconds;
-    const box = showAlert({ title, hint: T.waitSeconds.replace('{n}', String(seconds)) });
+    const box = showAlert({ title, hint: T.waitSeconds.replace('{n}', String(seconds)), more });
     const hint = box.querySelector('.alert-hint');
     goBtn.disabled = true;
     const tick = setInterval(() => {

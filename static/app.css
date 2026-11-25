@@ -241,6 +241,8 @@ h1, h2, h3 { text-wrap: balance; }
 .alert-title { margin: 0; font-weight: 700; }
 .alert-hint { margin: 4px 0 0; color: var(--muted); font-size: .95rem; }
 .alert-action { margin-top: 12px; }
+.alert-more { margin: 6px 0 0; font-size: .95rem; }
+.alert-more a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 noscript .alert { margin-top: 22px; }
 .skel {
   display: grid; grid-template-columns: 112px 1fr; gap: 14px; padding: 16px;
@@ -438,14 +440,22 @@ noscript .alert { margin-top: 22px; }
 .landing-guide { padding-top: 8px; }
 .qa { border-top: 1px solid var(--line); }
 .qa:last-of-type { border-bottom: 1px solid var(--line); }
-.qa summary { display: flex; align-items: center; min-height: 48px; padding: 6px 0; font-weight: 700; cursor: pointer; }
+.qa summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 6px 0; font-weight: 700; cursor: pointer; list-style: none; }
+.qa summary::-webkit-details-marker { display: none; }
+.qa summary::after { content: "+"; flex: none; color: var(--blue); font-size: 1.4rem; font-weight: 600; line-height: 1; }
+.qa[open] > summary::after { content: "−"; }
 .qa p { margin: 0 0 14px; }
+
+/* FAQ: list of groups at the top */
+.faq-toc ul { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 16px 0 0; padding: 0; list-style: none; }
+.faq-toc a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 
 /* Error page */
 .oops { padding: 36px 0 8px; }
 .oops-code { font-size: clamp(5rem, 30vw, 8rem); line-height: .9; }
 .oops h1 { margin: 18px 0 8px; font-size: 1.6rem; letter-spacing: -.02em; }
 .oops-msg { margin: 0 0 24px; color: var(--muted); max-width: 36ch; }
+.oops-more { margin: -12px 0 20px; }
 
 /* Wider screens. Phones are the default above; these only add room. */
 @media (min-width: 640px) {

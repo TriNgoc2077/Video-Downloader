@@ -85,3 +85,20 @@ for (const path of ['/tai-video-tiktok', '/tai-video-instagram', '/tai-video-fac
     await checkCsp();
   });
 }
+
+test('an error links to its FAQ answer, which opens by itself', async ({ page }) => {
+  const { checkCsp } = await openHome(page, () =>
+    apiError(403, 'PRIVATE_OR_LOGIN_REQUIRED', 'Nội dung riêng tư hoặc cần đăng nhập, không thể tải.'),
+  );
+  await paste(page, TT_VIDEO_URL);
+  const more = page.locator('#status .alert-more a');
+  await expect(more).toHaveText('Xem thêm');
+  await expect(more).toHaveAttribute('href', '/cau-hoi-thuong-gap#bai-rieng-tu');
+  await more.click();
+  await expect(page).toHaveURL(/\/cau-hoi-thuong-gap#bai-rieng-tu$/);
+  await expect(page.locator('#bai-rieng-tu')).toHaveAttribute('open', '');
+  await expect(page.locator('#bai-rieng-tu p')).toBeVisible();
+  // Other answers stay closed.
+  await expect(page.locator('#link-het-han')).not.toHaveAttribute('open', '');
+  await checkCsp();
+});

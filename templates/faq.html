@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{#- Each question is a <details> with an id: shareable as /cau-hoi-thuong-gap#id,
+    opens without JavaScript. app.js links its error messages to some of
+    these ids (FAQ_LINKS); tests/faq_test.rs checks that every one exists.
+    No FAQPage JSON-LD: Google only shows it for government / health sites
+    since 2023. #}
+{% block content %}
+    <article class="guide faq">
+      <h1 class="display guide-title">Câu hỏi thường gặp</h1>
+      <p class="lede">Những gì hay được hỏi khi dùng PasteGo: file tải về nằm ở đâu, vì sao một bài không tải được, các nút chất lượng có nghĩa là gì.</p>
+
+      <nav class="faq-toc" aria-label="Các nhóm câu hỏi">
+        <ul>
+          <li><a href="#luu-va-mo-file">Lưu và mở file</a></li>
+          <li><a href="#loi-thuong-gap">Lỗi thường gặp</a></li>
+          <li><a href="#chat-luong">Chất lượng</a></li>
+          <li><a href="#an-toan">An toàn và quyền riêng tư</a></li>
+          <li><a href="#cai-app">Cài lên điện thoại</a></li>
+        </ul>
+      </nav>
+
+      <section class="guide-section" aria-labelledby="luu-va-mo-file">
+        <h2 id="luu-va-mo-file">Lưu và mở file</h2>
+        <details class="qa" id="file-o-dau-android">
+          <summary>Trên Android, file tải về nằm ở đâu?</summary>
+          <p>Nút <strong>Tải video</strong> (hay Tải ảnh, Tải nhạc) lưu file vào thư mục <strong>Tải xuống</strong> (Download). Mở app <strong>Files</strong> hoặc <strong>Tệp của tôi</strong> để thấy; app Thư viện và Google Photos thường hiện video, ảnh trong mục Tải xuống. Nút <strong>Lưu vào Ảnh</strong> (nếu trình duyệt có) mở bảng chia sẻ của máy để bạn chọn app lưu.</p>
+        </details>
+        <details class="qa" id="luu-vao-anh-iphone">
+          <summary>Trên iPhone, làm sao để video vào thẳng app Ảnh?</summary>
+          <p>Dùng nút <strong>Lưu vào Ảnh</strong>: bấm một lần để PasteGo chuẩn bị file, bấm lần nữa khi nút đổi thành “Bấm để lưu vào Ảnh”, rồi chọn <strong>Lưu video</strong> (hoặc <strong>Lưu hình ảnh</strong>). Phải bấm hai lần vì iPhone chỉ cho mở bảng lưu ngay sau một lần bấm của bạn. Cách này dùng cho file đến 150 MB; file lớn hơn thì dùng nút Tải.</p>
+        </details>
+        <details class="qa" id="tu-tep-sang-anh">
+          <summary>Video đã vào app Tệp trên iPhone, chuyển sang app Ảnh thế nào?</summary>
+          <p>Mở app <strong>Tệp</strong>, vào mục <strong>Tải về</strong>, bấm vào video để mở, bấm nút <strong>Chia sẻ</strong> rồi chọn <strong>Lưu video</strong>. Ảnh thì chọn <strong>Lưu hình ảnh</strong>.</p>
+        </details>
+        <details class="qa" id="mo-file-zip">
+          <summary>Mở file ZIP trên điện thoại thế nào?</summary>
+          <p><strong>iPhone</strong>: mở app Tệp, bấm vào file ZIP, iPhone tự giải nén ra một thư mục bên cạnh. <strong>Android</strong>: mở app Files (của Google) hoặc Tệp của tôi, bấm vào file ZIP rồi chọn <strong>Giải nén</strong>. Trên điện thoại, chọn “Lưu vào Ảnh” hoặc “Tải lần lượt” thường tiện hơn ZIP.</p>
+        </details>
+        <details class="qa" id="tai-nhieu-file">
+          <summary>Trình duyệt hỏi “cho phép tải nhiều file” là sao?</summary>
+          <p>Khi bạn chọn <strong>Tải lần lượt từng file</strong>, PasteGo bắt đầu nhiều lượt tải liền nhau. Một số trình duyệt hỏi lại để chắc đó là ý bạn: chọn <strong>Cho phép</strong>.</p>
+        </details>
+      </section>
+
+      <section class="guide-section" aria-labelledby="loi-thuong-gap">
+        <h2 id="loi-thuong-gap">Lỗi thường gặp</h2>
+        <details class="qa" id="khong-tim-thay-link">
+          <summary>“Không tìm thấy link” hoặc “Link không hợp lệ”</summary>
+          <p>Nội dung đã dán không có link TikTok, Instagram hay Facebook. Trong app, bấm <strong>Chia sẻ</strong> rồi <strong>Sao chép liên kết</strong> (không phải sao chép chữ của bài), sau đó dán lại. Dán nguyên tin nhắn có link cũng được.</p>
+        </details>
+        <details class="qa" id="nen-tang-ho-tro">
+          <summary>PasteGo tải được từ những trang nào?</summary>
+          <p>Hiện có <a href="/tai-video-tiktok">TikTok</a>, <a href="/tai-video-instagram">Instagram</a> và <a href="/tai-video-facebook">Facebook</a>. Link của trang khác (YouTube…) sẽ bị báo là chưa hỗ trợ.</p>
+        </details>
+        <details class="qa" id="bai-rieng-tu">
+          <summary>“Nội dung riêng tư hoặc cần đăng nhập”</summary>
+          <p>Bài thuộc tài khoản riêng tư, chỉ bạn bè xem, nằm trong nhóm kín, hoặc là Story. Những bài đó chỉ xem được khi đăng nhập, mà PasteGo không đăng nhập vào tài khoản nào và không bao giờ hỏi mật khẩu của bạn. PasteGo chỉ tải được bài công khai.</p>
+        </details>
+        <details class="qa" id="khong-tim-thay-bai">
+          <summary>“Không tìm thấy nội dung”</summary>
+          <p>Bài có thể đã bị xoá, hoặc link bị cắt mất một phần khi sao chép. Mở link trong app để kiểm tra bài còn không, rồi sao chép lại.</p>
+        </details>
+        <details class="qa" id="qua-nhieu-luot">
+          <summary>“Thao tác quá nhanh” hoặc “đang tải nhiều file cùng lúc”</summary>
+          <p>Để công bằng cho mọi người, mỗi mạng có giới hạn số lượt phân tích mỗi phút và số file tải cùng lúc (xem <a href="/dieu-khoan-su-dung#su-dung">Điều khoản sử dụng</a>). PasteGo đếm ngược và tự mở lại nút khi bạn thử lại được. Nhiều người dùng chung một mạng Wi-Fi hoặc mạng di động có thể chạm giới hạn sớm hơn.</p>
+        </details>
+        <details class="qa" id="link-het-han">
+          <summary>“Link tải đã hết hạn”</summary>
+          <p>Mỗi link tải dùng được trong 60 phút. Nếu trang PasteGo vẫn đang mở, bấm lại nút tải: PasteGo tự lấy link mới. Nếu bạn mở một link cũ từ lịch sử, hãy về trang chủ và dán lại link bài đăng.</p>
+        </details>
+        <details class="qa" id="loi-tam-thoi">
+          <summary>“Nền tảng đang tạm chặn”, “Xử lý quá lâu”, “Máy chủ đang bận”</summary>
+          <p>Thường chỉ là tạm thời: nền tảng đang giới hạn, mạng chậm, hoặc nhiều người cùng tải bản phải ghép. Bấm <strong>Thử lại</strong> sau giây lát. Nếu một bài cụ thể lỗi mãi, hãy <a href="/lien-he">báo cho PasteGo</a> kèm link bài.</p>
+        </details>
+        <details class="qa" id="da-bi-go">
+          <summary>“Bài này đã được gỡ khỏi PasteGo”</summary>
+          <p>Chủ sở hữu bản quyền đã yêu cầu chặn bài này trên PasteGo. Bài vẫn có thể còn trên nền tảng. Xem trang <a href="/ban-quyen">Bản quyền</a>.</p>
+        </details>
+      </section>
+
+      <section class="guide-section" aria-labelledby="chat-luong">
+        <h2 id="chat-luong">Chất lượng</h2>
+        <details class="qa" id="nhan-chat-luong">
+          <summary>Các nút 540p, 720p, 1080p, HD nghĩa là gì?</summary>
+          <p>Con số là chiều cao của hình, tính bằng điểm ảnh: số càng lớn, hình càng nét và file càng nặng. Nút ghi <strong>HD</strong> khi nền tảng gọi bản đó là HD nhưng không cho biết con số. Nút lớn ở trên là bản mở được trên nhiều máy nhất; các bản khác nằm trong <strong>Chất lượng khác</strong>.</p>
+        </details>
+        <details class="qa" id="ban-ghep">
+          <summary>Bản “ghép” là gì, vì sao chờ lâu hơn?</summary>
+          <p>Với Instagram và Facebook, bản nét nhất thường được lưu tách riêng phần hình và phần tiếng. Khi bạn chọn bản đó, máy chủ PasteGo ghép hai phần thành một file ngay lúc tải, không lưu lại. Việc này cần thêm vài giây, và khi nhiều người cùng tải bản ghép, bạn có thể phải thử lại sau ít phút.</p>
+        </details>
+        <details class="qa" id="may-cu">
+          <summary>Vì sao có bản ghi “có thể không xem được trên một số máy”?</summary>
+          <p>Bản đó dùng cách nén video mới hơn (H.265, VP9 hoặc AV1) để file nhẹ mà vẫn nét. Điện thoại và máy tính đời mới mở được, nhưng iPhone đời cũ hay một số app có thể không. Nếu file không mở được, hãy tải bản ở nút lớn.</p>
+        </details>
+        <details class="qa" id="khong-tieng">
+          <summary>Bản ghi “không có tiếng”?</summary>
+          <p>Một số bản do nền tảng cung cấp chỉ có hình. PasteGo ghi rõ để bạn chọn bản khác nếu cần tiếng.</p>
+        </details>
+      </section>
+
+      <section class="guide-section" aria-labelledby="an-toan">
+        <h2 id="an-toan">An toàn và quyền riêng tư</h2>
+        <details class="qa" id="co-an-toan-khong">
+          <summary>Dùng PasteGo có an toàn không?</summary>
+          <p>PasteGo không cần tài khoản, không hỏi mật khẩu, không bắt cài app hay tiện ích, và không có quảng cáo bật lên. File đi thẳng từ nền tảng tới máy bạn. PasteGo không dùng cookie và không ghi link bạn dán vào nhật ký. Chi tiết ở <a href="/chinh-sach-quyen-rieng-tu">Chính sách quyền riêng tư</a>.</p>
+        </details>
+        <details class="qa" id="duoc-dung-lai-khong">
+          <summary>Tôi có được đăng lại video đã tải không?</summary>
+          <p>Video, ảnh và nhạc thuộc về người đăng. Muốn đăng lại hay dùng cho việc khác ngoài xem riêng, hãy xin phép họ. Xem <a href="/dieu-khoan-su-dung">Điều khoản sử dụng</a>.</p>
+        </details>
+      </section>
+
+      <section class="guide-section" aria-labelledby="cai-app">
+        <h2 id="cai-app">Cài lên điện thoại</h2>
+        <details class="qa" id="co-app-khong">
+          <summary>PasteGo có app không?</summary>
+          <p>PasteGo là trang web, nhưng thêm được vào màn hình chính để mở như một app. Trên Android, sau khi cài, PasteGo có trong menu Chia sẻ của TikTok, Instagram, Facebook. Xem <a href="/huong-dan-cai-dat">hướng dẫn cài đặt</a>.</p>
+        </details>
+      </section>
+
+      <p>Chưa có câu trả lời bạn cần? <a href="/lien-he">Liên hệ PasteGo</a>.</p>
+    </article>
+{% endblock %}

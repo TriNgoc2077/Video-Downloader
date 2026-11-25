@@ -210,6 +210,16 @@ video-downloader/
   - Trang hướng dẫn cài dẫn sang FAQ và ngược lại; trang chủ có khu "Tải theo nền tảng" dẫn sang 3 landing page.
 - ✅ Test: bấm theo mọi link nội bộ trên mọi trang (Playwright), không có link 404; mọi `#id` trỏ tới tồn tại.
 
+- *Khi làm (M20):*
+  - FAQ có 5 nhóm, 21 câu, mỗi câu một `id`; mục lục nhóm ở đầu trang. Không dùng JSON-LD `FAQPage`.
+  - `app.js`: bảng `FAQ_LINKS` (mã lỗi → `id`), mỗi thông báo lỗi có link "Xem thêm"; lỗi tạm thời (5xx, `UPSTREAM_BLOCKED`, `TIMEOUT`, `BUSY`) cùng dẫn tới `#loi-tam-thoi`. Lỗi "không có mạng" không có link (không mở được trang khác).
+  - Trang lỗi phía server (mở link `/dl` hỏng / hết hạn trong trình duyệt) cũng có link tới câu FAQ (`faq_anchor`).
+  - `openLinkedAnswer()` trong `app.js` mở `<details>` theo `#id` (Chrome tự làm, trình duyệt khác chưa chắc).
+  - Sửa lời hứa "nút chính luôn xem được trên mọi máy" (FAQ + 3 landing page) thành "mở được trên nhiều máy nhất": khi bài không có bản tương thích, nút chính là bản codec mới (`select.rs`).
+  - Câu FAQ về nhãn "HD" chỉ giải thích nhãn (nền tảng gọi là HD mà không cho con số), không hứa chất lượng (advisor).
+  - Khu "Tải theo nền tảng" trên trang chủ đã làm ở M19.
+  - Lighthouse `/cau-hoi-thuong-gap` 100/100/100/100 (31,5 KB).
+
 ### M21 — Kiểm tra tổng + tóm tắt
 - Lighthouse mọi trang index được (trung vị 3 lần), chế độ sáng + tối.
 - Test tổng hợp E2 trên toàn bộ danh sách trang; xem lại tiêu đề / mô tả không trùng nhau.

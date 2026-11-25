@@ -237,6 +237,8 @@ pub struct ErrorPage {
     pub status: u16,
     pub heading: &'static str,
     pub message: &'static str,
+    /// The FAQ answer about this error (`/cau-hoi-thuong-gap#…`), if any.
+    pub more: Option<String>,
 }
 
 impl ErrorPage {
@@ -246,7 +248,21 @@ impl ErrorPage {
             status: status.as_u16(),
             heading,
             message,
+            more: None,
         }
+    }
+}
+
+/// The FAQ answer (id in `templates/faq.html`) for a download error opened
+/// in the browser.
+fn faq_anchor(code: ErrorCode) -> Option<&'static str> {
+    match code {
+        ErrorCode::TokenExpired | ErrorCode::InvalidToken => Some("link-het-han"),
+        ErrorCode::TooManyDownloads | ErrorCode::RateLimited => Some("qua-nhieu-luot"),
+        ErrorCode::Busy | ErrorCode::UpstreamBlocked | ErrorCode::Timeout => Some("loi-tam-thoi"),
+        ErrorCode::NotFound => Some("khong-tim-thay-bai"),
+        ErrorCode::ContentRemoved => Some("da-bi-go"),
+        _ => None,
     }
 }
 
@@ -292,6 +308,7 @@ pub fn render_site_page(site: &Site, page: &'static Page) -> askama::Result<Stri
         }
         .render(),
         site::OFFLINE => OfflinePage { layout }.render(),
+        site::FAQ => FaqPage { layout }.render(),
         site::TIKTOK => TikTokPage {
             layout,
             tool: Tool::for_platform(
@@ -436,6 +453,13 @@ pub async fn share(RawQuery(query): RawQuery) -> Response {
     render(StatusCode::OK, &page)
 }
 
+/// `templates/faq.html`
+#[derive(Template)]
+#[template(path = "faq.html")]
+pub struct FaqPage {
+    pub layout: Layout,
+}
+
 /// `templates/install.html`
 #[derive(Template)]
 #[template(path = "install.html")]
@@ -477,10 +501,9 @@ pub async fn html_errors_for_browsers(request: Request, next: Next) -> Response 
         return response; // a file, or an error without our code
     };
     let (heading, message) = download_error_text(code);
-    let mut page = render(
-        response.status(),
-        &ErrorPage::new(response.status(), heading, message),
-    );
+    let mut error_page = ErrorPage::new(response.status(), heading, message);
+    error_page.more = faq_anchor(code).map(|id| format!("{}#{id}", site::FAQ));
+    let mut page = render(response.status(), &error_page);
     if let Some(retry) = response.headers().get(header::RETRY_AFTER) {
         page.headers_mut()
             .insert(header::RETRY_AFTER, retry.clone());

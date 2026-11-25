@@ -52,6 +52,7 @@ impl FooterGroup {
 pub const HOME: &str = "/";
 pub const INSTALL: &str = "/huong-dan-cai-dat";
 pub const OFFLINE: &str = "/offline";
+pub const FAQ: &str = "/cau-hoi-thuong-gap";
 pub const TIKTOK: &str = "/tai-video-tiktok";
 pub const INSTAGRAM: &str = "/tai-video-instagram";
 pub const FACEBOOK: &str = "/tai-video-facebook";
@@ -102,6 +103,15 @@ pub const PAGES: &[Page] = &[
         name: "Cài lên điện thoại",
         title: "Cài PasteGo lên điện thoại: Android và iPhone",
         description: "Cách cài PasteGo lên màn hình chính trên Android và iPhone, chia sẻ link thẳng từ TikTok, Instagram, Facebook, và lưu video vào Thư viện ảnh.",
+        indexable: true,
+        updated: "2026-11-25",
+        footer: Some(FooterGroup::Help),
+    },
+    Page {
+        path: FAQ,
+        name: "Câu hỏi thường gặp",
+        title: "Câu hỏi thường gặp: lưu video, lỗi, chất lượng | PasteGo",
+        description: "Video tải về nằm ở đâu, chuyển từ Tệp sang Ảnh trên iPhone, mở file ZIP, vì sao bài riêng tư không tải được, các nhãn chất lượng có nghĩa là gì.",
         indexable: true,
         updated: "2026-11-25",
         footer: Some(FooterGroup::Help),
