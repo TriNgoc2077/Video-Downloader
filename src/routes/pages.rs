@@ -231,8 +231,77 @@ pub fn render_site_page(site: &Site, page: &'static Page) -> askama::Result<Stri
         }
         .render(),
         site::OFFLINE => OfflinePage { layout }.render(),
+        site::TERMS => TermsPage {
+            layout,
+            legal: Legal::new(site, page),
+        }
+        .render(),
+        site::PRIVACY => PrivacyPage {
+            layout,
+            legal: Legal::new(site, page),
+        }
+        .render(),
+        site::COPYRIGHT => CopyrightPage {
+            layout,
+            legal: Legal::new(site, page),
+        }
+        .render(),
+        site::CONTACT => ContactPage {
+            layout,
+            legal: Legal::new(site, page),
+        }
+        .render(),
         other => panic!("no template for site page {other:?}"),
     }
+}
+
+/// What the legal pages print: who runs the site, how to reach them, the
+/// limits in force and when the page last changed.
+pub struct Legal<'a> {
+    pub site: &'a Site,
+    /// "25/11/2026"
+    pub updated: String,
+}
+
+impl<'a> Legal<'a> {
+    fn new(site: &'a Site, page: &Page) -> Self {
+        Self {
+            site,
+            updated: site::vi_date(page.updated),
+        }
+    }
+}
+
+/// `templates/legal/terms.html`
+#[derive(Template)]
+#[template(path = "legal/terms.html")]
+pub struct TermsPage<'a> {
+    pub layout: Layout,
+    pub legal: Legal<'a>,
+}
+
+/// `templates/legal/privacy.html`
+#[derive(Template)]
+#[template(path = "legal/privacy.html")]
+pub struct PrivacyPage<'a> {
+    pub layout: Layout,
+    pub legal: Legal<'a>,
+}
+
+/// `templates/legal/copyright.html`
+#[derive(Template)]
+#[template(path = "legal/copyright.html")]
+pub struct CopyrightPage<'a> {
+    pub layout: Layout,
+    pub legal: Legal<'a>,
+}
+
+/// `templates/legal/contact.html`
+#[derive(Template)]
+#[template(path = "legal/contact.html")]
+pub struct ContactPage<'a> {
+    pub layout: Layout,
+    pub legal: Legal<'a>,
 }
 
 /// `GET` for every page of [`site::PAGES`]: the copy rendered at startup,

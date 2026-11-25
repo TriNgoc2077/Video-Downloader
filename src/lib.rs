@@ -18,6 +18,7 @@ pub mod routes;
 pub mod security;
 pub mod site;
 pub mod stream;
+pub mod takedown;
 pub mod token;
 
 use std::sync::Arc;
@@ -38,6 +39,7 @@ use crate::readiness::Readiness;
 use crate::routes::seo::SeoFiles;
 use crate::site::Site;
 use crate::stream::{CdnPolicy, Streamer};
+use crate::takedown::Takedowns;
 use crate::token::Tokens;
 
 /// Shared state handed to every request handler.
@@ -61,6 +63,8 @@ pub struct AppState {
     pub pages: Arc<PageCache>,
     /// `robots.txt` + `sitemap.xml`, built at startup.
     pub seo: Arc<SeoFiles>,
+    /// Posts removed after a copyright request.
+    pub takedowns: Arc<Takedowns>,
 }
 
 impl AppState {
@@ -80,6 +84,10 @@ impl AppState {
             pages: Arc::new(PageCache::build(&site)),
             seo: Arc::new(SeoFiles::build(&site)),
             site: Arc::new(site),
+            takedowns: Arc::new(match &config.takedown_file {
+                Some(file) => Takedowns::from_file(file),
+                None => Takedowns::none(),
+            }),
             tokens: Arc::new(Tokens::from_config(&config)),
             redirects: HttpRedirects::new(REDIRECT_TIMEOUT)?,
             cache: MediaCache::new(),

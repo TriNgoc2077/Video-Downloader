@@ -154,6 +154,22 @@ video-downloader/
   - Bắt log trong test (`tracing` subscriber riêng) và kiểm không chứa IP / link.
 - Nội dung là **bản nháp tốt nhất mình viết được, không phải tư vấn pháp lý**. Việc "nhờ người có chuyên môn đọc lại trước khi chạy công khai" đưa vào tồn đọng (§8).
 
+- *Khi làm (M18):*
+  - **Nguồn luật đã đọc** (2026-11-25):
+    - Luật 91/2025/QH15: toàn văn đọc trên luatvietnam.vn (trang thương mại, **không phải Công báo**). thuvienphapluat.vn trả 403; PDF trên luatvietnam là bản scan không có chữ.
+    - NĐ 356/2025/NĐ-CP: chỉ đọc được nguyên văn **Điều 1–5** (luatvietnam.vn); Điều 6–42 không đọc được; vbpl.moj.gov.vn không phân giải được tên miền.
+    - Trang chỉ dẫn luật theo **số hiệu**; nội dung cụ thể dùng: danh sách quyền (Luật 91 Điều 4 khoản 1, viết lại cho dễ đọc) và "phản hồi trong 02 ngày làm việc" (NĐ 356 Điều 5).
+  - **Câu hỏi pháp lý để người đọc lại trả lời** (ghi vào §8):
+    1. Xử lý IP không xin đồng ý: Luật 91 Điều 11 khoản 1 yêu cầu đồng ý **trước khi thu thập**, trừ các trường hợp Điều 19. Trang hiện chỉ nói rõ IP dùng để làm gì, không nêu căn cứ.
+    2. Máy chủ ở nước ngoài (Oracle Cloud, Phase 4): Luật 91 Điều 20 khoản 1 điểm c coi "dùng nền tảng ở ngoài lãnh thổ Việt Nam để xử lý dữ liệu cá nhân thu thập tại Việt Nam" là chuyển dữ liệu ra nước ngoài, kèm hồ sơ đánh giá tác động (Điều 20 khoản 2, 60 ngày). Miễn trừ của Điều 38 khoản 2–3 nói về doanh nghiệp nhỏ / hộ kinh doanh, không rõ có áp cho **cá nhân** vận hành không.
+    3. "PasteGo" + email có đủ để nêu bên kiểm soát dữ liệu không (§9 dòng 6).
+  - Trang Quyền riêng tư nói **đúng** cách IP được dùng (trong bộ nhớ để đếm lượt; log chỉ có mã băm có khoá), không nói "không thu thập IP" (advisor).
+  - Đã tìm và sửa 3 chỗ log có thể rò: dòng `trace` M16 (IP thật), `debug` của extractor (`%url`), `detail` của lỗi (stderr yt-dlp có link + id bài). Test bắt log ở mức `TRACE`.
+  - `LOG_CLIENT_IP=1` (thay cho "cờ chỉ cho dev"): bản release cũng dùng được vì `phone-tunnel.sh` chạy bản release; server log `warn` khi cờ bật.
+  - Trang Liên hệ dùng nút `mailto:`; trang Bản quyền có `?subject=` điền sẵn tiêu đề.
+  - Bảng dữ liệu ở trang Quyền riêng tư: dưới 640 px mỗi hàng thành một thẻ (bảng 3 cột phải cuộn ngang, cột cuối bị khuất).
+  - Lighthouse 4 trang pháp lý: 100/100/100/100, 28–30 KB.
+
 ### M19 — Landing page theo nền tảng
 - **Nghiên cứu từ khoá trước khi viết** (đầu M19):
   - Xem gợi ý tìm kiếm của Google và tiêu đề / nội dung các trang đang đứng đầu cho "tải video tiktok", "tải video tiktok không logo", "tải video instagram", "tải reels instagram", "tải video facebook", "tải ảnh tiktok", "tải nhạc tiktok mp3"…
@@ -253,7 +269,7 @@ Mỗi milestone 1 bài trong **`docs/learn-rust/phase-3/`**.
 - **Tên miền `pastego.site`**: nếu chưa mua thì mua. Chưa cần trỏ DNS về server (Phase 4).
 - **Email `contact@pastego.site`**: bật chuyển tiếp về hộp thư của bạn, ví dụ Cloudflare Email Routing (miễn phí) hoặc chuyển tiếp của nhà đăng ký tên miền, rồi gửi thử một thư. Cần xong **trước khi chạy công khai** (Phase 4).
 - *(Tuỳ chọn, làm sớm được)* Google Search Console: thêm property dạng **Domain** và xác minh bằng bản ghi DNS TXT. Không cần server chạy; Phase 4 chỉ việc gửi sitemap.
-- **Trước khi chạy công khai**: nhờ người có chuyên môn pháp lý đọc 3 trang Điều khoản / Quyền riêng tư / Bản quyền. Hỏi kèm: *"chỉ ghi PasteGo + email làm bên vận hành có đủ không?"* Chưa đủ thì đổi `OPERATOR_NAME` sang tên bạn (hoặc "PasteGo do … vận hành").
+- **Trước khi chạy công khai**: nhờ người có chuyên môn pháp lý đọc 3 trang Điều khoản / Quyền riêng tư / Bản quyền. Hỏi kèm: *"chỉ ghi PasteGo + email làm bên vận hành có đủ không?"* Chưa đủ thì đổi `OPERATOR_NAME` sang tên bạn (hoặc "PasteGo do … vận hành"). Kèm 2 câu hỏi ở "Khi làm (M18)": căn cứ xử lý IP không xin đồng ý, và máy chủ ở nước ngoài có phải lập hồ sơ chuyển dữ liệu ra nước ngoài không.
 
 ## 9. Quyết định đã chốt (2026-11-25)
 

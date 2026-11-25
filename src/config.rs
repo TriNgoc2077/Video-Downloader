@@ -45,6 +45,12 @@ pub struct Config {
     pub max_streams_per_ip: usize,
     /// Only requests coming from these IPs may set `X-Forwarded-For`.
     pub trusted_proxies: Vec<IpAddr>,
+    /// Write clients' real IPs in the logs instead of a hash. Debugging only
+    /// (`scripts/phone-tunnel.sh`); never on the public server: the privacy
+    /// page promises hashed IPs.
+    pub log_client_ip: bool,
+    /// The takedown list (`platform:id` per line). `None` = no list.
+    pub takedown_file: Option<PathBuf>,
 
     // Download tokens (secret!)
     /// Key for new tokens. `None` = a random key at startup (dev only).
@@ -78,6 +84,8 @@ impl Default for Config {
                 IpAddr::from([127, 0, 0, 1]),
                 IpAddr::from(std::net::Ipv6Addr::LOCALHOST),
             ],
+            log_client_ip: false,
+            takedown_file: None,
             token_key: None,
             token_key_previous: None,
         }
@@ -164,6 +172,9 @@ impl Config {
                 None => d.trusted_proxies,
                 Some(raw) => parse_list(&raw, "TRUSTED_PROXIES")?,
             },
+            log_client_ip: non_empty(lookup("LOG_CLIENT_IP"))
+                .is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes")),
+            takedown_file: non_empty(lookup("TAKEDOWN_FILE")).map(PathBuf::from),
             token_key: parse_secret(&lookup, "TOKEN_KEY")?,
             token_key_previous: parse_secret(&lookup, "TOKEN_KEY_PREVIOUS")?,
         })

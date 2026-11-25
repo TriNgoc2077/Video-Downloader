@@ -28,10 +28,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "PUBLIC_BASE_URL points at this machine; set it to the real address (https://pastego.site)"
         );
     }
+    if config.log_client_ip {
+        tracing::warn!("LOG_CLIENT_IP is on: logs contain real client IPs (debugging only)");
+    }
     let addr = config.bind_addr;
     let state = AppState::new(config)?;
     // Checks yt-dlp / gallery-dl / ffmpeg now and every minute (for `/readyz`).
     state.readiness.spawn_checks(CHECK_INTERVAL);
+    // Re-reads TAKEDOWN_FILE when it changes (no restart needed).
+    state.takedowns.spawn_reload();
     let app = build_app(state);
 
     let listener = TcpListener::bind(addr).await?;

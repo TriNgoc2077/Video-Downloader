@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <article class="guide legal">
+      <h1 class="display guide-title">Điều khoản sử dụng</h1>
+      <p class="updated">Cập nhật lần cuối: {{ legal.updated }}</p>
+      <p class="lede">PasteGo giúp bạn lưu video, ảnh và nhạc từ bài đăng công khai trên TikTok, Instagram và Facebook về máy. Dùng PasteGo nghĩa là bạn đồng ý với các điều khoản dưới đây.</p>
+
+      <section class="guide-section" aria-labelledby="dich-vu">
+        <h2 id="dich-vu">1. Dịch vụ</h2>
+        <p>PasteGo miễn phí và không cần tài khoản. Bạn dán link (hoặc cả tin nhắn có link), PasteGo tìm các file của bài đăng và chuyển chúng tới máy bạn. PasteGo do <strong>{{ legal.site.operator_name }}</strong> vận hành.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="noi-dung">
+        <h2 id="noi-dung">2. Chỉ nội dung công khai, và quyền của người đăng</h2>
+        <ul class="guide-list">
+          <li>PasteGo chỉ lấy được bài <strong>công khai</strong>. Nó không đăng nhập vào tài khoản nào và không vượt qua chế độ riêng tư.</li>
+          <li>Video, ảnh, nhạc thuộc về người đăng hoặc chủ sở hữu quyền. Bạn chỉ lưu nội dung bạn có quyền lưu: của chính bạn, đã được cho phép, hoặc để dùng cá nhân trong phạm vi pháp luật cho phép.</li>
+          <li><strong>Bạn tự chịu trách nhiệm</strong> về việc dùng nội dung đã tải. Không đăng lại, bán hay dùng vào mục đích thương mại khi chưa có sự đồng ý của chủ sở hữu.</li>
+          <li>Chủ sở hữu bản quyền có thể yêu cầu chặn bài của họ trên PasteGo: xem trang <a href="/ban-quyen">Bản quyền</a>.</li>
+        </ul>
+      </section>
+
+      <section class="guide-section" aria-labelledby="su-dung">
+        <h2 id="su-dung">3. Sử dụng hợp lý</h2>
+        <p>Để PasteGo chạy được cho mọi người, mỗi địa chỉ IP có giới hạn:</p>
+        <ul class="guide-list">
+          <li>tối đa <strong>{{ legal.site.limits.resolve_per_min }} lượt phân tích link mỗi phút</strong>;</li>
+          <li>tối đa <strong>{{ legal.site.limits.streams_at_once }} lượt tải cùng lúc</strong>;</li>
+          <li>mỗi file tối đa <strong>{{ legal.site.limits.max_filesize_mb }} MB</strong>, video dài tối đa <strong>{{ legal.site.limits.max_duration_min }} phút</strong>.</li>
+        </ul>
+        <p>Vượt giới hạn thì phải chờ một lúc. Không được dùng chương trình tự động để gửi hàng loạt yêu cầu, tìm cách vượt giới hạn, tấn công hay làm gián đoạn dịch vụ. PasteGo có thể chặn các địa chỉ làm việc này.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="bao-dam">
+        <h2 id="bao-dam">4. Không bảo đảm</h2>
+        <ul class="guide-list">
+          <li>PasteGo được cung cấp như hiện có. TikTok, Instagram và Facebook có thể đổi cách hoạt động bất cứ lúc nào, nên có lúc PasteGo không lấy được một số bài, hoặc ngừng chạy cho tới khi được sửa.</li>
+          <li>PasteGo có thể tạm ngừng để bảo trì, hoặc thay đổi, ngừng tính năng mà không báo trước.</li>
+          <li>Trong phạm vi pháp luật cho phép, PasteGo không chịu trách nhiệm về thiệt hại phát sinh từ việc dùng hay không dùng được dịch vụ, hoặc từ nội dung bạn tải về.</li>
+        </ul>
+      </section>
+
+      <section class="guide-section" aria-labelledby="khong-lien-ket">
+        <h2 id="khong-lien-ket">5. Không liên kết với các nền tảng</h2>
+        <p>PasteGo là dịch vụ độc lập, không liên kết với Meta (Facebook, Instagram) hay TikTok / ByteDance, và không được họ bảo trợ. Các tên này là nhãn hiệu của chủ sở hữu, chỉ được nhắc tới để mô tả PasteGo dùng được với nền tảng nào.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="rieng-tu">
+        <h2 id="rieng-tu">6. Quyền riêng tư</h2>
+        <p>PasteGo xử lý dữ liệu nào và giữ bao lâu được nói rõ ở trang <a href="/chinh-sach-quyen-rieng-tu">Chính sách quyền riêng tư</a>.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="thay-doi">
+        <h2 id="thay-doi">7. Thay đổi điều khoản, luật áp dụng</h2>
+        <p>Điều khoản có thể được cập nhật; ngày “Cập nhật lần cuối” ở đầu trang cho biết lần sửa gần nhất. Tiếp tục dùng PasteGo sau khi điều khoản thay đổi nghĩa là bạn đồng ý với bản mới.</p>
+        <p>Điều khoản này theo pháp luật Việt Nam. Tranh chấp (nếu có) được giải quyết bằng thương lượng trước; không thương lượng được thì đưa ra cơ quan có thẩm quyền tại Việt Nam.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="lien-he">
+        <h2 id="lien-he">8. Liên hệ</h2>
+        <p>Email: <a href="mailto:{{ legal.site.contact_email }}">{{ legal.site.contact_email }}</a>. Xem thêm ở trang <a href="/lien-he">Liên hệ</a>.</p>
+      </section>
+    </article>
+{% endblock %}

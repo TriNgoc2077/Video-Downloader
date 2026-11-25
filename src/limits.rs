@@ -11,6 +11,9 @@
 //!
 //! "Per client" = per IPv4 address, or per IPv6 **/64** network: one home or
 //! phone gets a whole /64 and can pick a new address in it at will.
+//!
+//! **Logs never hold an IP** (privacy page): [`LogTag`] turns it into a short
+//! keyed hash. Addresses live only in memory, in the counters below.
 
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv6Addr, SocketAddr};
@@ -25,6 +28,7 @@ use axum::response::{IntoResponse, Response};
 use futures_util::StreamExt;
 use governor::clock::{Clock, DefaultClock};
 use governor::{DefaultKeyedRateLimiter, Quota, RateLimiter};
+use sha2::{Digest, Sha256};
 
 use crate::AppState;
 use crate::config::Config;
@@ -87,12 +91,55 @@ pub fn limit_key(ip: IpAddr) -> IpAddr {
     }
 }
 
+/// How a client appears in the logs: `client=3f9a1c2b7e04`.
+///
+/// `sha256(key ‖ address)`, first 12 hex digits. The key is random and made
+/// at startup, never stored, so:
+/// - within one run, the same client always gets the same tag (enough to see
+///   "one client hit the limit 40 times");
+/// - nobody can go back from a tag to the address, even by trying all 2³²
+///   IPv4 addresses, without the key;
+/// - after a restart, tags change: old logs cannot be matched with new ones.
+pub struct LogTag {
+    key: [u8; 32],
+    /// `LOG_CLIENT_IP`: debugging only, writes the address itself.
+    raw: bool,
+}
+
+impl LogTag {
+    pub fn new(raw: bool) -> Self {
+        Self {
+            key: crate::token::TokenKey::random_bytes(),
+            raw,
+        }
+    }
+
+    /// The tag for `ip` (or the address itself when `LOG_CLIENT_IP` is on).
+    pub fn of(&self, ip: IpAddr) -> String {
+        if self.raw {
+            return ip.to_string();
+        }
+        let mut hasher = Sha256::new();
+        hasher.update(self.key);
+        match ip.to_canonical() {
+            IpAddr::V4(v4) => hasher.update(v4.octets()),
+            IpAddr::V6(v6) => hasher.update(v6.octets()),
+        }
+        hasher.finalize()[..6]
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect()
+    }
+}
+
 /// The counters behind the limits. One per server, shared.
 pub struct RequestLimits {
     resolve: DefaultKeyedRateLimiter<IpAddr>,
     streams: Arc<Mutex<HashMap<IpAddr, usize>>>,
     max_streams: usize,
     trusted_proxies: Vec<IpAddr>,
+    /// For log lines (never the address itself).
+    pub tags: LogTag,
 }
 
 impl RequestLimits {
@@ -105,6 +152,7 @@ impl RequestLimits {
             streams: Arc::default(),
             max_streams: config.max_streams_per_ip,
             trusted_proxies: config.trusted_proxies.clone(),
+            tags: LogTag::new(config.log_client_ip),
         }
     }
 
@@ -170,10 +218,11 @@ pub async fn identify(State(state): State<AppState>, mut request: Request, next:
         .map(|info| info.0.ip())
         .unwrap_or(IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED));
     let ip = client_ip(peer, request.headers(), &state.limits.trusted_proxies);
-    // Off unless RUST_LOG asks for it (scripts/phone-tunnel.sh does, to check
-    // that the phone's own IP comes through the tunnel). Never the path: for
-    // a download it is the token.
-    tracing::trace!(%peer, client = %ip, "client identified");
+    // Off unless RUST_LOG asks for it (scripts/phone-tunnel.sh does, with
+    // LOG_CLIENT_IP, to check that the phone's own IP comes through the
+    // tunnel). Never the path: for a download it is the token.
+    let tags = &state.limits.tags;
+    tracing::trace!(peer = %tags.of(peer), client = %tags.of(ip), "client identified");
     request.extensions_mut().insert(ClientIp(ip));
     next.run(request).await
 }
@@ -197,7 +246,7 @@ pub async fn limit_resolve(
     match state.limits.check_resolve(key) {
         Ok(()) => next.run(request).await,
         Err(retry_after) => {
-            tracing::info!(client = %key, retry_after, "resolve rate limit");
+            tracing::info!(client = %state.limits.tags.of(key), retry_after, "resolve rate limit");
             too_many(ErrorCode::RateLimited, retry_after)
         }
     }
@@ -212,7 +261,7 @@ pub async fn limit_streams(
 ) -> Response {
     let key = limit_key(client_of(&request));
     let Some(slot) = state.limits.take_stream(key) else {
-        tracing::info!(client = %key, "too many downloads at once");
+        tracing::info!(client = %state.limits.tags.of(key), "too many downloads at once");
         return too_many(ErrorCode::TooManyDownloads, STREAMS_RETRY_AFTER_SECS);
     };
     let response = next.run(request).await;
@@ -296,6 +345,24 @@ mod tests {
         );
         assert_eq!(limit_key(ip("1.2.3.4")), ip("1.2.3.4"));
         assert_eq!(limit_key(ip("::ffff:1.2.3.4")), ip("1.2.3.4"));
+    }
+
+    #[test]
+    fn log_tags_hide_the_address() {
+        let tags = LogTag::new(false);
+        let a = tags.of(ip("203.0.113.7"));
+        assert_eq!(a.len(), 12);
+        assert!(a.chars().all(|c| c.is_ascii_hexdigit()));
+        assert!(!a.contains("203"));
+        assert_eq!(a, tags.of(ip("203.0.113.7")), "stable within a run");
+        assert_eq!(a, tags.of(ip("::ffff:203.0.113.7")), "same client");
+        assert_ne!(a, tags.of(ip("203.0.113.8")));
+        assert_ne!(
+            a,
+            LogTag::new(false).of(ip("203.0.113.7")),
+            "new key, new tag"
+        );
+        assert_eq!(LogTag::new(true).of(ip("203.0.113.7")), "203.0.113.7");
     }
 
     #[test]

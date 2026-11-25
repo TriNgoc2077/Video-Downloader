@@ -1,7 +1,7 @@
 // Every page the sitemap lists (Phase 3): opens without CSP violations, in
 // light and dark, and every internal link on it leads somewhere real.
 const { test, expect } = require('@playwright/test');
-const { cspGuard } = require('./helpers');
+const { cspGuard, openHome, paste, apiError, TT_VIDEO_URL } = require('./helpers');
 
 /** Paths from /sitemap.xml: the same list the site, footer and tests use. */
 async function sitemapPaths(request) {
@@ -55,4 +55,16 @@ test('every internal link on every page answers 200, and every #anchor exists', 
       expect(response.status(), `${path} → ${href}`).toBe(200);
     }
   }
+});
+
+test('a post on the takedown list says so, without a retry button', async ({ page }) => {
+  const { checkCsp } = await openHome(page, () =>
+    apiError(451, 'CONTENT_REMOVED', 'Bài này đã được gỡ khỏi PasteGo theo yêu cầu của chủ sở hữu.'),
+  );
+  await paste(page, TT_VIDEO_URL);
+  const alert = page.locator('#status .alert');
+  await expect(alert.locator('.alert-title')).toHaveText('Bài này đã được gỡ khỏi PasteGo theo yêu cầu của chủ sở hữu.');
+  await expect(alert.locator('.alert-hint')).toContainText('Chủ sở hữu bản quyền đã yêu cầu gỡ bài này');
+  await expect(alert.locator('.alert-action')).toBeHidden();
+  await checkCsp();
 });

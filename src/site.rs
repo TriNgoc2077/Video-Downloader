@@ -50,6 +50,10 @@ impl FooterGroup {
 pub const HOME: &str = "/";
 pub const INSTALL: &str = "/huong-dan-cai-dat";
 pub const OFFLINE: &str = "/offline";
+pub const TERMS: &str = "/dieu-khoan-su-dung";
+pub const PRIVACY: &str = "/chinh-sach-quyen-rieng-tu";
+pub const COPYRIGHT: &str = "/ban-quyen";
+pub const CONTACT: &str = "/lien-he";
 
 pub const PAGES: &[Page] = &[
     Page {
@@ -69,6 +73,42 @@ pub const PAGES: &[Page] = &[
         indexable: true,
         updated: "2026-11-25",
         footer: Some(FooterGroup::Help),
+    },
+    Page {
+        path: TERMS,
+        name: "Điều khoản sử dụng",
+        title: "Điều khoản sử dụng | PasteGo",
+        description: "Điều kiện dùng PasteGo: chỉ tải nội dung công khai, tôn trọng quyền của người đăng, giới hạn sử dụng, trách nhiệm của người dùng và luật áp dụng.",
+        indexable: true,
+        updated: "2026-11-25",
+        footer: Some(FooterGroup::Legal),
+    },
+    Page {
+        path: PRIVACY,
+        name: "Quyền riêng tư",
+        title: "Chính sách quyền riêng tư | PasteGo",
+        description: "PasteGo không cần tài khoản, không dùng cookie, không lưu file bạn tải. Dữ liệu nào được xử lý, giữ bao lâu, ai thấy được và quyền của bạn.",
+        indexable: true,
+        updated: "2026-11-25",
+        footer: Some(FooterGroup::Legal),
+    },
+    Page {
+        path: COPYRIGHT,
+        name: "Bản quyền",
+        title: "Bản quyền và yêu cầu gỡ nội dung | PasteGo",
+        description: "Cách gửi yêu cầu chặn nội dung vi phạm bản quyền trên PasteGo: cần gửi gì, bao lâu có phản hồi, và PasteGo làm gì sau khi nhận yêu cầu hợp lệ.",
+        indexable: true,
+        updated: "2026-11-25",
+        footer: Some(FooterGroup::Legal),
+    },
+    Page {
+        path: CONTACT,
+        name: "Liên hệ",
+        title: "Liên hệ | PasteGo",
+        description: "Liên hệ PasteGo qua email: yêu cầu gỡ nội dung, câu hỏi về quyền riêng tư, báo lỗi hoặc góp ý, và mỗi loại cần gửi kèm thông tin gì.",
+        indexable: true,
+        updated: "2026-11-25",
+        footer: Some(FooterGroup::Legal),
     },
     Page {
         path: OFFLINE,
@@ -130,6 +170,17 @@ pub struct Site {
     pub base_url: String,
     pub contact_email: String,
     pub operator_name: String,
+    /// The limits the Terms page quotes: the same numbers the server applies.
+    pub limits: SiteLimits,
+}
+
+/// The configured limits, as the Terms page states them.
+#[derive(Debug, Clone)]
+pub struct SiteLimits {
+    pub resolve_per_min: u32,
+    pub streams_at_once: usize,
+    pub max_filesize_mb: u64,
+    pub max_duration_min: u64,
 }
 
 impl Site {
@@ -138,6 +189,12 @@ impl Site {
             base_url: config.public_base_url.clone(),
             contact_email: config.contact_email.clone(),
             operator_name: config.operator_name.clone(),
+            limits: SiteLimits {
+                resolve_per_min: config.rate_limit_resolve_per_min,
+                streams_at_once: config.max_streams_per_ip,
+                max_filesize_mb: config.max_filesize_mb,
+                max_duration_min: config.max_duration_secs.div_ceil(60),
+            },
         }
     }
 
@@ -145,6 +202,15 @@ impl Site {
     /// `"https://pastego.site/"` (a URL with no path *is* `/`).
     pub fn absolute(&self, path: &str) -> String {
         format!("{}{path}", self.base_url)
+    }
+}
+
+/// `"2026-11-25"` → `"25/11/2026"` (how dates are written in Vietnamese).
+pub fn vi_date(iso: &str) -> String {
+    let mut parts = iso.splitn(3, '-');
+    match (parts.next(), parts.next(), parts.next()) {
+        (Some(y), Some(m), Some(d)) => format!("{d}/{m}/{y}"),
+        _ => iso.to_owned(),
     }
 }
 
@@ -182,6 +248,11 @@ mod tests {
         for p in PAGES.iter().filter(|p| !p.indexable) {
             assert!(p.footer.is_none(), "{}", p.path);
         }
+    }
+
+    #[test]
+    fn dates_in_vietnamese() {
+        assert_eq!(vi_date("2026-11-25"), "25/11/2026");
     }
 
     #[test]

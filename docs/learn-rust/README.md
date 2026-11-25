@@ -40,6 +40,7 @@ Viết dần theo [plan Phase 3](../phases/phase-3-plan.md).
 | Bài | Milestone | Khái niệm chính |
 |---|---|---|
 | [M17 — Nền SEO chung](phase-3/m17-nen-seo.md) | M17 | `const` mảng struct `&'static str`, router dựng bằng `fold`, `LazyLock` cho footer, suy kiểu của `collect`, `panic!` lúc khởi động, `Bytes` (đếm tham chiếu), `get_all` + `flat_map` + `any`, crate `url`, `is_none_or`, `cfg!(debug_assertions)`, test đọc mã nguồn bằng `include_str!` · Web: canonical, `robots.txt` ≠ `noindex`, sitemap, Open Graph, JSON-LD, `ETag` yếu + `304` |
+| [M18 — Trang pháp lý, danh sách gỡ, log không có IP](phase-3/m18-phap-ly-go-noi-dung.md) | M18 | `RwLock` vs `Mutex`, `HashSet` của tuple (cần `Hash`), thay cả khối bằng `Arc`, `fs::metadata`, `spawn_blocking`, `self: &Arc<Self>`, mã băm có khoá, `MakeWriter` + kiểu liên kết, `set_default` + guard, struct có lifetime trong askama · Web: `451`, dữ liệu trên máy người dùng (cookie / `localStorage` / cache SW), ảnh nhúng bên thứ ba thấy IP, bảng thành thẻ trên điện thoại |
 
 ## Cách đọc
 

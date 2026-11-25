@@ -184,6 +184,10 @@ if ('serviceWorker' in navigator) {
       case 'NOT_FOUND':
         showAlert({ title });
         return;
+      case 'CONTENT_REMOVED':
+        // A copyright takedown: retrying would not help.
+        showAlert({ title, hint: T.hintRemoved });
+        return;
       default:
         // 5xx, UPSTREAM_BLOCKED, TIMEOUT, BUSY…: worth another try.
         showAlert({ title, hint: T.hintRetry, retry: () => resolve(text) });

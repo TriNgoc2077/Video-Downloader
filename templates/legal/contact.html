@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{#- No form on purpose: an email address needs no backend and draws less spam. #}
+{% block content %}
+    <article class="guide legal">
+      <h1 class="display guide-title">Liên hệ</h1>
+      <p class="updated">Cập nhật lần cuối: {{ legal.updated }}</p>
+      <p class="lede">PasteGo nhận liên hệ qua email. Không có biểu mẫu hay số điện thoại.</p>
+      <p class="contact-email"><a class="btn btn-primary" href="mailto:{{ legal.site.contact_email }}">{{ legal.site.contact_email }}</a></p>
+
+      <section class="guide-section" aria-labelledby="loai">
+        <h2 id="loai">Gửi kèm gì</h2>
+        <dl class="contact-kinds">
+          <dt>Yêu cầu gỡ nội dung (bản quyền)</dt>
+          <dd>Link bài đăng, bằng chứng bạn có quyền, thông tin liên hệ và lời cam kết. Chi tiết ở trang <a href="/ban-quyen">Bản quyền</a>. Phản hồi trong 5 ngày làm việc.</dd>
+          <dt>Câu hỏi về quyền riêng tư</dt>
+          <dd>Câu hỏi hoặc yêu cầu của bạn. Không cần gửi giấy tờ tuỳ thân: PasteGo không có tài khoản nên không cần xác minh bạn là ai. Phản hồi trong 02 ngày làm việc. Xem <a href="/chinh-sach-quyen-rieng-tu">Chính sách quyền riêng tư</a>.</dd>
+          <dt>Báo lỗi</dt>
+          <dd>Link bài không tải được, thông báo lỗi hiện trên màn hình, điện thoại và trình duyệt bạn dùng, thời điểm gặp lỗi. Link bạn gửi qua email chỉ được dùng để tìm và sửa lỗi.</dd>
+          <dt>Góp ý</dt>
+          <dd>Mọi ý kiến để PasteGo tốt hơn đều được đọc.</dd>
+        </dl>
+      </section>
+
+      <section class="guide-section" aria-labelledby="luu-y">
+        <h2 id="luu-y">Lưu ý</h2>
+        <ul class="guide-list">
+          <li>PasteGo <strong>không bao giờ</strong> hỏi mật khẩu hay mã đăng nhập TikTok, Instagram, Facebook của bạn. Đừng gửi chúng cho ai tự xưng là PasteGo.</li>
+          <li>PasteGo là dịch vụ độc lập. Câu hỏi về tài khoản TikTok, Instagram, Facebook xin gửi cho chính nền tảng đó.</li>
+        </ul>
+      </section>
+    </article>
+{% endblock %}

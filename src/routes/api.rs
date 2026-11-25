@@ -101,6 +101,12 @@ async fn resolve_link(state: &AppState, text: &str) -> Result<Json<ResolveRespon
         .expand(found.clone(), &state.redirects)
         .await?;
     let (info, cache_hit) = state.cache.get_or_extract(&url, &state.extractor).await?;
+    // Checked on the id the extractor found (also on a cache hit), so every
+    // way of writing a link to the post — short links included — is caught.
+    if state.takedowns.contains(info.platform, &info.id) {
+        tracing::info!(platform = ?info.platform, "post on the takedown list");
+        return Err(AppError::new(ErrorCode::ContentRemoved));
+    }
     tracing::info!(
         platform = ?info.platform,
         kind = ?url.kind(),

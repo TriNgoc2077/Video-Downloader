@@ -28,6 +28,11 @@ impl FakeExtractor {
         Self::new(Err(ExtractError::new(kind, "fake failure")))
     }
 
+    /// Fails with `kind` and this tool output (log tests: it may quote the link).
+    pub fn failing_with(kind: ExtractErrorKind, detail: &str) -> Self {
+        Self::new(Err(ExtractError::new(kind, detail)))
+    }
+
     fn new(answer: Result<MediaInfo, ExtractError>) -> Self {
         Self {
             answer,

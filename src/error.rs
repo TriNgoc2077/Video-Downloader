@@ -28,6 +28,8 @@ pub enum ErrorCode {
     Busy,
     InvalidToken,
     TokenExpired,
+    /// The post is on the takedown list (a valid copyright request).
+    ContentRemoved,
     Internal,
 }
 
@@ -41,6 +43,7 @@ impl ErrorCode {
             Self::PrivateOrLoginRequired => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::TokenExpired => StatusCode::GONE,
+            Self::ContentRemoved => StatusCode::UNAVAILABLE_FOR_LEGAL_REASONS,
             Self::TooLarge => StatusCode::PAYLOAD_TOO_LARGE,
             Self::RateLimited | Self::TooManyDownloads => StatusCode::TOO_MANY_REQUESTS,
             Self::Internal => StatusCode::INTERNAL_SERVER_ERROR,
@@ -69,6 +72,7 @@ impl ErrorCode {
             Self::Busy => "Máy chủ đang bận, vui lòng thử lại sau ít phút.",
             Self::InvalidToken => "Link tải không hợp lệ.",
             Self::TokenExpired => "Link tải đã hết hạn, vui lòng phân tích lại.",
+            Self::ContentRemoved => "Bài này đã được gỡ khỏi PasteGo theo yêu cầu của chủ sở hữu.",
             Self::Internal => "Có lỗi xảy ra, vui lòng thử lại.",
         }
     }
@@ -119,10 +123,13 @@ struct ErrorPayload {
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         let status = self.code.status();
+        // `detail` often is a tool's error output, which can quote the link
+        // or the post id: neither may reach the logs (privacy page).
+        let detail = self.detail.as_deref().map(log_safe);
         if status.is_server_error() {
-            tracing::error!(code = ?self.code, detail = ?self.detail, "request failed");
+            tracing::error!(code = ?self.code, detail = ?detail, "request failed");
         } else {
-            tracing::debug!(code = ?self.code, detail = ?self.detail, "request rejected");
+            tracing::debug!(code = ?self.code, detail = ?detail, "request rejected");
         }
         let body = ErrorBody {
             error: ErrorPayload {
@@ -138,9 +145,67 @@ impl IntoResponse for AppError {
     }
 }
 
+/// Text that is safe to log: every `http(s)://…` becomes `<url host>`, and
+/// the id yt-dlp / gallery-dl print after their extractor name
+/// (`[TikTok] 7301234567890: …`) becomes `<id>`.
+pub fn log_safe(text: &str) -> String {
+    crate::stream::redact_urls(text)
+        .lines()
+        .map(redact_tool_id)
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// `ERROR: [instagram] DAbC123xyz: Requested content…` → `ERROR: [instagram] <id>: Requested content…`
+fn redact_tool_id(line: &str) -> String {
+    let Some(open) = line.find('[') else {
+        return line.to_owned();
+    };
+    let Some(close) = line[open..].find("] ").map(|i| open + i) else {
+        return line.to_owned();
+    };
+    // gallery-dl writes its log level in brackets (`[error] HttpError: …`):
+    // what follows is the error's name, not an id.
+    if matches!(
+        &line[open + 1..close],
+        "error" | "warning" | "info" | "debug"
+    ) {
+        return line.to_owned();
+    }
+    let after = &line[close + 2..];
+    match after.split_once(':') {
+        // An id: one word, no spaces, not our own `<url …>` marker.
+        Some((id, rest))
+            if !id.is_empty() && !id.contains(char::is_whitespace) && !id.starts_with('<') =>
+        {
+            format!("{}] <id>:{rest}", &line[..close])
+        }
+        _ => line.to_owned(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn log_safe_hides_links_and_post_ids() {
+        let stderr = "WARNING: [TikTok] 7301234567890: Falling back\n\
+                      ERROR: [instagram] DAbC123xyz: Requested content is not available\n\
+                      ERROR: Unsupported URL: https://www.tiktok.com/@meo/video/7301234567890?x=1\n\
+                      [error] HttpError: '401 Unauthorized' for 'https://www.facebook.com/reel/123'";
+        let safe = log_safe(stderr);
+        for secret in ["7301234567890", "DAbC123xyz", "@meo", "/reel/123"] {
+            assert!(!safe.contains(secret), "{secret} in {safe}");
+        }
+        assert!(safe.contains("[TikTok] <id>: Falling back"), "{safe}");
+        assert!(
+            safe.contains("Requested content is not available"),
+            "{safe}"
+        );
+        assert!(safe.contains("<url www.tiktok.com>"), "{safe}");
+        assert!(safe.contains("HttpError: '401 Unauthorized'"), "{safe}");
+    }
 
     #[test]
     fn codes_serialize_in_screaming_snake_case() {

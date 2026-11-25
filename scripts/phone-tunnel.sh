@@ -38,8 +38,9 @@ trap cleanup EXIT INT TERM
 
 # cloudflared connects from 127.0.0.1 (a trusted proxy by default) and sends
 # X-Forwarded-For, so limits apply to the phone's own address. The trace line
-# "client identified" lets you check that once.
-BIND_ADDR=127.0.0.1:$PORT RUST_LOG="${RUST_LOG:-info,pastego::limits=trace}" \
+# "client identified" lets you check that once: LOG_CLIENT_IP writes the real
+# addresses instead of the usual hash (debugging only, never in production).
+BIND_ADDR=127.0.0.1:$PORT RUST_LOG="${RUST_LOG:-info,pastego::limits=trace}" LOG_CLIENT_IP=1 \
   ./target/release/pastego >"$log/server.log" 2>&1 &
 server=$!
 for _ in $(seq 1 50); do

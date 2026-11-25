@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{#- Every sentence here must match what the code does (phase-3 E5). Before
+    changing the system, check this page; before changing this page, check
+    the code. #}
+{% block content %}
+    <article class="guide legal">
+      <h1 class="display guide-title">Chính sách quyền riêng tư</h1>
+      <p class="updated">Cập nhật lần cuối: {{ legal.updated }}</p>
+      <p class="lede">PasteGo được làm để biết về bạn ít nhất có thể: không tài khoản, không cookie, không lưu file bạn tải. Trang này nói rõ những gì máy chủ vẫn phải xử lý để chạy được, giữ bao lâu, và ai khác nhìn thấy gì.</p>
+
+      <section class="guide-section" aria-labelledby="tom-tat">
+        <h2 id="tom-tat">Tóm tắt</h2>
+        <ul class="guide-list">
+          <li><strong>Không cần tài khoản</strong>, không hỏi tên, email hay số điện thoại.</li>
+          <li><strong>Không dùng cookie</strong>. Trình duyệt chỉ nhớ lựa chọn giao diện sáng / tối của bạn.</li>
+          <li><strong>Không lưu file</strong>: video, ảnh, nhạc đi thẳng từ máy chủ của nền tảng qua PasteGo tới máy bạn, không nằm lại trên máy chủ.</li>
+          <li><strong>Link bạn dán không được ghi vào nhật ký</strong> (log). Nhật ký chỉ có mã thay cho địa chỉ IP, không lần ngược ra IP được, và được giữ tối đa 7 ngày.</li>
+          <li><strong>Chưa có công cụ thống kê</strong> (analytics) nào. Khi thêm, trang này sẽ được cập nhật trước.</li>
+          <li><strong>Ảnh xem trước</strong> được tải thẳng từ máy chủ của TikTok / Meta, nên họ nhìn thấy địa chỉ IP của bạn (xem mục 4).</li>
+        </ul>
+      </section>
+
+      <section class="guide-section" aria-labelledby="ai-chiu-trach-nhiem">
+        <h2 id="ai-chiu-trach-nhiem">1. Ai chịu trách nhiệm</h2>
+        <p>Bên kiểm soát dữ liệu cá nhân (bên quyết định dữ liệu được xử lý để làm gì và bằng cách nào) là <strong>{{ legal.site.operator_name }}</strong>, người vận hành PasteGo. Liên hệ: <a href="mailto:{{ legal.site.contact_email }}">{{ legal.site.contact_email }}</a>.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="du-lieu">
+        <h2 id="du-lieu">2. Máy chủ xử lý những gì</h2>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th scope="col">Dữ liệu</th><th scope="col">Để làm gì</th><th scope="col">Ở đâu, bao lâu</th></tr></thead>
+            <tbody>
+              <tr>
+                <th scope="row">Địa chỉ IP của bạn</th>
+                <td data-label="Để làm gì">Đếm số lượt để chống lạm dụng: tối đa {{ legal.site.limits.resolve_per_min }} lượt phân tích mỗi phút và {{ legal.site.limits.streams_at_once }} lượt tải cùng lúc cho mỗi địa chỉ.</td>
+                <td data-label="Ở đâu, bao lâu">Chỉ trong bộ nhớ của máy chủ, không ghi xuống đĩa, mất khi máy chủ khởi động lại. Nhật ký không có IP: chỉ có một mã ngắn tính từ IP bằng khoá ngẫu nhiên, khoá đổi mỗi lần máy chủ khởi động.</td>
+              </tr>
+              <tr>
+                <th scope="row">Link hoặc tin nhắn bạn dán</th>
+                <td data-label="Để làm gì">Tìm link trong tin nhắn, mở link rút gọn, lấy danh sách file của bài đăng.</td>
+                <td data-label="Ở đâu, bao lâu">Không ghi vào nhật ký. Kết quả phân tích được giữ trong bộ nhớ <strong>tối đa 10 phút</strong> để trả lời nhanh khi nhiều người dán cùng một bài; link rút gọn và link đầy đủ tương ứng được giữ <strong>tối đa 24 giờ</strong>. Các bản này không gắn với bạn hay với IP của bạn.</td>
+              </tr>
+              <tr>
+                <th scope="row">Link tải (nút Tải)</th>
+                <td data-label="Để làm gì">Cho phép máy bạn tải đúng file đã chọn.</td>
+                <td data-label="Ở đâu, bao lâu">Được mã hoá và chỉ nằm trong trang trên máy bạn; máy chủ không giữ bản nào. Hết hạn sau <strong>60 phút</strong>.</td>
+              </tr>
+              <tr>
+                <th scope="row">File video, ảnh, nhạc</th>
+                <td data-label="Để làm gì">Chuyển tới máy bạn.</td>
+                <td data-label="Ở đâu, bao lâu">Không lưu trên máy chủ: được chuyển tiếp ngay khi nhận. Với “Lưu vào Ảnh”, file nằm tạm trong bộ nhớ trình duyệt <strong>trên máy bạn</strong> cho tới khi bạn lưu.</td>
+              </tr>
+              <tr>
+                <th scope="row">Nhật ký kỹ thuật</th>
+                <td data-label="Để làm gì">Tìm và sửa lỗi: nền tảng (TikTok, Instagram, Facebook), loại link, mã lỗi, thời gian xử lý, mã thay cho IP.</td>
+                <td data-label="Ở đâu, bao lâu">Trên máy chủ, <strong>tối đa 7 ngày</strong> rồi tự xoá. Nội dung lỗi từ công cụ tải được xoá link và mã bài đăng trước khi ghi.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="tren-may-ban">
+        <h2 id="tren-may-ban">3. Trên máy của bạn</h2>
+        <ul class="guide-list">
+          <li><strong>Không có cookie</strong> nào, của PasteGo hay của bên khác.</li>
+          <li><strong>Bộ nhớ trình duyệt</strong> (<code>localStorage</code>) chỉ có một mục, <code>pg-theme</code>: giao diện sáng hoặc tối bạn đã chọn. Không chọn thì không có.</li>
+          <li><strong>Bộ nhớ đệm của ứng dụng</strong> (service worker) giữ các file giao diện của PasteGo và trang “không có mạng”, để mở nhanh hơn và báo được khi mất mạng. Không có link hay video nào trong đó.</li>
+          <li>Xoá dữ liệu của trang trong cài đặt trình duyệt là xoá hết những thứ trên.</li>
+        </ul>
+      </section>
+
+      <section class="guide-section" aria-labelledby="ben-thu-ba">
+        <h2 id="ben-thu-ba">4. Bên khác nhìn thấy gì</h2>
+        <ul class="guide-list">
+          <li><strong>TikTok, Meta (Instagram, Facebook)</strong>: ảnh xem trước của bài đăng được tải thẳng từ máy chủ của họ, nên họ nhận được địa chỉ IP và thông tin trình duyệt của bạn, theo chính sách của họ. PasteGo tắt việc gửi địa chỉ trang (Referer), nên họ không biết ảnh được mở từ PasteGo. File bạn tải thì đi qua máy chủ PasteGo: nền tảng thấy địa chỉ của máy chủ, không thấy của bạn.</li>
+          <li><strong>Nhà cung cấp máy chủ và mạng</strong> chuyển dữ liệu giữa bạn và PasteGo, như với mọi trang web.</li>
+          <li>PasteGo <strong>không bán, không chia sẻ</strong> dữ liệu cho ai để quảng cáo hay mục đích khác. Chỉ cung cấp khi cơ quan nhà nước có thẩm quyền yêu cầu theo pháp luật, và khi đó cũng chỉ có những gì nêu ở mục 2.</li>
+        </ul>
+      </section>
+
+      <section class="guide-section" aria-labelledby="quyen">
+        <h2 id="quyen">5. Quyền của bạn</h2>
+        <p>Theo Luật Bảo vệ dữ liệu cá nhân, bạn có quyền được biết về việc xử lý dữ liệu của mình; đồng ý hoặc không đồng ý, rút lại sự đồng ý; xem, chỉnh sửa; yêu cầu cung cấp, xoá, hạn chế xử lý hoặc phản đối việc xử lý; khiếu nại, tố cáo, khởi kiện và yêu cầu bồi thường theo quy định của pháp luật.</p>
+        <p>Gửi yêu cầu qua email <a href="mailto:{{ legal.site.contact_email }}">{{ legal.site.contact_email }}</a>. PasteGo phản hồi trong <strong>02 ngày làm việc</strong> và thực hiện trong thời hạn Nghị định 356/2025/NĐ-CP quy định.</p>
+        <p>Vì PasteGo không có tài khoản và nhật ký không có IP, thường không có dữ liệu nào tìm được là “của bạn”. Khi đó PasteGo sẽ trả lời và giải thích rõ. Nếu không muốn máy chủ xử lý IP của mình, cách duy nhất là không dùng PasteGo: mọi trang web đều cần IP để gửi trang tới bạn.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="can-cu">
+        <h2 id="can-cu">6. Căn cứ và thay đổi</h2>
+        <p>Chính sách này dựa trên Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (có hiệu lực từ 01/01/2026) và Nghị định 356/2025/NĐ-CP quy định chi tiết luật này.</p>
+        <p>Khi PasteGo thay đổi cách xử lý dữ liệu (ví dụ thêm công cụ thống kê), trang này được cập nhật <strong>trước</strong> khi thay đổi có hiệu lực, và ngày “Cập nhật lần cuối” ở đầu trang đổi theo.</p>
+      </section>
+
+      <p>Xem thêm: <a href="/dieu-khoan-su-dung">Điều khoản sử dụng</a> · <a href="/ban-quyen">Bản quyền</a> · <a href="/lien-he">Liên hệ</a></p>
+    </article>
+{% endblock %}

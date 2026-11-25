@@ -329,7 +329,13 @@ where
             Route::GalleryDl => self.gallerydl.extract(url).await,
             Route::YtDlpThenGalleryDl => match self.ytdlp.extract(url).await {
                 Err(e) if e.kind.allows_fallback() => {
-                    tracing::debug!(%url, error = %e, "yt-dlp gave up, trying gallery-dl");
+                    // Never the link itself (privacy page): only what kind it was.
+                    tracing::debug!(
+                        platform = ?url.platform(),
+                        kind = ?url.kind(),
+                        error = %crate::error::log_safe(&e.to_string()),
+                        "yt-dlp gave up, trying gallery-dl"
+                    );
                     self.gallerydl.extract(url).await.map_err(|g| {
                         // A login wall from yt-dlp is the clearer reason.
                         if e.kind == ExtractErrorKind::LoginRequired {

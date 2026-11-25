@@ -104,6 +104,12 @@ impl TokenKey {
     pub fn random() -> Self {
         Self(Key::generate())
     }
+
+    /// 32 random bytes from the operating system (other per-run secrets,
+    /// e.g. the key that hashes IPs in logs).
+    pub fn random_bytes() -> [u8; 32] {
+        Key::generate().into()
+    }
 }
 
 /// Never print the key itself, not even in debug output.

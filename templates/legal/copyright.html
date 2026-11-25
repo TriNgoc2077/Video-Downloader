@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{#- The procedure promised here is implemented by src/takedown.rs (list file,
+    re-read every minute) and the 451 answer of /api/resolve. #}
+{% block content %}
+    <article class="guide legal">
+      <h1 class="display guide-title">Bản quyền và yêu cầu gỡ nội dung</h1>
+      <p class="updated">Cập nhật lần cuối: {{ legal.updated }}</p>
+      <p class="lede">PasteGo tôn trọng quyền của người sáng tạo. Nếu bạn là chủ sở hữu bản quyền của một bài đăng và không muốn nó được tải qua PasteGo, hãy gửi yêu cầu theo hướng dẫn dưới đây.</p>
+
+      <section class="guide-section" aria-labelledby="cach-hoat-dong">
+        <h2 id="cach-hoat-dong">PasteGo không lưu nội dung</h2>
+        <p>PasteGo không có kho video và không đăng lại gì. Mỗi lần có người tải, file được chuyển thẳng từ máy chủ của TikTok, Instagram hoặc Facebook tới máy người đó, không nằm lại trên máy chủ PasteGo. Dù vậy, PasteGo vẫn nhận yêu cầu và <strong>chặn</strong> bài đăng theo yêu cầu hợp lệ.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="gui-gi">
+        <h2 id="gui-gi">Cần gửi gì</h2>
+        <p>Gửi email tới <a href="mailto:{{ legal.site.contact_email }}?subject=Y%C3%AAu%20c%E1%BA%A7u%20g%E1%BB%A1%20n%E1%BB%99i%20dung">{{ legal.site.contact_email }}</a>, tiêu đề <strong>“Yêu cầu gỡ nội dung”</strong>, gồm:</p>
+        <ol class="guide-steps">
+          <li><strong>Link của từng bài đăng</strong> cần chặn (nhiều bài thì gửi một danh sách).</li>
+          <li><strong>Tác phẩm của bạn</strong> là gì, và <strong>bằng chứng bạn có quyền</strong>: ví dụ bài gốc trên tài khoản của bạn, giấy chứng nhận đăng ký quyền tác giả, hợp đồng.</li>
+          <li><strong>Thông tin liên hệ</strong>: họ tên hoặc tên tổ chức, email. Nếu gửi thay chủ sở hữu, kèm giấy uỷ quyền.</li>
+          <li>Một câu <strong>cam kết</strong>: “Tôi tin rằng việc sử dụng nội dung trên chưa được chủ sở hữu cho phép. Thông tin trong yêu cầu này là chính xác, và tôi là chủ sở hữu hoặc người được chủ sở hữu uỷ quyền.”</li>
+        </ol>
+      </section>
+
+      <section class="guide-section" aria-labelledby="sau-khi-gui">
+        <h2 id="sau-khi-gui">Sau khi bạn gửi</h2>
+        <ul class="guide-list">
+          <li>PasteGo xem xét và trả lời trong <strong>5 ngày làm việc</strong>. Thiếu thông tin thì PasteGo hỏi lại.</li>
+          <li>Yêu cầu hợp lệ: bài được thêm vào danh sách chặn. <strong>Trong vòng 1 phút</strong>, PasteGo từ chối phân tích bài đó, với mọi cách viết link (kể cả link rút gọn), và báo “Bài này đã được gỡ khỏi PasteGo theo yêu cầu của chủ sở hữu”.</li>
+          <li>Link tải đã được cấp trước đó cho người khác tự hết hạn sau <strong>tối đa 60 phút</strong>.</li>
+          <li>Hiện PasteGo chặn theo <strong>từng bài đăng</strong>. Muốn chặn nhiều bài, gửi link của từng bài.</li>
+        </ul>
+      </section>
+
+      <section class="guide-section" aria-labelledby="tren-nen-tang">
+        <h2 id="tren-nen-tang">Chặn trên PasteGo khác với gỡ khỏi nền tảng</h2>
+        <p>PasteGo chỉ chặn được việc tải <strong>qua PasteGo</strong>. Bài đăng vẫn còn trên TikTok, Instagram hoặc Facebook và vẫn xem được ở đó. Muốn gỡ bài khỏi nền tảng, hãy dùng chức năng báo cáo vi phạm bản quyền của chính nền tảng đó.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="chan-nham">
+        <h2 id="chan-nham">Bị chặn nhầm, hoặc yêu cầu sai sự thật</h2>
+        <p>Nếu bạn là người đăng và cho rằng bài của mình bị chặn nhầm, gửi email kèm link bài và bằng chứng bạn có quyền; PasteGo sẽ xem xét lại. Yêu cầu có thông tin sai sự thật có thể bị từ chối, và người gửi chịu trách nhiệm theo quy định của pháp luật.</p>
+      </section>
+
+      <p>Xem thêm: <a href="/dieu-khoan-su-dung">Điều khoản sử dụng</a> · <a href="/lien-he">Liên hệ</a></p>
+    </article>
+{% endblock %}
