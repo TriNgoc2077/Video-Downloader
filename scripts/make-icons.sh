@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Render the PWA icons from the SVG sources. The PNGs are committed, so
+# Render the PWA icons and the link-preview image (static/og/og-default.png)
+# from the SVG sources. The PNGs are committed, so
 # building the server never needs these tools.
 #
 # Needs: Chrome/Chromium (renders the SVG exactly as browsers do; ImageMagick's
@@ -33,3 +34,11 @@ render maskable.svg 512 maskable-512.png
 render maskable.svg 180 apple-touch-180.png "#6a2bf0"
 
 ls -l ./*.png
+
+# Link preview, 1200×630: drawn at 2× then scaled down. Its text needs the
+# Noto Sans fonts (Vietnamese marks); look at the PNG after rendering.
+cd ../og
+"$CHROME" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=2 \
+  --window-size=1200,630 --screenshot="$tmp/og.png" "file://$PWD/og.svg" >/dev/null 2>&1
+magick "$tmp/og.png" -resize 1200x630 -strip -quality 95 PNG24:og-default.png
+ls -l og-default.png

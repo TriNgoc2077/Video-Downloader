@@ -20,6 +20,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     init_logging();
 
     let config = Config::from_env()?;
+    // A release build still pointing at localhost = forgot to set it on the
+    // server: canonical links and the sitemap would all be wrong.
+    if !cfg!(debug_assertions) && config.base_url_is_local() {
+        tracing::warn!(
+            public_base_url = %config.public_base_url,
+            "PUBLIC_BASE_URL points at this machine; set it to the real address (https://pastego.site)"
+        );
+    }
     let addr = config.bind_addr;
     let state = AppState::new(config)?;
     // Checks yt-dlp / gallery-dl / ffmpeg now and every minute (for `/readyz`).

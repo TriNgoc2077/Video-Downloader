@@ -11,10 +11,12 @@ pub mod extractor;
 pub mod filename;
 pub mod limits;
 pub mod model;
+pub mod page_cache;
 pub mod platform;
 pub mod readiness;
 pub mod routes;
 pub mod security;
+pub mod site;
 pub mod stream;
 pub mod token;
 
@@ -30,8 +32,11 @@ use crate::cache::{MediaCache, ShortLinkCache};
 use crate::config::Config;
 use crate::extractor::SharedExtractor;
 use crate::limits::RequestLimits;
+use crate::page_cache::PageCache;
 use crate::platform::{HttpRedirects, REDIRECT_TIMEOUT};
 use crate::readiness::Readiness;
+use crate::routes::seo::SeoFiles;
+use crate::site::Site;
 use crate::stream::{CdnPolicy, Streamer};
 use crate::token::Tokens;
 
@@ -50,6 +55,12 @@ pub struct AppState {
     pub streamer: Arc<Streamer>,
     pub limits: Arc<RequestLimits>,
     pub readiness: Readiness,
+    /// Base URL, contact email, operator name: what pages print.
+    pub site: Arc<Site>,
+    /// Every page of `site::PAGES`, rendered at startup.
+    pub pages: Arc<PageCache>,
+    /// `robots.txt` + `sitemap.xml`, built at startup.
+    pub seo: Arc<SeoFiles>,
 }
 
 impl AppState {
@@ -64,7 +75,11 @@ impl AppState {
         config: Config,
         extractor: SharedExtractor,
     ) -> Result<Self, reqwest::Error> {
+        let site = Site::from_config(&config);
         Ok(Self {
+            pages: Arc::new(PageCache::build(&site)),
+            seo: Arc::new(SeoFiles::build(&site)),
+            site: Arc::new(site),
             tokens: Arc::new(Tokens::from_config(&config)),
             redirects: HttpRedirects::new(REDIRECT_TIMEOUT)?,
             cache: MediaCache::new(),
@@ -93,11 +108,16 @@ pub const MAX_RESOLVE_BODY: usize = 16 * 1024;
 /// `Content-Length`, and videos do not shrink anyway. Deliberately absent
 /// everywhere: URI request logging (the URI of a download *is* its token).
 pub fn build_app(state: AppState) -> Router {
-    let pages = Router::new()
-        .route("/", get(routes::pages::home))
+    // Every page of the site list gets its route from the list itself, so a
+    // page cannot exist without being in the sitemap / footer / tests.
+    let pages = site::PAGES
+        .iter()
+        .fold(Router::new(), |router, page| {
+            router.route(page.path, get(routes::pages::site_page))
+        })
         .route("/share", get(routes::pages::share))
-        .route("/huong-dan-cai-dat", get(routes::pages::install))
-        .route("/offline", get(routes::pages::offline))
+        .route("/robots.txt", get(routes::seo::robots))
+        .route("/sitemap.xml", get(routes::seo::sitemap))
         .route("/manifest.webmanifest", get(routes::pwa::manifest))
         .route("/sw.js", get(routes::pwa::service_worker))
         .route("/static/{file}", get(routes::pages::asset))

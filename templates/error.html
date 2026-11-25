@@ -1,11 +1,5 @@
 {% extends "base.html" %}
 
-{% block title %}{{ heading }} | PasteGo{% endblock %}
-{% block description %}{{ message }}{% endblock %}
-{% block meta %}
-<meta name="robots" content="noindex">
-{%- endblock %}
-
 {% block content %}
     <section class="oops">
       <p class="display oops-code" aria-hidden="true">{{ status }}</p>

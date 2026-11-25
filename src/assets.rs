@@ -85,6 +85,12 @@ const SOURCES: &[(&str, &[u8], &str)] = &[
         include_bytes!("../static/icons/apple-touch-180.png"),
         "image/png",
     ),
+    // Link preview (Open Graph / Twitter card), 1200×630.
+    (
+        "og-default.png",
+        include_bytes!("../static/og/og-default.png"),
+        "image/png",
+    ),
 ];
 
 /// The service worker source; `pwa.rs` fills in its version and file list.

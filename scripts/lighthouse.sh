@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Lighthouse, mobile profile, on a release build: RUNS runs per page, prints
 # the median score of each category and what the page transferred.
-# Phase 2 target (E4, E7): every score ≥ 95 and ≤ 60 KB for the home page.
+# Target (Phase 3 E4): every score ≥ 95 on every indexable page; ≤ 60 KB for
+# pages with the paste box.
 #
-#   scripts/lighthouse.sh                 # / and /huong-dan-cai-dat, 3 runs
+#   scripts/lighthouse.sh                 # every page in /sitemap.xml, 3 runs
 #   RUNS=5 scripts/lighthouse.sh /        # one page, 5 runs
 #
 # Needs: Chrome, and `npm install` once in tests/ui (Lighthouse is pinned there).
@@ -13,19 +14,25 @@ cd "$(dirname "$0")/.."
 PORT=${PORT:-8093}
 RUNS=${RUNS:-3}
 PAGES=("$@")
-[ ${#PAGES[@]} -eq 0 ] && PAGES=(/ /huong-dan-cai-dat)
 LH=tests/ui/node_modules/.bin/lighthouse
 [ -x "$LH" ] || { echo "run: (cd tests/ui && npm install)" >&2; exit 1; }
 
 out=$(mktemp -d)
 cargo build --release --quiet
-BIND_ADDR=127.0.0.1:$PORT RUST_LOG=warn ./target/release/pastego >"$out/server.log" 2>&1 &
+BASE="http://127.0.0.1:$PORT"
+# Canonical links must point at this server, or Lighthouse's SEO check fails.
+BIND_ADDR=127.0.0.1:$PORT PUBLIC_BASE_URL=$BASE RUST_LOG=warn ./target/release/pastego >"$out/server.log" 2>&1 &
 server=$!
 trap 'kill $server 2>/dev/null; rm -rf "$out"' EXIT
 for _ in $(seq 1 50); do
   curl -fs "http://127.0.0.1:$PORT/healthz" >/dev/null && break
   sleep 0.2
 done
+# No pages given: every page the sitemap lists (the same list as the site).
+if [ ${#PAGES[@]} -eq 0 ]; then
+  mapfile -t PAGES < <(curl -fs "$BASE/sitemap.xml" | sed -n "s#.*<loc>$BASE\(/[^<]*\)</loc>.*#\1#p")
+fi
+[ ${#PAGES[@]} -gt 0 ] || { echo "no pages found in the sitemap" >&2; exit 1; }
 
 status=0
 for page in "${PAGES[@]}"; do

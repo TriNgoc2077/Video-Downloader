@@ -2,7 +2,7 @@
 
 Mỗi milestone có một bài ghi chú, giải thích **các khái niệm Rust xuất hiện lần đầu** trong code của milestone đó — bằng ví dụ lấy từ chính dự án. Từ Phase 2 có thêm mục ngắn **"Kiến thức web"** cho các khái niệm web quan trọng (CSP, service worker, Web Share…), không giải thích JS/HTML cơ bản.
 
-Bài ghi chú nằm theo thư mục của từng phase: `phase-1/`, `phase-2/`, … Số milestone đánh tiếp nối qua các phase (Phase 1: M1–M9, Phase 2: M10–M16).
+Bài ghi chú nằm theo thư mục của từng phase: `phase-1/`, `phase-2/`, … Số milestone đánh tiếp nối qua các phase (Phase 1: M1–M9, Phase 2: M10–M16, Phase 3: M17–M21).
 
 ## Phase 1 — Backend lõi ([`phase-1/`](phase-1/))
 
@@ -32,6 +32,14 @@ Viết dần theo [plan Phase 2](../phases/phase-2-plan.md). Mỗi bài có thê
 | [M15 — Trang hướng dẫn cài đặt](phase-2/m15-huong-dan-cai-dat.md) | M15 | thêm trang = struct + handler + route, `{% block scripts %}` · Web: Lighthouse (trung vị, đọc kết quả, những gì nó không đo), CLS, vùng chạm 48 px, `<details>` không cần JS, `beforeinstallprompt`, `display-mode: standalone` |
 | [M16 — Thử trên điện thoại thật](phase-2/m16-thu-tren-dien-thoai.md) | M16 | `tracing::trace!` có trường (`%`), `RUST_LOG` theo module, bash `trap` + `wait` · Web: secure context, tunnel HTTPS, IP client qua proxy tin cậy, cố định `TOKEN_KEY` khi thử |
 | [M16b — Giao diện sáng / tối](phase-2/m16b-giao-dien-sang-toi.md) | M16b | Hàm riêng tư dùng chung (`csp_hash`), CSP hash cho script inline · Web: tránh nháy giao diện, `data-theme` + `prefers-color-scheme`, `color-scheme`, `aria-pressed`, giới hạn `page.route` khi có service worker trên WebKit |
+
+## Phase 3 — Trang pháp lý + nền tảng SEO ([`phase-3/`](phase-3/))
+
+Viết dần theo [plan Phase 3](../phases/phase-3-plan.md).
+
+| Bài | Milestone | Khái niệm chính |
+|---|---|---|
+| [M17 — Nền SEO chung](phase-3/m17-nen-seo.md) | M17 | `const` mảng struct `&'static str`, router dựng bằng `fold`, `LazyLock` cho footer, suy kiểu của `collect`, `panic!` lúc khởi động, `Bytes` (đếm tham chiếu), `get_all` + `flat_map` + `any`, crate `url`, `is_none_or`, `cfg!(debug_assertions)`, test đọc mã nguồn bằng `include_str!` · Web: canonical, `robots.txt` ≠ `noindex`, sitemap, Open Graph, JSON-LD, `ETag` yếu + `304` |
 
 ## Cách đọc
 

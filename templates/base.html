@@ -3,9 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}PasteGo{% endblock %}</title>
-<meta name="description" content="{% block description %}{% endblock %}">
-{%- block meta %}{% endblock %}
+<title>{{ layout.title }}</title>
+<meta name="description" content="{{ layout.description }}">
+{%- if layout.noindex %}
+<meta name="robots" content="noindex">
+{%- endif %}
+{%- if let Some(seo) = layout.seo %}
+<link rel="canonical" href="{{ seo.canonical }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PasteGo">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:title" content="{{ layout.title }}">
+<meta property="og:description" content="{{ layout.description }}">
+<meta property="og:url" content="{{ seo.canonical }}">
+<meta property="og:image" content="{{ seo.og_image }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PasteGo: Dán link, lưu video.">
+<meta name="twitter:card" content="summary_large_image">
+{%- for block in seo.jsonld %}
+<script type="application/ld+json">{{ block|safe }}</script>
+{%- endfor %}
+{%- endif %}
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f5f4fe" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#110e26" media="(prefers-color-scheme: dark)">
@@ -42,11 +61,31 @@
   </header>
 
   <main id="main">
+{%- if let Some(name) = layout.crumb %}
+    <nav class="crumbs" aria-label="Vị trí trang">
+      <ol><li><a href="/">Trang chủ</a></li><li aria-current="page">{{ name }}</li></ol>
+    </nav>
+{%- endif %}
 {% block content %}{% endblock %}
   </main>
 
   <footer class="foot">
+    {%- if !layout.footer.is_empty() %}
+    <nav class="foot-nav" aria-label="Liên kết cuối trang">
+      {%- for column in layout.footer %}
+      <div class="foot-col">
+        <p class="foot-title">{{ column.title }}</p>
+        <ul>
+          {%- for (path, name) in column.links %}
+          <li><a href="{{ path }}">{{ name }}</a></li>
+          {%- endfor %}
+        </ul>
+      </div>
+      {%- endfor %}
+    </nav>
+    {%- endif %}
     <p>PasteGo chỉ tải nội dung công khai. Hãy tôn trọng quyền của người đăng.</p>
+    <p class="foot-note">PasteGo là dịch vụ độc lập, không liên kết với Meta (Facebook, Instagram) hay TikTok / ByteDance. Các tên này là nhãn hiệu của chủ sở hữu.</p>
   </footer>
 </div>
 </body>

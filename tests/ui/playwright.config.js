@@ -34,7 +34,15 @@ module.exports = defineConfig({
   webServer: {
     command: 'cargo run --quiet --manifest-path ../../Cargo.toml',
     url: `http://127.0.0.1:${PORT}/healthz`,
-    env: { BIND_ADDR: `127.0.0.1:${PORT}`, RUST_LOG: 'warn' },
+    // Canonical links point at this test server, and the pages show the
+    // project address whatever a local .env says.
+    env: {
+      BIND_ADDR: `127.0.0.1:${PORT}`,
+      PUBLIC_BASE_URL: `http://127.0.0.1:${PORT}`,
+      CONTACT_EMAIL: 'contact@pastego.site',
+      OPERATOR_NAME: 'PasteGo',
+      RUST_LOG: 'warn',
+    },
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
   },

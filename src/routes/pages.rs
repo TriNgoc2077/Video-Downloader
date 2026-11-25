@@ -1,42 +1,133 @@
 //! HTML pages (rendered on the server with askama) and `/static/…` files.
 
 use askama::Template;
-use axum::extract::{Path, RawQuery, Request};
-use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::extract::{Path, RawQuery, Request, State};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, Uri, header};
 use axum::middleware::Next;
 use axum::response::{Html, IntoResponse, Response};
+use serde_json::json;
 
+use crate::AppState;
 use crate::assets;
 use crate::error::{AppError, ErrorCode};
 use crate::platform;
 use crate::security;
+use crate::site::{self, FooterColumn, Page, Site};
 
-/// What every page needs from the server: the inlined CSS + theme script, the URLs of
-/// the hashed files. Templates read it as `layout.…` (see `base.html`).
+/// What every page needs from the server: the inlined CSS + theme script, the
+/// URLs of the hashed files, its title, description and search-engine tags.
+/// Templates read it as `layout.…` (see `base.html`).
 pub struct Layout {
     pub css: &'static str,
     pub theme_js: &'static str,
     pub app_js_url: &'static str,
     pub icon_url: &'static str,
     pub apple_icon_url: &'static str,
+    pub title: String,
+    pub description: String,
+    /// `<meta name="robots" content="noindex">`: `/share`, `/offline`, errors.
+    pub noindex: bool,
+    /// Canonical + Open Graph + JSON-LD. Only for indexable pages: a
+    /// `noindex` page that also names a canonical sends mixed signals.
+    pub seo: Option<Seo>,
+    /// Breadcrumb under the header ("Trang chủ › <name>"), sub-pages only.
+    pub crumb: Option<&'static str>,
+    pub footer: &'static [FooterColumn],
 }
 
+/// The search-engine and link-preview part of an indexable page.
+pub struct Seo {
+    /// Absolute URL of this page (`PUBLIC_BASE_URL` + path).
+    pub canonical: String,
+    /// Absolute URL of the 1200×630 share image.
+    pub og_image: String,
+    /// `<script type="application/ld+json">` bodies, already [`script_json`]-safe.
+    pub jsonld: Vec<String>,
+}
+
+/// Size of `static/og/og-default.png` (`og:image:width` / `height`).
+pub const OG_IMAGE_SIZE: (u32, u32) = (1200, 630);
+
 impl Layout {
-    pub fn new() -> Self {
+    fn base(title: String, description: String) -> Self {
         Self {
             css: assets::CSS,
             theme_js: assets::THEME_JS,
             app_js_url: assets::url("app.js"),
             icon_url: assets::url("icon.svg"),
             apple_icon_url: assets::url("apple-touch-180.png"),
+            title,
+            description,
+            noindex: true,
+            seo: None,
+            crumb: None,
+            footer: site::FOOTER.as_slice(),
         }
+    }
+
+    /// A page of [`site::PAGES`], with everything its entry says.
+    pub fn for_page(site: &Site, page: &'static Page) -> Self {
+        let mut layout = Self::base(page.title.to_owned(), page.description.to_owned());
+        if !page.indexable {
+            return layout;
+        }
+        layout.noindex = false;
+        let mut jsonld = Vec::new();
+        if page.path != site::HOME {
+            layout.crumb = Some(page.name);
+            jsonld.push(script_json(&breadcrumb_jsonld(site, page)));
+        }
+        layout.seo = Some(Seo {
+            canonical: site.absolute(page.path),
+            og_image: site.absolute(assets::url("og-default.png")),
+            jsonld,
+        });
+        layout
+    }
+
+    /// A page outside [`site::PAGES`] (errors, `/share`): kept out of search.
+    pub fn noindex(title: impl Into<String>, description: impl Into<String>) -> Self {
+        Self::base(title.into(), description.into())
+    }
+
+    /// Add one JSON-LD block (indexable pages only; ignored otherwise).
+    fn with_jsonld(mut self, value: &serde_json::Value) -> Self {
+        if let Some(seo) = &mut self.seo {
+            seo.jsonld.push(script_json(value));
+        }
+        self
     }
 }
 
-impl Default for Layout {
-    fn default() -> Self {
-        Self::new()
-    }
+/// schema.org `BreadcrumbList`: Trang chủ › this page. Matches the breadcrumb
+/// shown on the page (structured data must describe what people see).
+fn breadcrumb_jsonld(site: &Site, page: &Page) -> serde_json::Value {
+    json!({
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": site::page(site::HOME).name, "item": site.absolute(site::HOME) },
+            { "@type": "ListItem", "position": 2, "name": page.name, "item": site.absolute(page.path) },
+        ],
+    })
+}
+
+/// schema.org `WebApplication` for the home page. Only facts: no ratings,
+/// no user counts (Google treats invented ones as spam).
+fn home_jsonld(site: &Site) -> serde_json::Value {
+    json!({
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "PasteGo",
+        "url": site.absolute(site::HOME),
+        "description": site::page(site::HOME).description,
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "inLanguage": "vi",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "VND" },
+    })
 }
 
 /// `templates/home.html`
@@ -53,27 +144,18 @@ pub struct HomePage {
     pub autostart: bool,
     /// A message shown above the box from the start.
     pub notice: Option<&'static str>,
-    /// `/share?…` pages are one person's shared link: keep them out of search.
-    pub noindex: bool,
 }
 
 impl HomePage {
-    pub fn new() -> Self {
-        let config = serde_json::json!({ "saveJs": assets::url("save.js") });
+    pub fn new(layout: Layout) -> Self {
+        let config = json!({ "saveJs": assets::url("save.js") });
         Self {
-            layout: Layout::new(),
+            layout,
             config_json: script_json(&config),
             prefill: String::new(),
             autostart: false,
             notice: None,
-            noindex: false,
         }
-    }
-}
-
-impl Default for HomePage {
-    fn default() -> Self {
-        Self::new()
     }
 }
 
@@ -96,31 +178,70 @@ pub struct ErrorPage {
     pub message: &'static str,
 }
 
+impl ErrorPage {
+    fn new(status: StatusCode, heading: &'static str, message: &'static str) -> Self {
+        Self {
+            layout: Layout::noindex(format!("{heading} | PasteGo"), message),
+            status: status.as_u16(),
+            heading,
+            message,
+        }
+    }
+}
+
 /// Render a template into a full HTML response with the page headers.
 ///
 /// Rendering only fails on a bug in our templates (askama checks most of
 /// them at compile time); the visitor then gets the usual JSON 500.
 pub fn render(status: StatusCode, page: &impl Template) -> Response {
     match page.render() {
-        Ok(html) => {
-            // `Html` sets `Content-Type: text/html; charset=utf-8`.
-            let mut response = (status, Html(html)).into_response();
-            let headers = response.headers_mut();
-            security::add_page_headers(headers);
-            // Pages point at hashed files, so they must be revalidated each
-            // time or a new build would never reach a returning visitor.
-            headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
-            response
-        }
+        Ok(html) => html_response(status, html),
         Err(err) => {
             AppError::with_detail(ErrorCode::Internal, format!("template: {err}")).into_response()
         }
     }
 }
 
-/// `GET /`
-pub async fn home() -> Response {
-    render(StatusCode::OK, &HomePage::new())
+/// HTML with the page headers.
+pub fn html_response(status: StatusCode, html: impl Into<axum::body::Body>) -> Response {
+    // `Html` sets `Content-Type: text/html; charset=utf-8`.
+    let mut response = (status, Html(html.into())).into_response();
+    add_html_headers(response.headers_mut());
+    response
+}
+
+/// Security headers + `Cache-Control` for every page (also on a `304`).
+pub fn add_html_headers(headers: &mut HeaderMap) {
+    security::add_page_headers(headers);
+    // Pages point at hashed files, so they must be revalidated each time or
+    // a new build would never reach a returning visitor. Revalidating costs
+    // little: the page cache answers `304` when nothing changed.
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+}
+
+/// Render one page of [`site::PAGES`]. Their content does not depend on the
+/// request, so [`crate::page_cache`] calls this once per page at startup.
+pub fn render_site_page(site: &Site, page: &'static Page) -> askama::Result<String> {
+    let layout = Layout::for_page(site, page);
+    match page.path {
+        site::HOME => HomePage::new(layout.with_jsonld(&home_jsonld(site))).render(),
+        site::INSTALL => InstallPage {
+            layout,
+            install_js_url: assets::url("install.js"),
+        }
+        .render(),
+        site::OFFLINE => OfflinePage { layout }.render(),
+        other => panic!("no template for site page {other:?}"),
+    }
+}
+
+/// `GET` for every page of [`site::PAGES`]: the copy rendered at startup,
+/// or `304 Not Modified` when the browser already has it.
+pub async fn site_page(State(state): State<AppState>, uri: Uri, headers: HeaderMap) -> Response {
+    state
+        .pages
+        .respond(uri.path(), &headers)
+        .unwrap_or_else(not_found_page)
 }
 
 /// `GET /share?url=…&text=…&title=…` — where Android sends "Share → PasteGo"
@@ -143,8 +264,9 @@ pub async fn share(RawQuery(query): RawQuery) -> Response {
     }
     let shared = fields.into_iter().flatten().collect::<Vec<_>>().join("\n");
 
-    let mut page = HomePage::new();
-    page.noindex = true;
+    // One person's shared link: same page as home, kept out of search.
+    let home = site::page(site::HOME);
+    let mut page = HomePage::new(Layout::noindex(home.title, home.description));
     match platform::extract_url(&shared) {
         Ok(link) => {
             page.prefill = link.to_string();
@@ -167,19 +289,6 @@ pub struct InstallPage {
     pub install_js_url: &'static str,
 }
 
-/// `GET /huong-dan-cai-dat` — how to add PasteGo to the home screen.
-/// Both guides are in the HTML (search engines, no JavaScript);
-/// `install.js` only opens the one for this device.
-pub async fn install() -> Response {
-    render(
-        StatusCode::OK,
-        &InstallPage {
-            layout: Layout::new(),
-            install_js_url: assets::url("install.js"),
-        },
-    )
-}
-
 /// `templates/offline.html`
 #[derive(Template)]
 #[template(path = "offline.html")]
@@ -187,26 +296,15 @@ pub struct OfflinePage {
     pub layout: Layout,
 }
 
-/// `GET /offline` — what the service worker shows when there is no network.
-pub async fn offline() -> Response {
-    render(
-        StatusCode::OK,
-        &OfflinePage {
-            layout: Layout::new(),
-        },
-    )
-}
-
 /// The HTML 404 for paths a person might open in a browser.
 pub fn not_found_page() -> Response {
     render(
         StatusCode::NOT_FOUND,
-        &ErrorPage {
-            layout: Layout::new(),
-            status: 404,
-            heading: "Không tìm thấy trang",
-            message: "Đường dẫn này không có trên PasteGo. Về trang chủ để dán link video.",
-        },
+        &ErrorPage::new(
+            StatusCode::NOT_FOUND,
+            "Không tìm thấy trang",
+            "Đường dẫn này không có trên PasteGo. Về trang chủ để dán link video.",
+        ),
     )
 }
 
@@ -226,12 +324,7 @@ pub async fn html_errors_for_browsers(request: Request, next: Next) -> Response 
     let (heading, message) = download_error_text(code);
     let mut page = render(
         response.status(),
-        &ErrorPage {
-            layout: Layout::new(),
-            status: response.status().as_u16(),
-            heading,
-            message,
-        },
+        &ErrorPage::new(response.status(), heading, message),
     );
     if let Some(retry) = response.headers().get(header::RETRY_AFTER) {
         page.headers_mut()

@@ -14,8 +14,14 @@ use crate::token::TokenKey;
 #[derive(Debug, Clone)]
 pub struct Config {
     pub bind_addr: SocketAddr,
+    /// Where the site is reached from outside, e.g. `https://pastego.site`:
+    /// canonical links, sitemap and share images are built from it. Always an
+    /// absolute `http(s)` URL with no path and no trailing `/` (checked by
+    /// [`parse_base_url`]).
     pub public_base_url: String,
     pub contact_email: String,
+    /// Who runs the site, as named on the legal pages.
+    pub operator_name: String,
 
     // External tools
     pub ytdlp_path: PathBuf,
@@ -52,7 +58,8 @@ impl Default for Config {
         Self {
             bind_addr: SocketAddr::from(([127, 0, 0, 1], 8080)),
             public_base_url: "http://localhost:8080".to_string(),
-            contact_email: "tringoc.4w@gmail.com".to_string(),
+            contact_email: "contact@pastego.site".to_string(),
+            operator_name: "PasteGo".to_string(),
             ytdlp_path: PathBuf::from("yt-dlp"),
             gallerydl_path: PathBuf::from("gallery-dl"),
             ffmpeg_path: PathBuf::from("ffmpeg"),
@@ -100,8 +107,12 @@ impl Config {
         let d = Self::default();
         Ok(Self {
             bind_addr: parse_or(&lookup, "BIND_ADDR", d.bind_addr)?,
-            public_base_url: lookup("PUBLIC_BASE_URL").unwrap_or(d.public_base_url),
-            contact_email: lookup("CONTACT_EMAIL").unwrap_or(d.contact_email),
+            public_base_url: match lookup("PUBLIC_BASE_URL") {
+                None => d.public_base_url,
+                Some(raw) => parse_base_url(&raw)?,
+            },
+            contact_email: non_empty(lookup("CONTACT_EMAIL")).unwrap_or(d.contact_email),
+            operator_name: non_empty(lookup("OPERATOR_NAME")).unwrap_or(d.operator_name),
             ytdlp_path: parse_or(&lookup, "YTDLP_PATH", d.ytdlp_path)?,
             gallerydl_path: parse_or(&lookup, "GALLERYDL_PATH", d.gallerydl_path)?,
             ffmpeg_path: parse_or(&lookup, "FFMPEG_PATH", d.ffmpeg_path)?,
@@ -157,6 +168,55 @@ impl Config {
             token_key_previous: parse_secret(&lookup, "TOKEN_KEY_PREVIOUS")?,
         })
     }
+}
+
+impl Config {
+    /// Still pointing at this machine (`localhost`, `127.0.0.1`, `[::1]`)?
+    /// Fine in development; on a real server it means `PUBLIC_BASE_URL` was
+    /// forgotten and every canonical link would point nowhere.
+    pub fn base_url_is_local(&self) -> bool {
+        url::Url::parse(&self.public_base_url)
+            .ok()
+            .and_then(|url| url.host_str().map(str::to_owned))
+            .is_some_and(|host| matches!(host.as_str(), "localhost" | "127.0.0.1" | "[::1]"))
+    }
+}
+
+/// Check and normalise `PUBLIC_BASE_URL`: an absolute `http`/`https` URL with
+/// a host and nothing after it. Returned without the trailing `/`, so
+/// `format!("{base}{path}")` gives `https://pastego.site/ban-quyen`.
+///
+/// Refused: `pastego.site` (no scheme: it would become a relative link),
+/// `https://pastego.site/vi` (a path: every link would be wrong), a query,
+/// a fragment, or a user name.
+pub fn parse_base_url(raw: &str) -> Result<String, ConfigError> {
+    let error = |reason: &str| ConfigError {
+        key: "PUBLIC_BASE_URL",
+        value: raw.to_string(),
+        reason: reason.to_string(),
+    };
+    let url = url::Url::parse(raw.trim()).map_err(|e| error(&e.to_string()))?;
+    if !matches!(url.scheme(), "http" | "https") {
+        return Err(error("must start with https:// (or http:// locally)"));
+    }
+    if url.host_str().is_none_or(str::is_empty) {
+        return Err(error("has no host"));
+    }
+    if url.path() != "/" || url.query().is_some() || url.fragment().is_some() {
+        return Err(error(
+            "must be the site root only, e.g. https://pastego.site",
+        ));
+    }
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err(error("must not contain a user name or password"));
+    }
+    // `Url` always writes the root path as a trailing `/`.
+    Ok(url.as_str().trim_end_matches('/').to_string())
+}
+
+/// `Some("")` (a line `KEY=` in `.env`) counts as not set.
+fn non_empty(value: Option<String>) -> Option<String> {
+    value.filter(|v| !v.trim().is_empty())
 }
 
 /// Look up `key`; if missing use `default`, otherwise parse it into type `T`.
@@ -306,6 +366,46 @@ mod tests {
         assert!(message.contains("TOKEN_KEY"));
         assert!(message.contains("32 bytes"));
         assert!(!message.contains(secret), "{message}");
+    }
+
+    #[test]
+    fn base_url_is_checked_and_normalised() {
+        for (raw, expected) in [
+            ("https://pastego.site", "https://pastego.site"),
+            ("https://pastego.site/", "https://pastego.site"),
+            ("  https://PasteGo.Site/ ", "https://pastego.site"),
+            ("https://pastego.site:443", "https://pastego.site"),
+            ("http://127.0.0.1:8092", "http://127.0.0.1:8092"),
+        ] {
+            assert_eq!(parse_base_url(raw).unwrap(), expected, "{raw}");
+        }
+        for raw in [
+            "pastego.site",
+            "https://pastego.site/vi",
+            "https://pastego.site/?x=1",
+            "https://pastego.site/#top",
+            "ftp://pastego.site",
+            "https://user@pastego.site",
+            "",
+        ] {
+            let err = parse_base_url(raw).unwrap_err();
+            assert!(err.to_string().contains("PUBLIC_BASE_URL"), "{raw}: {err}");
+        }
+        let cfg =
+            Config::from_lookup(env(&[("PUBLIC_BASE_URL", "https://pastego.site/")])).unwrap();
+        assert_eq!(cfg.public_base_url, "https://pastego.site");
+        assert!(!cfg.base_url_is_local());
+        assert!(Config::default().base_url_is_local());
+    }
+
+    #[test]
+    fn contact_and_operator_defaults() {
+        let cfg =
+            Config::from_lookup(env(&[("CONTACT_EMAIL", ""), ("OPERATOR_NAME", " ")])).unwrap();
+        assert_eq!(cfg.contact_email, "contact@pastego.site");
+        assert_eq!(cfg.operator_name, "PasteGo");
+        let cfg = Config::from_lookup(env(&[("OPERATOR_NAME", "Nguyễn Văn A")])).unwrap();
+        assert_eq!(cfg.operator_name, "Nguyễn Văn A");
     }
 
     #[test]

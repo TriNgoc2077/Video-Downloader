@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <!-- Link preview image (og:image). Rendered to og-default.png by scripts/make-icons.sh. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6a2bf0"/>
+      <stop offset=".55" stop-color="#3d4bf5"/>
+      <stop offset="1" stop-color="#1a6fe0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="1" cy="0" r="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+
+  <!-- Logo (same shapes as icon.svg, scaled ×4), on a white tile. -->
+  <g transform="translate(88 78)">
+    <rect width="132" height="132" rx="34" fill="#fff"/>
+    <g transform="translate(2 2) scale(4)">
+      <rect x="3" y="5" width="22" height="24" rx="6" fill="url(#bg)"/>
+      <rect x="9" y="2" width="10" height="6" rx="3" fill="#1b1640"/>
+      <path d="M14 13v9m0 0-4-4m4 4 4-4" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="26" cy="24" r="4.5" fill="#ffe04a"/>
+    </g>
+  </g>
+  <text x="252" y="164" font-family="Noto Sans Display, Noto Sans, sans-serif" font-size="56" font-weight="800" fill="#fff" letter-spacing="-1">PasteGo</text>
+
+  <g font-family="Noto Sans Display, Noto Sans, sans-serif" font-weight="800" fill="#fff" letter-spacing="-4">
+    <text x="84" y="350" font-size="112">Dán link,</text>
+    <text x="84" y="470" font-size="112">lưu <tspan fill="#ffe04a">video.</tspan></text>
+  </g>
+  <text x="88" y="552" font-family="Noto Sans, sans-serif" font-size="36" font-weight="500" fill="#fff" fill-opacity=".9">Video, ảnh và nhạc từ TikTok, Instagram, Facebook</text>
+</svg>

@@ -1,6 +1,6 @@
 # Phase 3 — Trang pháp lý + nền tảng SEO · Kế hoạch
 
-> Trạng thái: **Chờ duyệt (đã cập nhật theo trao đổi 2026-11-25)** · Cách làm: (A) từng milestone + ghi chú học ([docs/learn-rust/phase-3/](../learn-rust/)), commit thẳng `master` (D16, D17)
+> Trạng thái: **Đang làm** (duyệt 2026-11-25; chạy liền M17–M21, không dừng giữa các bước) · Cách làm: (A) từng milestone + ghi chú học ([docs/learn-rust/phase-3/](../learn-rust/)), commit thẳng `master` (D16, D17)
 > Dựa trên: [system-design.md](../system-design.md) v0.4 (§10, §12, §13, §16, §18), [phase-2-summary.md](phase-2-summary.md) §6–§7
 > Tên miền: **pastego.site** · Email liên hệ: **contact@pastego.site** (chốt 2026-11-25)
 
@@ -105,6 +105,15 @@ video-downloader/
   - `robots.txt` đúng nội dung; sitemap parse được, đúng tập trang; `/share`, `/offline` vẫn `noindex` và không có trong sitemap.
   - Config từ chối `PUBLIC_BASE_URL` sai (`pastego.site` thiếu `https://`, có `/path`).
   - Trang dựng sẵn: có `ETag`; gửi lại `If-None-Match` đúng → `304` không có thân; sai → `200`; `/share` không có `ETag`.
+
+- *Khi làm (M17):*
+  - Route của mọi trang trong danh sách được **dựng từ chính danh sách** (`fold` trong `build_app`); route viết tay thì test `every_hand_written_route_is_known` đòi phải có trong danh sách hoặc trong danh sách đường dẫn máy (advisor đề xuất kiểm hai chiều).
+  - Trang `noindex` (`/share`, `/offline`, trang lỗi) **không** có canonical / OG / JSON-LD (advisor: `noindex` + canonical là tín hiệu ngược nhau).
+  - `BreadcrumbList` có ở mọi trang con indexable, và breadcrumb **hiện trên trang** (dữ liệu có cấu trúc phải khớp thứ người xem thấy).
+  - Footer nhóm "Trợ giúp" (hướng dẫn cài, FAQ) và "Thông tin" (pháp lý); tiêu đề cột là `<p>`, không phải heading, để không làm rối thứ tự heading của trang.
+  - Ảnh OG vẽ từ `static/og/og.svg` (font Noto Sans có trên máy; đã mở PNG kiểm dấu tiếng Việt). 275 KB, chấp nhận (chỉ app xem trước link tải).
+  - Playwright và `lighthouse.sh` đặt `PUBLIC_BASE_URL` trùng cổng test; Playwright đặt luôn `CONTACT_EMAIL`/`OPERATOR_NAME` để không phụ thuộc `.env` local.
+  - Lighthouse: `/` và `/huong-dan-cai-dat` đều 100/100/100/100 (29,6 KB / 29,1 KB).
 
 ### M18 — Trang pháp lý + danh sách gỡ + log không có IP
 - **Bốn trang**, viết từ cách hệ thống chạy thật (đọc lại code trước khi viết từng câu), mỗi trang có "Cập nhật lần cuối". Tên bên vận hành lấy từ `OPERATOR_NAME` (mặc định "PasteGo" + email):

@@ -5,6 +5,7 @@ pub mod download;
 pub mod health;
 pub mod pages;
 pub mod pwa;
+pub mod seo;
 pub mod zip;
 
 use axum::http::Uri;
