@@ -1,6 +1,6 @@
 # M7 — `GET /zip/{token}`: "Tải tất cả" thành một file ZIP
 
-> Code của bài này: [`src/stream/zip.rs`](../../src/stream/zip.rs), [`src/routes/zip.rs`](../../src/routes/zip.rs), [`tests/zip_test.rs`](../../tests/zip_test.rs)
+> Code của bài này: [`src/stream/zip.rs`](../../../src/stream/zip.rs), [`src/routes/zip.rs`](../../../src/routes/zip.rs), [`tests/zip_test.rs`](../../../tests/zip_test.rs)
 
 Slideshow TikTok có 29 ảnh + nhạc: tải từng file trên điện thoại rất mệt. M7 gói tất cả thành **một** file ZIP, tạo **ngay trong lúc gửi**: server tải file 1 từ CDN và đẩy thẳng vào ZIP, xong mới tải file 2… Không giữ cả bộ trong RAM, không ghi đĩa.
 

@@ -1,6 +1,6 @@
 # M6 — `GET /dl/{token}`: tải file và ghép HD
 
-> Code của bài này: [`src/stream/mod.rs`](../../src/stream/mod.rs), [`src/stream/direct.rs`](../../src/stream/direct.rs), [`src/stream/mux.rs`](../../src/stream/mux.rs), [`src/routes/download.rs`](../../src/routes/download.rs), [`src/cache.rs`](../../src/cache.rs) (`ShortLinkCache`), [`tests/download_test.rs`](../../tests/download_test.rs)
+> Code của bài này: [`src/stream/mod.rs`](../../../src/stream/mod.rs), [`src/stream/direct.rs`](../../../src/stream/direct.rs), [`src/stream/mux.rs`](../../../src/stream/mux.rs), [`src/routes/download.rs`](../../../src/routes/download.rs), [`src/cache.rs`](../../../src/cache.rs) (`ShortLinkCache`), [`tests/download_test.rs`](../../../tests/download_test.rs)
 
 M6 là lúc server **thật sự gửi file** cho điện thoại. Nguyên tắc: file đi qua server như nước qua ống — **không chứa lại**: không đệm cả file trong RAM, không ghi đĩa.
 

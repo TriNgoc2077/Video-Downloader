@@ -1,6 +1,6 @@
 # M5 — `POST /api/resolve` + cache
 
-> Code của bài này: [`src/routes/api.rs`](../../src/routes/api.rs), [`src/cache.rs`](../../src/cache.rs), [`src/lib.rs`](../../src/lib.rs) (`AppState`), [`src/extractor/mod.rs`](../../src/extractor/mod.rs) (`DynExtractor`), [`tests/api_test.rs`](../../tests/api_test.rs)
+> Code của bài này: [`src/routes/api.rs`](../../../src/routes/api.rs), [`src/cache.rs`](../../../src/cache.rs), [`src/lib.rs`](../../../src/lib.rs) (`AppState`), [`src/extractor/mod.rs`](../../../src/extractor/mod.rs) (`DynExtractor`), [`tests/api_test.rs`](../../../tests/api_test.rs)
 
 M5 nối mọi thứ từ M2–M4 thành **API đầu tiên dùng được**:
 

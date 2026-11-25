@@ -4,7 +4,8 @@
 |---|---|
 | [PLAN.md](PLAN.md) | Mục tiêu, quyết định đã chốt, lộ trình các phase |
 | [system-design.md](system-design.md) | Thiết kế hệ thống: kiến trúc, API, token, PWA, SEO, bảo mật, triển khai, scale |
-| [phases/](phases/) | Kế hoạch chi tiết + tóm tắt từng phase ([template](phases/TEMPLATE.md)) — hiện có: [Phase 0](phases/phase-0-summary.md), [plan Phase 1](phases/phase-1-plan.md) |
+| [learn-rust/](learn-rust/) | Ghi chú học Rust (+ khái niệm web) theo từng milestone, mỗi phase một thư mục |
+| [phases/](phases/) | Kế hoạch chi tiết + tóm tắt từng phase ([template](phases/TEMPLATE.md)) — hiện có: [Phase 0](phases/phase-0-summary.md), [plan Phase 1](phases/phase-1-plan.md), [tóm tắt Phase 1](phases/phase-1-summary.md), [plan Phase 2](phases/phase-2-plan.md) |
 
 ## Quy ước
 

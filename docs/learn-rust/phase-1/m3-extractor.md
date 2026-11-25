@@ -1,6 +1,6 @@
 # M3 — Extractor: gọi yt-dlp / gallery-dl và chọn định dạng
 
-> Code của bài này: [`src/model.rs`](../../src/model.rs), [`src/extractor/`](../../src/extractor/) (`mod.rs`, `process.rs`, `ytdlp.rs`, `gallerydl.rs`, `select.rs`, `fake.rs`), [`tests/select_test.rs`](../../tests/select_test.rs), [`tests/extractor_live_test.rs`](../../tests/extractor_live_test.rs), [`scripts/make-fixtures.py`](../../scripts/make-fixtures.py)
+> Code của bài này: [`src/model.rs`](../../../src/model.rs), [`src/extractor/`](../../../src/extractor/) (`mod.rs`, `process.rs`, `ytdlp.rs`, `gallerydl.rs`, `select.rs`, `fake.rs`), [`tests/select_test.rs`](../../../tests/select_test.rs), [`tests/extractor_live_test.rs`](../../../tests/extractor_live_test.rs), [`scripts/make-fixtures.py`](../../../scripts/make-fixtures.py)
 
 M3 là "bộ máy" của dự án: nhận link đã kiểm tra (M2) → chạy yt-dlp hoặc gallery-dl → đọc JSON → chọn ra **tối đa 3 lựa chọn tải** cho mỗi video/ảnh.
 

@@ -1,7 +1,7 @@
 # Phase 1 — Backend lõi (Rust) · Tóm tắt
 
 > Thời gian: 2026-11-23 → 2026-11-24 · Trạng thái: **Hoàn thành** (E1–E8 đạt, chạy local)
-> Plan: [phase-1-plan.md](phase-1-plan.md) · Thiết kế: [system-design.md](../system-design.md) v0.3 · Ghi chú học Rust: [learn-rust/](../learn-rust/)
+> Plan: [phase-1-plan.md](phase-1-plan.md) · Thiết kế: [system-design.md](../system-design.md) v0.3 · Ghi chú học Rust: [learn-rust/phase-1/](../learn-rust/phase-1/)
 > Công cụ: yt-dlp 2026.10.26, gallery-dl 1.32.21, ffmpeg 8.0.1 (`tools-versions.txt`)
 
 ## 1. Mục tiêu

@@ -411,7 +411,7 @@ Slug cụ thể sẽ chốt theo nghiên cứu từ khoá ở Phase 3.
 | Lộ token qua log | Không có lớp log URI (URI của `/dl` chính là token); không có lớp nén (hỏng `Range`/`Content-Length`) |
 | Header injection qua tên file | Lọc tên file: ASCII an toàn cho `filename`, UTF-8 percent-encode cho `filename*` |
 | Lộ khoá | `TOKEN_KEY` qua biến môi trường / Docker secret, không commit |
-| XSS | Askama tự escape; CSP chặt (`default-src 'self'`, `img-src 'self' data:`) |
+| XSS | Askama tự escape; JS chỉ gán dữ liệu API bằng `textContent`; CSP chặt: `default-src 'self'`, `script-src 'self'`, CSS inline cho phép bằng **hash** (không `'unsafe-inline'`, không thuộc tính `style=""`), `img-src 'self' data: blob:` + các host CDN **dựng từ danh sách CDN** của `src/stream/mod.rs` (thumbnail nhúng thẳng, ADR-9) — chi tiết [phase-2-plan](phases/phase-2-plan.md) M10 |
 
 ## 14. Xử lý lỗi
 
@@ -546,3 +546,6 @@ flowchart LR
 | ADR-9 | Thumbnail nhúng thẳng từ CDN, `/thumb` chỉ dự phòng | Phase 0: CORP cho phép cross-origin ở cả 3 CDN | Luôn proxy thumbnail (tốn băng thông vô ích) |
 | ADR-10 | HD ghép bằng ffmpeg trong MVP, mặc định vẫn h264 | Rẻ (0,4s, ~66 MB); người dùng muốn chất lượng cao | Chỉ progressive 720p |
 | ADR-11 | "Tải tất cả" = ZIP + lưu cả loạt (Web Share / tải lần lượt) | ZIP chắc chắn chạy mọi nơi; lưu cả loạt tiện hơn, nhất là vào app Ảnh | Chỉ ZIP (phải giải nén); chỉ tải lần lượt (iOS xử lý kém) |
+| ADR-12 | Kết quả do JS dựng từ JSON `/api/resolve` + `<template>` SSR (Phase 2) | API đã ổn định + có test; một đường đi duy nhất qua rate limit; vẫn SSR toàn bộ nội dung tĩnh (ADR-5) | Server render kết quả (phải tách logic resolve và rate limit cho nhiều route) |
+| ADR-13 | `/api/resolve` và `/share` nhận **cả đoạn văn bản**, server tách link hợp lệ đầu tiên | Người dùng dán nguyên tin nhắn / app chia sẻ link kèm lời nhắn; một chỗ xử lý | Bắt người dùng tự cắt link; tách link bằng JS (hai nơi phải giữ giống nhau) |
+| ADR-14 | CSP: CSS inline bằng hash, `img-src` sinh từ danh sách CDN | Không request CSS chặn render (Lighthouse) mà vẫn không cần `'unsafe-inline'`; không lệch danh sách host | `'unsafe-inline'`; file CSS ngoài; danh sách host viết tay |

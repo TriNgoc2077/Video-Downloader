@@ -1,6 +1,6 @@
 # M8 — Giới hạn & chống lạm dụng
 
-> Code của bài này: [`src/limits.rs`](../../src/limits.rs), [`src/lib.rs`](../../src/lib.rs) (`build_app`), [`src/config.rs`](../../src/config.rs) (`not_zero`), [`tests/limits_test.rs`](../../tests/limits_test.rs)
+> Code của bài này: [`src/limits.rs`](../../../src/limits.rs), [`src/lib.rs`](../../../src/lib.rs) (`build_app`), [`src/config.rs`](../../../src/config.rs) (`not_zero`), [`tests/limits_test.rs`](../../../tests/limits_test.rs)
 
 Web công khai, không đăng nhập → ai cũng gọi được, kể cả bot. M8 thêm "bảo vệ cổng":
 

@@ -1,6 +1,6 @@
 # M1 — Khung dự án
 
-> Code của bài này: [`Cargo.toml`](../../Cargo.toml), [`src/main.rs`](../../src/main.rs), [`src/lib.rs`](../../src/lib.rs), [`src/config.rs`](../../src/config.rs), [`src/error.rs`](../../src/error.rs), [`src/routes/`](../../src/routes/), [`tests/health_test.rs`](../../tests/health_test.rs)
+> Code của bài này: [`Cargo.toml`](../../../Cargo.toml), [`src/main.rs`](../../../src/main.rs), [`src/lib.rs`](../../../src/lib.rs), [`src/config.rs`](../../../src/config.rs), [`src/error.rs`](../../../src/error.rs), [`src/routes/`](../../../src/routes/), [`tests/health_test.rs`](../../../tests/health_test.rs)
 
 M1 làm một việc nhỏ: server chạy được, trả lời `GET /healthz`, mọi đường dẫn lạ đều trả lỗi JSON, tắt êm khi bấm Ctrl+C. Nhưng nó chứa gần như **mọi khái niệm nền tảng** của Rust — các milestone sau chỉ dùng lại.
 

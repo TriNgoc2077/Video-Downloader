@@ -1,6 +1,6 @@
 # M2 — Nhận diện & chuẩn hoá URL
 
-> Code của bài này: [`src/platform.rs`](../../src/platform.rs), [`tests/platform_test.rs`](../../tests/platform_test.rs)
+> Code của bài này: [`src/platform.rs`](../../../src/platform.rs), [`tests/platform_test.rs`](../../../tests/platform_test.rs)
 
 M2 làm "người gác cổng": người dùng dán một chuỗi bất kỳ → server quyết định **có nhận không**, **thuộc nền tảng nào**, **là video / ảnh / bài viết**, và trả về một URL "sạch" (bỏ tham số theo dõi, một tên miền thống nhất). Link rút gọn (`vt.tiktok.com/…`) thì được mở ra trước.
 

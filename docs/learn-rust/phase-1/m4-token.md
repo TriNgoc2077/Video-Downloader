@@ -1,6 +1,6 @@
 # M4 — Token tải & tên file an toàn
 
-> Code của bài này: [`src/token.rs`](../../src/token.rs), [`src/filename.rs`](../../src/filename.rs), [`src/config.rs`](../../src/config.rs) (phần `TOKEN_KEY`), [`tests/token_size_test.rs`](../../tests/token_size_test.rs)
+> Code của bài này: [`src/token.rs`](../../../src/token.rs), [`src/filename.rs`](../../../src/filename.rs), [`src/config.rs`](../../../src/config.rs) (phần `TOKEN_KEY`), [`tests/token_size_test.rs`](../../../tests/token_size_test.rs)
 
 Sau khi phân tích link (M3), server có danh sách URL CDN + header + cookie. Nhưng **không được đưa thẳng** những thứ đó cho trình duyệt: người ta sẽ sửa URL để biến server thành "máy tải hộ" mọi trang web. Giải pháp ở M4 là token: một **phong bì niêm phong** mà chỉ server mở được.
 

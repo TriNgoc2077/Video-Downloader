@@ -1,8 +1,8 @@
 # M9 — Kiểm thử thật & đo đạc
 
-> Code của bài này: [`src/readiness.rs`](../../src/readiness.rs), [`src/routes/health.rs`](../../src/routes/health.rs) (`readyz`), [`src/main.rs`](../../src/main.rs), [`tests/health_test.rs`](../../tests/health_test.rs), [`scripts/e2e-live.sh`](../../scripts/e2e-live.sh), [`scripts/load-test.sh`](../../scripts/load-test.sh)
+> Code của bài này: [`src/readiness.rs`](../../../src/readiness.rs), [`src/routes/health.rs`](../../../src/routes/health.rs) (`readyz`), [`src/main.rs`](../../../src/main.rs), [`tests/health_test.rs`](../../../tests/health_test.rs), [`scripts/e2e-live.sh`](../../../scripts/e2e-live.sh), [`scripts/load-test.sh`](../../../scripts/load-test.sh)
 
-M9 có ít code Rust mới. Phần lớn công việc là **chạy server thật với Instagram/Facebook/TikTok thật** rồi đo. Kết quả nằm ở [phase-1-summary.md](../phases/phase-1-summary.md). Bài này giải thích:
+M9 có ít code Rust mới. Phần lớn công việc là **chạy server thật với Instagram/Facebook/TikTok thật** rồi đo. Kết quả nằm ở [phase-1-summary.md](../../phases/phase-1-summary.md). Bài này giải thích:
 
 1. Phần Rust mới: `/readyz` (task nền, biến atomic, trả response dạng tuple).
 2. Cách đo: bản `release` và `debug`, đọc RAM từ `/proc`, dùng `strace` để biết chương trình có ghi file không.

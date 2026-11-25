@@ -1,7 +1,7 @@
 # Kế hoạch dự án — Web tải video Instagram / Facebook / TikTok
 
-> Trạng thái: **Phase 0 xong (local)**, phần VM dời sang Phase 4 ([tóm tắt](phases/phase-0-summary.md)) · **Phase 1 xong** ([tóm tắt](phases/phase-1-summary.md)) · Tiếp theo: Phase 2
-> Cập nhật lần cuối: 2026-11-24
+> Trạng thái: **Phase 0 xong (local)**, phần VM dời sang Phase 4 ([tóm tắt](phases/phase-0-summary.md)) · **Phase 1 xong** ([tóm tắt](phases/phase-1-summary.md)) · **Phase 2: plan đã chốt** ([plan](phases/phase-2-plan.md)), chưa code
+> Cập nhật lần cuối: 2026-11-25
 > Chi tiết kỹ thuật: [system-design.md](system-design.md)
 
 ## 1. Mục tiêu
@@ -32,9 +32,15 @@
 | D13 | **HD bằng ffmpeg ghép hình + tiếng** có trong MVP | IG 1080p, FB 1440p; kèm nhãn tương thích (system-design §9) |
 | D14 | **"Tải tất cả"** có trong MVP, 2 cách: **ZIP** và **lưu cả loạt** (Web Share → Ảnh/Thư viện, hoặc tải lần lượt) | system-design §5.3 |
 | D15 | Bộ link mẫu Phase 0 là đủ; lỗi mới phát hiện khi dùng thật sẽ xử lý dần | Canary + log lỗi theo nền tảng (Phase 4) |
-| D16 | Cách học Rust: **(A)** — làm từng milestone, mỗi milestone có ghi chú giải thích cho người mới trong `docs/learn-rust/` | Duyệt xong milestone mới sang milestone tiếp |
+| D16 | Cách học Rust: **(A)** — làm từng milestone, mỗi milestone có ghi chú giải thích cho người mới trong `docs/learn-rust/phase-N/` (mỗi phase một thư mục; số milestone đánh tiếp nối: Phase 1 M1–M9, Phase 2 M10–M16) | Duyệt xong milestone mới sang milestone tiếp. Từ Phase 2: thêm khái niệm web **quan trọng**, không giải thích JS cơ bản |
 | D17 | Commit thẳng vào `master`, mỗi milestone 1 commit | |
 | D18 | Môi trường dev: yt-dlp + gallery-dl trong `.venv/` ở gốc repo (`scripts/dev-setup.sh`) | Docker ở Phase 4 |
+| D19 | Giao diện: trang render bằng **askama**, CSS/JS **gói vào binary** (tên file có hash); kết quả do JS dựng từ `/api/resolve` (JSON) + `<template>` | Một đường đi qua rate limit; JS thuần, không build step, không thư viện ngoài |
+| D20 | Chữ giao diện tiếng Việt viết thẳng trong template; `locales/` + tiếng Anh ở **Phase 5** | |
+| D21 | **Dán nguyên tin nhắn**: server tự tách link IG/FB/TikTok đầu tiên trong văn bản (`/api/resolve` và `/share`), có hướng dẫn trên web | Response trả `url` đã dùng để người dùng thấy |
+| D22 | Màu thương hiệu: **tím + xanh dương**, pha màu sáng làm điểm nhấn; chế độ tối tự động | Thiết kế chi tiết cùng plugin frontend design |
+| D23 | Preview kết quả: **chỉ thumbnail + thời lượng**, không phát video | Không tốn lượt tải / băng thông |
+| D24 | Test Phase 2: Playwright (Chromium + WebKit giả lập iPhone) với API giả; thử tay / debug bằng Claude in Chrome; máy thật: **Samsung S24 Ultra** (Android 17) qua cloudflared tunnel | **Chưa có iPhone** → thử tay iOS hoãn |
 
 ### Chưa chốt
 
@@ -64,6 +70,8 @@ Nhận diện + chuẩn hoá URL (mở link rút gọn), `Extractor` trait + yt-
 Trang chủ, trang kết quả (preview, chọn chất lượng, carousel, **"Tải tất cả": ZIP / lưu cả loạt**, nút **"Lưu vào Ảnh"** qua Web Share), trạng thái lỗi rõ ràng, tiếng Việt. PWA: manifest, service worker (chỉ cache tài nguyên tĩnh), Share Target, **trang hướng dẫn cài PWA** (Android / iOS).
 
 ✅ Xong khi: tải trọn vẹn trên Android Chrome + iPhone Safari; cài được PWA trên cả hai; Lighthouse mobile ≥ 95.
+
+*Điều chỉnh khi chốt plan (2026-11-25, D24)*: chưa có iPhone → iPhone kiểm bằng WebKit giả lập, thử tay hoãn. Thêm "dán nguyên tin nhắn" (D21). Chi tiết: [phase-2-plan.md](phases/phase-2-plan.md) (M10–M16).
 
 ### Phase 3 — Trang pháp lý + nền tảng SEO
 Điều khoản, Quyền riêng tư, Bản quyền/DMCA, tuyên bố không liên kết với Meta/TikTok. Landing page theo từ khoá dài, FAQ/hướng dẫn, meta/OG, sitemap, robots, Search Console. Chốt tên miền.
