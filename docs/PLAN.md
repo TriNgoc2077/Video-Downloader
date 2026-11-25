@@ -80,7 +80,7 @@ Trang chủ, trang kết quả (preview, chọn chất lượng, carousel, **"T�
 ✅ Xong khi: mọi trang **sẵn sàng index** (meta, canonical, OG, sitemap, robots đúng; Lighthouse ≥ 95 mọi trang) và nội dung pháp lý khớp với cách hệ thống chạy. *Index + Search Console + Core Web Vitals thật chuyển sang cuối Phase 4 (cần trang chạy trên tên miền).*
 
 ### Phase 4 — Deploy + vận hành
-**Chạy lại Phase 0 trên VM** (chặn IP datacenter? URL CDN có gắn IP?) → điều chỉnh nếu cần. Docker (arm64) trên Oracle VM + Caddy + tên miền, CI/CD GitHub Actions, tự rebuild khi yt-dlp có bản mới, canary mỗi giờ, analytics không cookie.
+**Chạy lại Phase 0 trên VM** (chặn IP datacenter? URL CDN có gắn IP?) → điều chỉnh nếu cần. Docker (arm64) trên Oracle VM + Caddy + tên miền, CI/CD GitHub Actions, tự rebuild khi yt-dlp có bản mới, canary mỗi giờ, analytics không cookie. Từ Phase 3: CDN (Cloudflare) cache HTML, xoay vòng log giữ tối đa 7 ngày, bật chuyển tiếp `contact@pastego.site`.
 
 ✅ Xong khi: chạy ổn định 1 tuần; canary phát hiện được lỗi khi cố tình làm hỏng; rollback tự động hoạt động. Thêm (chuyển từ Phase 3): trang được Google index, Search Console không lỗi, Core Web Vitals xanh (hoặc "chưa đủ dữ liệu" khi lượt truy cập còn ít).
 

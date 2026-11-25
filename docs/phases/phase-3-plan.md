@@ -1,6 +1,6 @@
 # Phase 3 — Trang pháp lý + nền tảng SEO · Kế hoạch
 
-> Trạng thái: **Chờ duyệt** · Cách làm: (A) từng milestone + ghi chú học ([docs/learn-rust/phase-3/](../learn-rust/)), commit thẳng `master` (D16, D17)
+> Trạng thái: **Chờ duyệt (đã cập nhật theo trao đổi 2026-11-25)** · Cách làm: (A) từng milestone + ghi chú học ([docs/learn-rust/phase-3/](../learn-rust/)), commit thẳng `master` (D16, D17)
 > Dựa trên: [system-design.md](../system-design.md) v0.4 (§10, §12, §13, §16, §18), [phase-2-summary.md](phase-2-summary.md) §6–§7
 > Tên miền: **pastego.site** · Email liên hệ: **contact@pastego.site** (chốt 2026-11-25)
 
@@ -12,7 +12,8 @@ Trang có đủ **nền tảng để lên Google**: mỗi trang có tiêu đề,
 
 - **Nền SEO chung**: canonical tuyệt đối (`PUBLIC_BASE_URL`), Open Graph + Twitter card, ảnh OG 1200×630, schema.org (`WebApplication` ở trang chủ, `BreadcrumbList` ở trang con), `robots.txt`, `sitemap.xml`, footer có liên kết nội bộ. Danh sách trang **một nguồn duy nhất** (sitemap, footer, test cùng đọc).
 - **Trang pháp lý**: `/dieu-khoan-su-dung`, `/chinh-sach-quyen-rieng-tu`, `/ban-quyen` (quy trình gỡ nội dung), `/lien-he`; dòng **không liên kết với Meta / TikTok** ở footer mọi trang.
-- **Danh sách gỡ** (takedown): bài đã nhận yêu cầu gỡ hợp lệ thì không phân tích / tải được nữa (lời hứa của trang Bản quyền phải có code đứng sau).
+- **Danh sách gỡ** (takedown): bài đã nhận yêu cầu gỡ hợp lệ thì không phân tích / tải được nữa (lời hứa của trang Bản quyền phải có code đứng sau). Gỡ theo **từng bài**; server tự đọc lại file khi có thay đổi, không cần khởi động lại.
+- **Trang dựng sẵn + `ETag`**: trang tĩnh dựng một lần lúc khởi động, trình duyệt quay lại chỉ nhận `304` (tương đương SSG ở quy mô này).
 - **Log khớp với chính sách quyền riêng tư**: không còn IP thô trong log (đang có ở `limits.rs`), đúng như system-design §16 đã ghi.
 - **Landing page theo nền tảng**: `/tai-video-tiktok`, `/tai-video-instagram`, `/tai-video-facebook` (slug chốt sau khi nghiên cứu từ khoá ở M19). Mỗi trang có **công cụ dán link** (giống trang chủ) + hướng dẫn riêng + câu hỏi riêng của nền tảng đó.
 - **FAQ** `/cau-hoi-thuong-gap`: câu hỏi thật (lưu vào Ảnh trên iPhone, vì sao bài riêng tư không tải được, HD ghép là gì, ZIP mở thế nào…).
@@ -58,7 +59,8 @@ video-downloader/
 │  ├─ site.rs                    # danh sách trang (đường dẫn, tiêu đề, mô tả, index được?, ngày cập nhật) — một nguồn
 │  ├─ routes/seo.rs              # /robots.txt, /sitemap.xml
 │  ├─ routes/pages.rs            # + handler trang mới; Layout nhận thông tin site từ Config
-│  └─ takedown.rs                # danh sách gỡ: đọc file lúc khởi động, tra theo (nền tảng, id)
+│  ├─ page_cache.rs              # trang tĩnh dựng sẵn lúc khởi động + ETag / 304
+│  └─ takedown.rs                # danh sách gỡ: đọc file lúc khởi động, tự đọc lại khi file đổi, tra theo (nền tảng, id)
 ├─ scripts/make-icons.sh         # + ảnh OG
 ├─ tests/
 │  ├─ seo_test.rs                # canonical, meta, JSON-LD, sitemap, robots, liên kết nội bộ
@@ -78,6 +80,7 @@ video-downloader/
   - `PUBLIC_BASE_URL` được kiểm lúc khởi động: phải là URL tuyệt đối `http(s)`, không có đường dẫn / query. Cắt `/` ở cuối.
   - Bản release mà vẫn dùng `http://localhost…` thì log `warn` (quên cấu hình khi deploy).
   - `CONTACT_EMAIL` mặc định đổi thành `contact@pastego.site` (cả `.env.example`).
+  - `OPERATOR_NAME` (mặc định `PasteGo`): tên bên vận hành trên trang pháp lý. Đổi sang tên thật chỉ cần sửa biến này (M18 dùng).
 - `src/site.rs`: mảng `const` mô tả mọi trang công khai (đường dẫn, tiêu đề, mô tả, `indexable`, ngày cập nhật nội dung).
   - Handler, footer, sitemap và test cùng đọc mảng này.
   - Thêm trang mà quên sitemap → test đỏ.
@@ -90,14 +93,21 @@ video-downloader/
   - Liên kết trang chưa làm thì chưa hiện: footer chỉ vẽ trang có trong danh sách.
 - Trang chủ: JSON-LD `WebApplication` (tên, URL, `applicationCategory: MultimediaApplication`, `operatingSystem: Any`, `offers` giá 0 VND, `inLanguage: vi`). **Không** bịa đánh giá / số người dùng.
 - `/robots.txt` (`text/plain`) và `/sitemap.xml` (`application/xml`, `<lastmod>` lấy từ ngày cập nhật trong danh sách trang): dựng lúc khởi động, `Cache-Control: public, max-age=3600`.
+- **Trang dựng sẵn + `ETag`** (`src/page_cache.rs`):
+  - Nội dung các trang không phụ thuộc request (trang chủ, hướng dẫn cài, `/offline`, sau này trang pháp lý / landing / FAQ) được dựng **một lần lúc khởi động** thành bytes trong bộ nhớ, `ETag` = hash nội dung.
+  - Request có `If-None-Match` khớp → `304 Not Modified`, không gửi lại thân trang. Vẫn giữ `Cache-Control: no-cache` (luôn hỏi lại server để bản build mới tới ngay).
+  - `/share` (có link điền sẵn) và trang lỗi vẫn dựng theo từng request.
+  - Không dùng service worker trả trang cũ trước: trang cũ có thể trỏ tới file JS đã bị xoá sau khi deploy → hỏng trang.
+  - Cache HTML ở CDN (Cloudflare) gần người dùng → Phase 4.
 - Ảnh OG 1200×630: logo + "Dán link, lưu video." trên nền gradient thương hiệu, vẽ bằng `make-icons.sh` (Chrome headless). Phục vụ qua `/static` có hash.
 - ✅ Test:
   - Canonical tuyệt đối và đúng đường dẫn; đổi `PUBLIC_BASE_URL` → canonical, sitemap, OG đổi theo; trong template không có tên miền viết cứng.
   - `robots.txt` đúng nội dung; sitemap parse được, đúng tập trang; `/share`, `/offline` vẫn `noindex` và không có trong sitemap.
   - Config từ chối `PUBLIC_BASE_URL` sai (`pastego.site` thiếu `https://`, có `/path`).
+  - Trang dựng sẵn: có `ETag`; gửi lại `If-None-Match` đúng → `304` không có thân; sai → `200`; `/share` không có `ETag`.
 
 ### M18 — Trang pháp lý + danh sách gỡ + log không có IP
-- **Bốn trang**, viết từ cách hệ thống chạy thật (đọc lại code trước khi viết từng câu), mỗi trang có "Cập nhật lần cuối":
+- **Bốn trang**, viết từ cách hệ thống chạy thật (đọc lại code trước khi viết từng câu), mỗi trang có "Cập nhật lần cuối". Tên bên vận hành lấy từ `OPERATOR_NAME` (mặc định "PasteGo" + email):
   - **Điều khoản sử dụng** (`/dieu-khoan-su-dung`):
     - Chỉ dùng cho nội dung công khai; người dùng tự chịu trách nhiệm về quyền với nội dung tải về.
     - Cấm dùng tự động / quá mức (khớp rate limit).
@@ -105,7 +115,7 @@ video-downloader/
     - Có thể thay đổi điều khoản; luật áp dụng: Việt Nam.
   - **Chính sách quyền riêng tư** (`/chinh-sach-quyen-rieng-tu`), các ý chính:
     - Không tài khoản, không cookie, không lưu file tải về (stream thẳng).
-    - Link dán vào không ghi vào log; log chỉ có IP đã băm, giữ bao lâu.
+    - Link dán vào không ghi vào log; log chỉ có IP đã băm, **giữ tối đa 7 ngày** (Phase 4 cấu hình xoay vòng log cho đúng con số này).
     - `localStorage` chỉ lưu lựa chọn giao diện sáng/tối.
     - **Thumbnail tải thẳng từ CDN của Meta / TikTok** nên máy chủ của họ thấy IP người xem (đã tắt Referer).
     - Chưa có analytics (khi thêm ở Phase 4 sẽ cập nhật trang này).
@@ -114,12 +124,14 @@ video-downloader/
   - **Bản quyền** (`/ban-quyen`):
     - PasteGo không lưu trữ hay phân phối lại nội dung, nhưng vẫn nhận yêu cầu gỡ.
     - Yêu cầu cần gửi kèm: link bài, chứng minh quyền, thông tin liên hệ, cam kết trung thực (theo mẫu DMCA, áp dụng cho cả chủ sở hữu ở Việt Nam).
-    - Thời gian phản hồi dự kiến; kết quả: bài bị chặn trên PasteGo.
+    - Thời gian phản hồi: **trong 5 ngày làm việc**; kết quả: **bài đó** bị chặn trên PasteGo (gỡ theo từng bài, chưa chặn cả tài khoản).
     - Ghi rõ: muốn gỡ bài **khỏi nền tảng** thì phải báo cho nền tảng đó.
   - **Liên hệ** (`/lien-he`): email (`mailto:`), nêu loại yêu cầu nào gửi kèm gì. Không có form: tránh spam và không cần backend.
 - **Tuyên bố không liên kết** (footer mọi trang + đầu mỗi landing page): "PasteGo là dịch vụ độc lập, không liên kết với Meta (Facebook, Instagram) hay TikTok / ByteDance. Các tên này là nhãn hiệu của chủ sở hữu."
 - **Danh sách gỡ** `src/takedown.rs`:
   - File văn bản `TAKEDOWN_FILE` (mặc định không có), mỗi dòng `nền-tảng:id`, `#` là ghi chú. Đọc lúc khởi động vào một `HashSet`.
+  - **Tự đọc lại**: một task nền kiểm thời gian sửa file mỗi 60 giây, đổi thì đọc lại và thay cả tập (đọc lỗi → giữ tập cũ, báo `warn`). Thêm bài vào danh sách không cần khởi động lại server, không làm đứt lượt tải đang chạy.
+  - Quy trình của người vận hành (ghi vào summary): nhận email → xem có hợp lệ → thêm dòng vào file → trong ≤ 60 giây bài bị chặn → trả lời người gửi.
   - `/api/resolve` tra sau khi biết `(platform, id)`, kể cả link rút gọn sau khi mở. Có trong danh sách → `451 CONTENT_REMOVED`; `app.js` có câu báo riêng.
   - Link `/dl` đã phát trước đó tự hết hạn sau ≤ 1 giờ (chấp nhận, ghi vào trang Bản quyền).
 - **Log**:
@@ -128,7 +140,8 @@ video-downloader/
   - Kiểm lại toàn bộ log để chắc không chỗ nào ghi link hay đường dẫn `/dl/<token>`.
 - ✅ Test:
   - 4 trang 200, nội dung có email lấy từ `CONTACT_EMAIL`.
-  - Danh sách gỡ: đọc file (dòng trống, ghi chú, dòng sai bị bỏ qua và báo `warn`), tra đúng, `451` + JSON lỗi.
+  - Danh sách gỡ: đọc file (dòng trống, ghi chú, dòng sai bị bỏ qua và báo `warn`), tra đúng, `451` + JSON lỗi; sửa file → tập mới có hiệu lực; file hỏng / bị xoá giữa chừng → giữ tập cũ.
+  - Đổi `OPERATOR_NAME` → tên trên trang pháp lý đổi theo.
   - Bắt log trong test (`tracing` subscriber riêng) và kiểm không chứa IP / link.
 - Nội dung là **bản nháp tốt nhất mình viết được, không phải tư vấn pháp lý**. Việc "nhờ người có chuyên môn đọc lại trước khi chạy công khai" đưa vào tồn đọng (§8).
 
@@ -136,9 +149,10 @@ video-downloader/
 - **Nghiên cứu từ khoá trước khi viết** (đầu M19):
   - Xem gợi ý tìm kiếm của Google và tiêu đề / nội dung các trang đang đứng đầu cho "tải video tiktok", "tải video tiktok không logo", "tải video instagram", "tải reels instagram", "tải video facebook", "tải ảnh tiktok", "tải nhạc tiktok mp3"…
   - Mình **không có số lượt tìm kiếm** (cần Google Keyword Planner, phải có tài khoản Ads). Chốt slug + tiêu đề theo thứ tự xuất hiện của gợi ý và các trang đứng đầu, ghi lý do vào "Khi làm". Sau Phase 4, dữ liệu Search Console sẽ chỉnh lại.
-- **Chỉ hứa điều đã kiểm được**:
-  - "Không logo" TikTok: Phase 0 đã loại format `download` (có watermark). M19 tải thử 1 video thật và **nhìn** file trước khi dùng cụm từ này.
-  - Tương tự với "HD", "Reels", "Story", "ảnh", "nhạc".
+- **Cách viết về chất lượng** (chốt 2026-11-25):
+  - "**Không logo**" cho TikTok: ghi thẳng (Phase 0 đã loại format `download` có watermark; bạn đã thử thực tế).
+  - Dùng "**chất lượng cao**", **không** hứa "HD" (IG chỉ có một bản, không biết độ phân giải).
+  - "Reels", "Story", "ảnh", "nhạc": chỉ ghi loại nội dung đã có trong bộ link mẫu / test.
 - Tách ô dán + phần kết quả + `<template>` khỏi `home.html` thành `_tool.html`. Trang chủ và 3 landing page dùng chung, cùng `app.js`, không thêm JS.
 - `landing.html`:
   - H1 theo từ khoá, đoạn mở đầu ngắn, **công cụ ngay trên màn hình đầu tiên**.
@@ -230,7 +244,7 @@ Mỗi milestone 1 bài trong **`docs/learn-rust/phase-3/`**.
 - **Tên miền `pastego.site`**: nếu chưa mua thì mua. Chưa cần trỏ DNS về server (Phase 4).
 - **Email `contact@pastego.site`**: bật chuyển tiếp về hộp thư của bạn, ví dụ Cloudflare Email Routing (miễn phí) hoặc chuyển tiếp của nhà đăng ký tên miền, rồi gửi thử một thư. Cần xong **trước khi chạy công khai** (Phase 4).
 - *(Tuỳ chọn, làm sớm được)* Google Search Console: thêm property dạng **Domain** và xác minh bằng bản ghi DNS TXT. Không cần server chạy; Phase 4 chỉ việc gửi sitemap.
-- **Trước khi chạy công khai**: nhờ người có chuyên môn pháp lý đọc 3 trang Điều khoản / Quyền riêng tư / Bản quyền.
+- **Trước khi chạy công khai**: nhờ người có chuyên môn pháp lý đọc 3 trang Điều khoản / Quyền riêng tư / Bản quyền. Hỏi kèm: *"chỉ ghi PasteGo + email làm bên vận hành có đủ không?"* Chưa đủ thì đổi `OPERATOR_NAME` sang tên bạn (hoặc "PasteGo do … vận hành").
 
 ## 9. Quyết định đã chốt (2026-11-25)
 
@@ -241,10 +255,8 @@ Mỗi milestone 1 bài trong **`docs/learn-rust/phase-3/`**.
 | 3 | "Index + Search Console + CWV" | Chuyển sang **cuối Phase 4**; Phase 3 xong khi sẵn sàng index và đo được ở máy local |
 | 4 | Nội dung pháp lý | Mình viết bản nháp sát với hệ thống, có căn cứ luật Việt Nam; **không phải tư vấn pháp lý**, cần người có chuyên môn đọc lại (tồn đọng) |
 | 5 | Đánh số milestone | M17–M21, tiếp nối Phase 2 |
-
-### Câu hỏi còn mở (cần bạn trả lời trước M18)
-
-- **Ai đứng tên vận hành** trên trang Quyền riêng tư / Điều khoản?
-  - Luật dữ liệu cá nhân cần nêu bên kiểm soát dữ liệu là ai.
-  - Lựa chọn: (a) tên thật của bạn, (b) chỉ "PasteGo" + email liên hệ.
-  - Mình đề xuất **(b)** cho giai đoạn đầu; người đọc lại về pháp lý (§8) xác nhận lựa chọn này có đủ không.
+| 6 | Bên vận hành trên trang pháp lý | **"PasteGo" + email**, đặt qua `OPERATOR_NAME`; người đọc lại về pháp lý xác nhận, đổi sang tên thật bất cứ lúc nào (sửa một biến). "PasteGo" chưa phải pháp nhân nên trách nhiệm thực tế vẫn là người vận hành |
+| 7 | Takedown | Gỡ theo **từng bài**; phản hồi **trong 5 ngày làm việc**; server **tự đọc lại** danh sách mỗi 60 giây. Chặn cả tài khoản → tồn đọng |
+| 8 | Log | Giữ tối đa **7 ngày** (ghi trên trang Quyền riêng tư; Phase 4 cấu hình xoay vòng) |
+| 9 | Cache trang | Dựng sẵn lúc khởi động + `ETag`/`304` (M17); CDN cache HTML ở Phase 4; không dùng service worker trả trang cũ |
+| 10 | Chữ trên landing page | "Không logo" (TikTok) ghi thẳng; dùng "chất lượng cao", không hứa "HD" |
