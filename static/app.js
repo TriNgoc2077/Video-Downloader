@@ -20,6 +20,7 @@
   const resultBox = $('result');
   const tip = $('tip');
   const T = JSON.parse($('pg-text').textContent);
+  const CONFIG = JSON.parse($('pg-config').textContent);
   const idleLabel = goLabel.textContent;
 
   const RESOLVE_TIMEOUT_MS = 40_000;
@@ -103,8 +104,9 @@
 
   /**
    * Ask the server about `text`; show the result or an error.
-   * `refreshing`: the card stays on screen while new links are fetched.
-   * @returns {Promise<boolean>} true when a result is shown
+   * `refreshing`: only new links are wanted for the card already on screen;
+   * it stays (dimmed) and its links are swapped in place.
+   * @returns {Promise<boolean>} true when there is a fresh answer on screen
    */
   async function resolve(text, { refreshing = false } = {}) {
     inflight?.abort();
@@ -128,7 +130,8 @@
       if (controller !== inflight) return false; // a newer paste took over
       setBusy(false);
       if (res.ok && data) {
-        showResult(data, text);
+        if (refreshing && current) applyFresh(data);
+        else showResult(data, text);
         return true;
       }
       showApiError(res, data, text);
@@ -194,10 +197,10 @@
   }
 
   /**
-   * @param {{title: string, hint?: string, retry?: () => void}} alert
+   * @param {{title: string, hint?: string, retry?: () => void, keepResult?: boolean}} alert
    * @returns {HTMLElement}
    */
-  function showAlert({ title, hint = '', retry }) {
+  function showAlert({ title, hint = '', retry, keepResult = false }) {
     const box = clone('tpl-alert');
     fill(box, '.alert-title', title);
     fill(box, '.alert-hint', hint).hidden = !hint;
@@ -207,9 +210,11 @@
       action.hidden = false;
       action.addEventListener('click', retry, { once: true });
     }
-    resultBox.replaceChildren();
+    if (!keepResult) {
+      resultBox.replaceChildren();
+      tip.hidden = false;
+    }
     statusBox.replaceChildren(box);
-    tip.hidden = false;
     return box;
   }
 
@@ -265,6 +270,7 @@
       if (item.kind === 'video' && data.duration) fill(card, '.dur', formatDuration(data.duration));
       const [main, ...others] = item.formats ?? [];
       if (main) actions.append(mainButton(item, main, 0));
+      if (main && item.kind !== 'audio' && canShareFiles) actions.append(saveButton(item));
       if (others.length) {
         const list = card.querySelector('.formats');
         others.forEach((f, i) => list.append(formatRow(item, f, i + 1)));
@@ -281,11 +287,12 @@
       }
       grid.hidden = visual.length === 0;
       grid.classList.toggle('grid-many', visual.length > 2);
-      if (data.zip_url) {
-        const zip = link('btn btn-primary', data.zip_url, 'zip');
-        zip.textContent = T.zipAll.replace('{n}', String(visual.length + audio.length));
-        actions.append(zip);
-      }
+      const all = document.createElement('button');
+      all.type = 'button';
+      all.className = 'btn btn-primary save-all-btn';
+      all.textContent = T.saveAll.replace('{n}', String(items.length));
+      all.addEventListener('click', () => withSave((m) => m.openSaveAll(saveApi)));
+      actions.append(all);
     }
     for (const item of audio) {
       if (single) break; // a lone MP3 already has the main button
@@ -321,6 +328,15 @@
       return wrap;
     }
     return a;
+  }
+
+  function saveButton(item) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-quiet save-one';
+    btn.textContent = T.saveToPhotos;
+    btn.addEventListener('click', () => withSave((m) => m.saveOne(saveApi, btn, item.index)));
+    return btn;
   }
 
   function formatRow(item, format, i) {
@@ -378,19 +394,72 @@
   }
 
   // Links expire (token TTL). A tap on an old one first fetches fresh links
-  // (a full analysis: the server cache is gone by then), then follows the
-  // same option in the new answer. The server also answers expired links
-  // opened directly with a readable page, so this is the friendly path.
+  // (a full analysis: the server cache is gone by then), swaps them into the
+  // card, then follows the same option. The server also answers expired
+  // links opened directly with a readable page, so this is the friendly path.
   resultBox.addEventListener('click', async (e) => {
     const a = e.target.closest('a[data-dl]');
-    if (!a || !current) return;
-    const ageS = (Date.now() - current.receivedAt) / 1000;
-    if (ageS < (current.data.expires_in ?? 0) - REFRESH_MARGIN_S) return;
+    if (!a || !current || !isStale()) return;
     e.preventDefault();
-    const fresh = await resolve(current.text, { refreshing: true });
-    const again = fresh && resultBox.querySelector(`a[data-dl="${CSS.escape(a.dataset.dl)}"]`);
-    again?.click();
+    if (await refreshLinks()) a.click(); // same element, new href
   });
+
+  function isStale() {
+    const ageS = (Date.now() - current.receivedAt) / 1000;
+    return ageS >= (current.data.expires_in ?? 0) - REFRESH_MARGIN_S;
+  }
+
+  /** Fresh links for the answer on screen. @returns {Promise<boolean>} */
+  async function refreshLinks() {
+    return current ? resolve(current.text, { refreshing: true }) : false;
+  }
+
+  /** New answer for the same post: keep the card, swap every link. */
+  function applyFresh(data) {
+    current = { ...current, data, receivedAt: Date.now() };
+    for (const a of resultBox.querySelectorAll('a[data-dl]')) {
+      const url = linkFor(data, a.dataset.dl);
+      if (url) a.href = url;
+    }
+  }
+
+  /** "2:0" → items[index 2].formats[0].download_url; "zip" → zip_url */
+  function linkFor(data, key) {
+    if (key === 'zip') return data.zip_url ?? null;
+    const [index, format] = key.split(':').map(Number);
+    const item = (data.items ?? []).find((it) => it.index === index);
+    return item?.formats?.[format]?.download_url ?? null;
+  }
+
+  // ---------------------------------------------------------------- save.js
+
+  // Web Share with files: Android Chrome, iOS Safari, some desktops.
+  const canShareFiles = (() => {
+    try {
+      return Boolean(navigator.canShare?.({ files: [new File(['x'], 'x.jpg', { type: 'image/jpeg' })] }));
+    } catch {
+      return false;
+    }
+  })();
+
+  /** What save.js may use. Loaded only when someone taps a save button. */
+  const saveApi = {
+    T,
+    canShareFiles,
+    current: () => current,
+    isStale: () => Boolean(current) && isStale(),
+    refreshLinks,
+    linkFor: (key) => (current ? linkFor(current.data, key) : null),
+  };
+
+  let saveModule = null;
+  function withSave(run) {
+    saveModule ??= import(CONFIG.saveJs);
+    saveModule.then(run).catch(() => {
+      saveModule = null; // e.g. offline: try again next tap
+      showAlert({ title: T.saveFailed, hint: T.hintOffline, keepResult: true });
+    });
+  }
 
   /** "https://www.tiktok.com/@a/video/1" → "tiktok.com/@a/video/1" */
   function displayUrl(url) {

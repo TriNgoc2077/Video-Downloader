@@ -39,6 +39,34 @@ impl Default for Layout {
 #[template(path = "home.html")]
 pub struct HomePage {
     pub layout: Layout,
+    /// `{"saveJs": "/static/save.<hash>.js"}` for the script, already made
+    /// safe to sit inside `<script type="application/json">`.
+    pub config_json: String,
+}
+
+impl HomePage {
+    pub fn new() -> Self {
+        let config = serde_json::json!({ "saveJs": assets::url("save.js") });
+        Self {
+            layout: Layout::new(),
+            config_json: script_json(&config),
+        }
+    }
+}
+
+impl Default for HomePage {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// JSON text that can sit inside `<script type="application/json">…</script>`.
+///
+/// JSON itself allows `</script>` inside a string, but the HTML parser would
+/// end the element there. Writing every `<` as `\u003c` (same string for a
+/// JSON reader) makes that impossible, whatever the values are.
+pub fn script_json(value: &serde_json::Value) -> String {
+    value.to_string().replace('<', "\\u003c")
 }
 
 /// `templates/error.html`: 404 now; download errors opened in a browser (M12).
@@ -75,12 +103,7 @@ pub fn render(status: StatusCode, page: &impl Template) -> Response {
 
 /// `GET /`
 pub async fn home() -> Response {
-    render(
-        StatusCode::OK,
-        &HomePage {
-            layout: Layout::new(),
-        },
-    )
+    render(StatusCode::OK, &HomePage::new())
 }
 
 /// The HTML 404 for paths a person might open in a browser.
@@ -186,4 +209,18 @@ pub async fn asset(Path(file): Path<String>) -> Response {
     );
     security::add_nosniff(headers);
     response
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn script_json_cannot_close_the_script_element() {
+        let value = serde_json::json!({ "x": "</script><script>alert(1)</script>" });
+        let text = script_json(&value);
+        assert!(!text.contains('<'));
+        let back: serde_json::Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(back, value, "still the same JSON");
+    }
 }

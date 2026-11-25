@@ -79,9 +79,56 @@
       "bgMusic": "Nhạc nền",
       "zipAll": "Tải tất cả ({n} file, ZIP)",
       "noSound": "không có tiếng",
-      "compatNote": "Có thể không xem được trên một số máy (iPhone đời cũ)."
+      "compatNote": "Có thể không xem được trên một số máy (iPhone đời cũ).",
+      "saveToPhotos": "Lưu vào Ảnh",
+      "preparingPct": "Đang chuẩn bị {pct}%",
+      "preparingMb": "Đang chuẩn bị {mb} MB",
+      "readyToSave": "Bấm để lưu vào Ảnh",
+      "readyHint": "File đã sẵn sàng. Bấm nút lần nữa để mở bảng lưu của máy.",
+      "saveFailed": "Không chuẩn bị được file.",
+      "tooBigForPhotos": "File lớn hơn 150 MB: hãy dùng nút Tải để lưu về máy.",
+      "saveAll": "Tải tất cả ({n} file)",
+      "batchProgress": "Đang chuẩn bị file {i}/{n}…",
+      "batchReady": "Lưu {n} file vào Ảnh",
+      "batchReadyHint": "Đã chuẩn bị xong. Bấm nút để mở bảng lưu của máy.",
+      "batchTooBig": "Tổng dung lượng vượt 150 MB. Hãy tải file ZIP hoặc tải lần lượt.",
+      "waitingSlot": "Máy chủ đang bận, chờ {s} giây rồi tải tiếp…",
+      "cancelled": "Đã huỷ.",
+      "eachStarted": "Đã bắt đầu tải {n} file. Xem trong thư mục Tải xuống.",
+      "shareUnsupported": "Trình duyệt này không lưu được các file này vào Ảnh. Hãy tải ZIP hoặc tải lần lượt.",
+      "noPhotoFiles": "Bài này không có ảnh hay video để lưu vào Ảnh."
     }
     </script>
+
+    <script type="application/json" id="pg-config">{{ config_json|safe }}</script>
+
+    <dialog id="save-all" class="sheet" aria-labelledby="save-all-title">
+      <div class="sheet-inner">
+        <h2 class="sheet-title" id="save-all-title">Tải tất cả</h2>
+        <div class="sheet-options">
+          <button class="sheet-option" type="button" data-choice="photos">
+            <strong>Lưu vào Ảnh / Thư viện</strong>
+            <span>Ảnh và video vào thẳng Thư viện của máy. Nhạc nền không đi kèm.</span>
+          </button>
+          <button class="sheet-option" type="button" data-choice="each">
+            <strong>Tải lần lượt từng file</strong>
+            <span>Vào thư mục Tải xuống. Trình duyệt có thể hỏi có cho phép tải nhiều file không.</span>
+          </button>
+          <button class="sheet-option" type="button" data-choice="zip">
+            <strong>Tải một file ZIP</strong>
+            <span>Gọn nhất trên máy tính. Điện thoại cần mở bằng app Tệp hoặc app giải nén.</span>
+          </button>
+        </div>
+        <div class="sheet-progress" hidden>
+          <p class="sheet-status" role="status" aria-live="polite"></p>
+          <progress max="1" value="0"></progress>
+        </div>
+        <div class="sheet-actions">
+          <button class="btn btn-primary sheet-share" type="button" hidden></button>
+          <button class="btn btn-quiet sheet-close" type="button">Đóng</button>
+        </div>
+      </div>
+    </dialog>
 
     <template id="tpl-alert">
       <div class="alert" role="alert">

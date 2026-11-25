@@ -49,7 +49,7 @@ test('a slideshow shows a grid, the music and a ZIP', async ({ page }) => {
   await expect(card.locator('.tile').nth(1).locator('a')).toHaveAttribute('href', '/dl/photo-1');
   await expect(card.locator('.tile').nth(1).locator('a')).toHaveAccessibleName(/Tải\s+Ảnh 2/);
   await expect(card.locator('.audio-dl')).toHaveAttribute('href', '/dl/audio-3');
-  await expect(card.locator('a[href="/zip/tok-zip"]')).toHaveText('Tải tất cả (4 file, ZIP)');
+  await expect(card.locator('.save-all-btn')).toHaveText('Tải tất cả (4 file)');
   await expect(card.locator('.more')).toBeHidden();
 });
 

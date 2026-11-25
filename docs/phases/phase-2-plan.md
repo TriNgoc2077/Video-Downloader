@@ -1,6 +1,6 @@
 # Phase 2 — Giao diện mobile-first + PWA · Kế hoạch
 
-> Trạng thái: **Đã chốt — đang làm** (xong: M10, M11, M12) · Cách làm: (A) từng milestone + ghi chú học ([docs/learn-rust/phase-2/](../learn-rust/)), commit thẳng `master` (D16, D17)
+> Trạng thái: **Đã chốt — đang làm** (xong: M10, M11, M12, M13) · Cách làm: (A) từng milestone + ghi chú học ([docs/learn-rust/phase-2/](../learn-rust/)), commit thẳng `master` (D16, D17)
 > Dựa trên: [system-design.md](../system-design.md) v0.3 (§5.3, §6, §10–§14), [phase-1-summary.md](phase-1-summary.md) §6–§7
 > Thiết kế giao diện (bố cục, màu, thành phần) làm cùng plugin **frontend design** khi triển khai; plan này chốt chức năng, kỹ thuật và tiêu chí.
 
@@ -158,6 +158,12 @@ video-downloader/
     - *Tải lần lượt*: kích hoạt từng link cách nhau ~400 ms (Chrome hỏi "cho phép tải nhiều file" lần đầu).
     - *ZIP*: link `zip_url` (chỉ có khi ≥ 2 file).
   - Giữa chừng gặp `410` → phân tích lại một lần (lượt phân tích đầy đủ, hiện "Đang làm mới link…"), ghép file theo `index`, **tiếp tục** từ file đang dở; `429 TOO_MANY_DOWNLOADS` → chờ theo `Retry-After` rồi thử lại (tối đa 3 lần).
+- *Khi làm (M13) — quyết định (tự chốt theo plan):*
+  - *Đường dẫn `save.js` đi qua khối `<script type="application/json" id="pg-config">`, dựng bằng `serde_json` + `script_json()` (đổi mọi `<` thành `<`).*
+  - *"Lưu vào Ảnh" luôn chọn bản `compat: universal` đầu tiên (h264), trên mọi máy, không riêng iOS. Nhạc (MP3) không vào Ảnh: "Lưu cả loạt" bỏ qua nhạc nền, "Tải lần lượt" thì có.*
+  - *Ngân sách 150 MB dùng chung cho cả loạt (và cho 1 file). `429`: thử lại tối đa 3 lần theo `Retry-After`. `410`: làm mới link **tại chỗ** (thay `href` trong thẻ, không vẽ lại), chỉ 1 lần, rồi tải tiếp từ file đang dở.*
+  - *Thẻ nhiều file: nút "Tải tất cả (N file)" thay cho link ZIP; ZIP thành một lựa chọn trong bảng (`<dialog>`). Lựa chọn gợi ý: Ảnh khi `canShare` + màn hình cảm ứng (`pointer: coarse`), còn lại là "Tải lần lượt".*
+  - *`app.css` lên ~15 KB (mục tiêu M10 là ≤ 12 KB) vì thêm thẻ kết quả + bảng chọn. Nén còn ~4 KB, vẫn rất xa giới hạn E7 (60 KB): chấp nhận, không thêm bước minify.*
 - ✅ Test giao diện (API giả): vượt 150 MB, 410 giữa chừng, 429, huỷ, nhánh iOS bỏ HD (WebKit); thử Chrome máy tính bằng Claude in Chrome.
 
 ### M14 — PWA: manifest, icon, service worker, Share Target

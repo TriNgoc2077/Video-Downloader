@@ -39,6 +39,11 @@ const SOURCES: &[(&str, &[u8], &str)] = &[
         "text/javascript; charset=utf-8",
     ),
     (
+        "save.js",
+        include_bytes!("../static/save.js"),
+        "text/javascript; charset=utf-8",
+    ),
+    (
         "icon.svg",
         include_bytes!("../static/icons/icon.svg"),
         "image/svg+xml",
