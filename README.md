@@ -2,7 +2,7 @@
 
 Web tải video/ảnh từ **Instagram, Facebook, TikTok** — dán link là tải, không cần đăng nhập, tối ưu cho điện thoại (có PWA).
 
-> Trạng thái: **Phase 1 xong** (backend Rust), **Phase 2** (giao diện + PWA) đã chốt kế hoạch. Xem [docs/PLAN.md](docs/PLAN.md).
+> Trạng thái: **Phase 1 xong** (backend Rust), **Phase 2** (giao diện + PWA) xong phần tự động, chờ thử trên điện thoại thật. Xem [docs/PLAN.md](docs/PLAN.md).
 
 ## Tài liệu
 

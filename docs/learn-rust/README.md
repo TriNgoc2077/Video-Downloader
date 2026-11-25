@@ -30,6 +30,7 @@ Viết dần theo [plan Phase 2](../phases/phase-2-plan.md). Mỗi bài có thê
 | [M13 — Lưu vào Ảnh & Tải tất cả](phase-2/m13-luu-vao-anh.md) | M13 | `serde_json::json!`, JSON an toàn trong `<script>` (`<`), `new()` + `impl Default` · Web: Web Share với file, user activation (2 lần bấm), `ReadableStream` + tiến độ, xử lý `410`/`429` giữa chừng, `import()` động, `<dialog>` |
 | [M14 — PWA](phase-2/m14-pwa.md) | M14 | tạo file lúc khởi động (`LazyLock` + `json!` + `replace`), auto-deref trong closure, `RawQuery` + `form_urlencoded`, `Cow<str>`, `flatten` trên `Option`, `if let` trong askama + `{%- -%}` · Web: manifest + icon maskable/apple-touch, vòng đời service worker, vì sao không chặn `/dl`, Share Target |
 | [M15 — Trang hướng dẫn cài đặt](phase-2/m15-huong-dan-cai-dat.md) | M15 | thêm trang = struct + handler + route, `{% block scripts %}` · Web: Lighthouse (trung vị, đọc kết quả, những gì nó không đo), CLS, vùng chạm 48 px, `<details>` không cần JS, `beforeinstallprompt`, `display-mode: standalone` |
+| [M16 — Thử trên điện thoại thật](phase-2/m16-thu-tren-dien-thoai.md) | M16 | `tracing::trace!` có trường (`%`), `RUST_LOG` theo module, bash `trap` + `wait` · Web: secure context, tunnel HTTPS, IP client qua proxy tin cậy, cố định `TOKEN_KEY` khi thử |
 
 ## Cách đọc
 

@@ -1,6 +1,6 @@
 # Tài liệu thiết kế hệ thống
 
-> Phiên bản: 0.3 (sau Phase 1) · Cập nhật: 2026-11-24
+> Phiên bản: 0.4 (sau Phase 2, chờ kiểm trên S24) · Cập nhật: 2026-11-25
 > Điểm đánh dấu **[P0-VM]** còn chờ kiểm tra trên VM Oracle. Kết quả Phase 0: [phase-0-summary.md](phases/phase-0-summary.md).
 
 ## Mục lục
@@ -213,10 +213,12 @@ Request:
 ```json
 { "url": "https://www.instagram.com/reel/XXXX/?igsh=abc" }
 ```
+`url` có thể là **cả một tin nhắn** (Phase 2, ADR-13): `"xem này https://vt.tiktok.com/ZS…/ hài quá"`. `platform::extract_url` lấy link đầu tiên thuộc whitelist (bỏ dấu câu, ngoặc, emoji dính; bỏ qua link trang khác); văn bản có khoảng trắng mà không có link → `400 NO_LINK_FOUND`, văn bản một chữ giữ lỗi của `normalize`. Body ≤ 16 KB, chỉ tìm trong 12 KB đầu.
 
 Response `200` (`src/routes/api.rs` — kiểu response riêng, **không bao giờ** gửi `MediaInfo`/`Remote`: URL video/âm thanh và mọi header/cookie chỉ ra ngoài **bên trong token**; riêng `thumbnail_url` là URL CDN trực tiếp, và với ảnh thì đó chính là ảnh gốc — chấp nhận được vì là ảnh công khai, server vẫn chỉ tải những gì nằm trong token):
 ```json
 {
+  "url": "https://www.instagram.com/reel/XXXX",
   "platform": "instagram",
   "id": "XXXX",
   "title": "…",
@@ -240,6 +242,7 @@ Response `200` (`src/routes/api.rs` — kiểu response riêng, **không bao gi�
 }
 ```
 
+- `url`: link **đã lấy** từ văn bản, đã chuẩn hoá, **chưa** mở link rút gọn (khớp với điều người dùng thấy trong tin nhắn); giao diện hiện "Đã lấy link: …".
 - `zip_url` chỉ có khi bài có ≥ 2 file đơn (item chỉ có bản ghép bị bỏ khỏi ZIP); tên trong ZIP: `01.jpg`, `02.mp4`, …, `audio.mp3`.
 - `thumbnail_url` là URL CDN trực tiếp (xem `/thumb` bên dưới). `kind`: `video` | `image` | `audio`; `compat`: `universal` | `limited`.
 - Body sai (không phải JSON, thiếu `url`, sai `Content-Type`) → `400 INVALID_URL` theo đúng định dạng lỗi §14.
@@ -255,6 +258,7 @@ Lỗi: `4xx/5xx` với `{ "error": { "code": "PRIVATE_OR_LOGIN_REQUIRED", "messa
 - Hỏng giữa chừng (CDN lỗi hoặc đứt, CDN im lặng quá 30s, ffmpeg thoát với mã lỗi, vượt dung lượng) → **cắt kết nối** chứ không kết thúc êm, để điện thoại báo tải lỗi thay vì lưu file thiếu.
 - `410 Gone` khi token hết hạn → giao diện tự gọi lại `/api/resolve`. Token `/zip` gửi vào `/dl` → `400 INVALID_TOKEN`.
 - Kiểm chứng với CDN thật ở M6: TikTok video có cookie (h264 576×1024), IG reel ghép 1080p (VP9 + AAC, 3,5 MB), FB reel ghép 1440p AV1 (stream bình thường, đọc 21 MB rồi ngắt → ffmpeg bị kill), ảnh + MP3 slideshow TikTok chỉ với `Referer`, `Range: bytes=1000000-` → 206 đúng phần còn lại.
+- **Mở thẳng bằng trình duyệt** (Phase 2): lỗi của `/dl`, `/zip` với `Sec-Fetch-Mode: navigate` (hoặc không có header đó mà `Accept` có `text/html`) → **trang lỗi HTML** tiếng Việt cùng mã HTTP, giữ `Retry-After`; `fetch()` vẫn nhận JSON. Middleware `pages::html_errors_for_browsers` đọc `ErrorCode` mà `AppError` gắn vào extensions của response.
 - Lưu ý: axum trả lời `HEAD` bằng chính handler `GET` → `HEAD` vào link HD sẽ khởi động rồi kill ffmpeg. Không được bọc `/dl` bằng lớp nén (hỏng `Range`/`Content-Length`).
 
 ### `GET /thumb/{token}` (dự phòng)
@@ -269,8 +273,20 @@ Stream file ZIP (không nén lại) gồm toàn bộ ảnh/video của một bà
 - Không `Content-Length`, `Accept-Ranges: none`. Tên trong ZIP được lọc lại (chống "zip slip" `../`).
 - Đo thật ở M7: ZIP slideshow TikTok 30 file / 1,8 MB → 6,6 s (tuần tự); carousel IG 6 ảnh / 1,9 MB → 0,6 s.
 
-### `GET /share?url=…` (PWA Share Target)
-Nhận link từ menu "Chia sẻ" của Android → render trang chủ với link điền sẵn và tự phân tích.
+### `GET /share?url=…&text=…&title=…` (PWA Share Target)
+Nhận link từ menu "Chia sẻ" của Android (sau khi cài PWA). Ghép `url`, `text`, `title` rồi `extract_url` → trang chủ với **link đã chuẩn hoá** điền sẵn + `data-autostart`; JS xoá query khỏi thanh địa chỉ rồi gọi `/api/resolve` như khi dán (cùng rate limit; `/share` không gọi extractor). Không thấy link → trang chủ + thông báo. Query hỏng vẫn ra trang (`RawQuery` + `form_urlencoded`). `noindex`.
+
+### Trang và file tĩnh (Phase 2)
+| Đường dẫn | Nội dung | Cache |
+|---|---|---|
+| `/` | Trang chủ (askama) | `no-cache` |
+| `/huong-dan-cai-dat` | Hướng dẫn cài PWA (Android + iPhone) | `no-cache` |
+| `/offline` | Trang service worker trả khi mất mạng (`noindex`) | `no-cache` |
+| `/static/<tên>.<hash10>.<đuôi>` | JS, icon — gói trong binary (`include_bytes!`) | `public, max-age=31536000, immutable` |
+| `/manifest.webmanifest`, `/sw.js` | Tạo lúc khởi động từ tên file có hash | `no-cache` |
+| đường dẫn lạ | 404 **HTML**; riêng `/api/*`, `/dl/*`, `/zip/*` vẫn 404 JSON | — |
+
+CSS (`static/app.css`, ~15 KB, nén ~4 KB) nằm trong `<style>` của mọi trang. Nén gzip/br chỉ cho các route trên, không bao giờ cho `/dl`, `/zip`.
 
 ### `GET /healthz`, `GET /readyz`
 
@@ -383,11 +399,11 @@ Slug cụ thể sẽ chốt theo nghiên cứu từ khoá ở Phase 3.
 
 ## 11. PWA
 
-- `manifest.webmanifest`: tên, icon (192/512 + maskable), `display: standalone`, `theme_color`, `start_url: /?source=pwa`.
-- **Share Target** (Android Chrome/Edge): `"share_target": { "action": "/share", "method": "GET", "params": { "url": "url", "text": "text" } }` — app IG/TikTok thường chia sẻ link trong trường `text`, nên `/share` tìm URL trong cả `url` lẫn `text`.
+- `manifest.webmanifest` (`src/routes/pwa.rs`): `id "/"`, tên, icon (192/512 `any` + 512 `maskable`, PNG vẽ từ SVG bằng `scripts/make-icons.sh`), `display: standalone`, `theme_color #6a2bf0`, `background_color #f5f4fe`, `start_url: /?source=pwa`, `lang: vi`. iOS: `<link rel="apple-touch-icon">` 180 px (tràn viền, không trong suốt).
+- **Share Target** (Android Chrome/Edge): `"share_target": { "action": "/share", "method": "GET", "params": { "title": "title", "text": "text", "url": "url" } }` — app IG/TikTok thường chia sẻ link trong trường `text`, nên `/share` tìm link trong cả ba trường (§6).
 - **iOS**: không hỗ trợ Share Target. Hướng dẫn: Safari → Chia sẻ → "Thêm vào MH chính"; dùng nút **"Dán"** (Clipboard API, cần người dùng bấm).
-- **Service worker**: chỉ cache tài nguyên tĩnh (CSS, JS, icon, trang offline). **Không** đụng tới `/api/*`, `/dl/*` để không làm hỏng stream file lớn.
-- **Trang hướng dẫn** `/huong-dan-cai-dat`: tự nhận diện Android / iOS để hiện đúng hướng dẫn (ảnh minh hoạ từng bước), có nút "Cài đặt" dùng sự kiện `beforeinstallprompt` trên Android.
+- **Service worker** (`static/sw.js`, server điền version + danh sách file): cài thì cache `/offline` + `app.js` + logo; `/static/*` cache trước; mở trang → mạng trước, mất mạng → `/offline`; **không** gọi `respondWith` cho `/api/`, `/dl/`, `/zip/`, `/share` (stream file lớn, `Range`, link có hạn). Version = hash(CSS + tên mọi file tĩnh) → mỗi build là worker mới; `skipWaiting` + `clients.claim`, xoá cache cũ ở `activate`.
+- **Trang hướng dẫn** `/huong-dan-cai-dat`: cả hai hướng dẫn nằm trong HTML (`<details>`), `install.js` mở đúng phần theo máy, nút "Cài PasteGo" dùng `beforeinstallprompt`; icon minh hoạ là SVG nhỏ ngay trong câu (không ảnh chụp màn hình). Link ở header + gợi ý ở trang chủ ẩn khi đang chạy như app (`display-mode: standalone`).
 - Trên iPhone, tải bình thường thì file vào app **Tệp (Files)**. Nút **"Lưu vào Ảnh"** (Web Share, §5.3) lưu thẳng vào app Ảnh; FAQ vẫn hướng dẫn cách chuyển từ Tệp sang Ảnh cho máy không hỗ trợ.
 
 ## 12. SEO
@@ -404,20 +420,21 @@ Slug cụ thể sẽ chốt theo nghiên cứu từ khoá ở Phase 3.
 | Mối đe doạ | Biện pháp |
 |---|---|
 | SSRF / dùng server tải URL bất kỳ | Whitelist domain trong `platform.rs`; `--use-extractors` chỉ 3 nền tảng; `--` trước URL; `/dl` chỉ nhận token do server mã hoá; URL trong token phải là https thuộc **danh sách CDN** (`src/stream/mod.rs`: `fbcdn.net`, `cdninstagram.com`, `tiktokcdn.com`, `tiktokcdn-us.com`, `tiktok.com`, `tiktokv.com`, `ibyteimg.com`; ngoài danh sách → 500 + log `error` kèm host), redirect của CDN tối đa 3 bước và cũng phải trong danh sách. **Kẽ hở chấp nhận**: ffmpeg tự đi theo redirect HTTP mà không kiểm tra danh sách (chỉ bị giới hạn giao thức `https,tls,tcp`); dòng lệnh ffmpeg chứa URL ký số + cookie nên thấy được qua `ps` / `/proc/*/cmdline` trên máy chủ — chấp nhận được khi chạy trong container riêng (Phase 4) |
-| Spam `/api/resolve` | Rate limit theo client (`src/limits.rs`, crate `governor`; mặc định 10 req/phút, burst 5 — `RATE_LIMIT_RESOLVE_PER_MIN` / `_BURST`), kiểm tra **trước** khi đọc body nên request hỏng cũng bị tính; body ≤ 4 KB; cả lượt resolve ≤ `RESOLVE_TIMEOUT_SECS` (30s) → `504 TIMEOUT`; single-flight cho URL trùng; Turnstile chỉ thêm khi cần |
+| Spam `/api/resolve` | Rate limit theo client (`src/limits.rs`, crate `governor`; mặc định 10 req/phút, burst 5 — `RATE_LIMIT_RESOLVE_PER_MIN` / `_BURST`), kiểm tra **trước** khi đọc body nên request hỏng cũng bị tính; body ≤ 16 KB (tin nhắn, Phase 2); cả lượt resolve ≤ `RESOLVE_TIMEOUT_SECS` (30s) → `504 TIMEOUT`; single-flight cho URL trùng; Turnstile chỉ thêm khi cần |
 | Chiếm băng thông | Tối đa `MAX_STREAMS_PER_IP` (3) lượt `/dl` + `/zip` đồng thời mỗi client — "chỗ" nằm trong body response, trả lại khi tải xong hoặc client ngắt; lượt thứ 4 → `429 TOO_MANY_DOWNLOADS`; `MAX_FILESIZE_MB` (mặc định 500); `MAX_DURATION_SECS` |
 | Chèn tham số vào yt-dlp | Không nối chuỗi shell — truyền mảng tham số qua `tokio::process::Command`; URL đã chuẩn hoá |
 | Lộ IP thật của client sai / giả IP | Chỉ đọc `X-Forwarded-For` khi kết nối đến từ `TRUSTED_PROXIES` (mặc định `127.0.0.1, ::1`; Phase 4 phải đặt địa chỉ container Caddy); đọc **từ phải sang trái**, bỏ qua proxy tin cậy, lấy địa chỉ đầu tiên không tin cậy (phần bên trái do client tự viết); gặp giá trị hỏng → dùng địa chỉ socket. Mọi địa chỉ chuẩn hoá trước (`::ffff:a.b.c.d` → `a.b.c.d`). "Client" = 1 địa chỉ IPv4 hoặc 1 **mạng IPv6 /64** (một thuê bao có cả /64, đổi địa chỉ tuỳ ý). Rủi ro: nhà mạng di động VN dùng CGNAT (nhiều thuê bao chung 1 IPv4) → giới hạn có thể chặn nhầm người thật; chỉnh ở Phase 4 |
-| Lộ token qua log | Không có lớp log URI (URI của `/dl` chính là token); không có lớp nén (hỏng `Range`/`Content-Length`) |
+| Lộ token qua log | Không có lớp log URI (URI của `/dl` chính là token); lớp nén chỉ bọc trang + `/static` (nén `/dl` sẽ hỏng `Range`/`Content-Length`) |
 | Header injection qua tên file | Lọc tên file: ASCII an toàn cho `filename`, UTF-8 percent-encode cho `filename*` |
 | Lộ khoá | `TOKEN_KEY` qua biến môi trường / Docker secret, không commit |
-| XSS | Askama tự escape; JS chỉ gán dữ liệu API bằng `textContent`; CSP chặt: `default-src 'self'`, `script-src 'self'`, CSS inline cho phép bằng **hash** (không `'unsafe-inline'`, không thuộc tính `style=""`), `img-src 'self' data: blob:` + các host CDN **dựng từ danh sách CDN** của `src/stream/mod.rs` (thumbnail nhúng thẳng, ADR-9) — chi tiết [phase-2-plan](phases/phase-2-plan.md) M10 |
+| XSS | Askama tự escape; JS chỉ gán dữ liệu API bằng `textContent`; CSP chặt: `default-src 'self'`, `script-src 'self'`, CSS inline cho phép bằng **hash** (không `'unsafe-inline'`, không thuộc tính `style=""`), `img-src 'self' data: blob:` + các host CDN **dựng từ danh sách CDN** của `src/stream/mod.rs` (thumbnail nhúng thẳng, ADR-9), `frame-ancestors 'none'`, `base-uri 'none'`; `Referrer-Policy: no-referrer`, `Permissions-Policy` tắt camera/mic/vị trí. JSON server chèn vào `<script type="application/json">` đổi `<` → `\u003c` (`script_json`). Kiểm chứng: test hash CSP từ HTML thật; Playwright bắt sự kiện `securitypolicyviolation`; thử link thật (TikTok, IG) bằng Claude in Chrome: 0 vi phạm |
 
 ## 14. Xử lý lỗi
 
 | Mã | HTTP | Khi nào | Thông điệp cho người dùng |
 |---|---|---|---|
 | `INVALID_URL` | 400 | Không phải URL hợp lệ | Link không hợp lệ |
+| `NO_LINK_FOUND` | 400 | Văn bản dán (có khoảng trắng) không chứa link IG/FB/TikTok nào (Phase 2) | Không tìm thấy link Instagram, Facebook hoặc TikTok trong nội dung đã dán |
 | `UNSUPPORTED_PLATFORM` | 400 | Không thuộc IG/FB/TikTok | Hiện chỉ hỗ trợ Instagram, Facebook, TikTok |
 | `PRIVATE_OR_LOGIN_REQUIRED` | 403 | Nội dung private / cần đăng nhập | Nội dung riêng tư, không thể tải |
 | `NOT_FOUND` | 404 | Bài bị xoá / sai link | Không tìm thấy bài viết |
@@ -549,3 +566,6 @@ flowchart LR
 | ADR-12 | Kết quả do JS dựng từ JSON `/api/resolve` + `<template>` SSR (Phase 2) | API đã ổn định + có test; một đường đi duy nhất qua rate limit; vẫn SSR toàn bộ nội dung tĩnh (ADR-5) | Server render kết quả (phải tách logic resolve và rate limit cho nhiều route) |
 | ADR-13 | `/api/resolve` và `/share` nhận **cả đoạn văn bản**, server tách link hợp lệ đầu tiên | Người dùng dán nguyên tin nhắn / app chia sẻ link kèm lời nhắn; một chỗ xử lý | Bắt người dùng tự cắt link; tách link bằng JS (hai nơi phải giữ giống nhau) |
 | ADR-14 | CSP: CSS inline bằng hash, `img-src` sinh từ danh sách CDN | Không request CSS chặn render (Lighthouse) mà vẫn không cần `'unsafe-inline'`; không lệch danh sách host | `'unsafe-inline'`; file CSS ngoài; danh sách host viết tay |
+| ADR-15 | Link tải là `<a href>` **không** thuộc tính `download` + trang lỗi HTML khi trình duyệt mở `/dl`, `/zip` (`Sec-Fetch-Mode: navigate`) | Thành công vẫn tải file (`Content-Disposition`); lỗi thì người dùng đọc được vì sao, thay vì "tải không thành công" hoặc JSON thô | Thuộc tính `download` (mất lý do lỗi); chỉ JSON |
+| ADR-16 | "Lưu vào Ảnh" = tải vào bộ nhớ bằng `fetch` rồi **bấm lần 2** mới `navigator.share`, trên mọi máy; luôn chọn bản `universal`; ≤ 150 MB | iOS mất "lượt bấm" khi tải lâu; một luồng cho mọi máy dễ test; bản h264 xem được ở mọi app Ảnh | Gọi `share` ngay sau khi tải (hỏng trên iOS); lưu bản nét nhất (VP9/AV1 không xem được trên máy cũ) |
+| ADR-17 | Service worker chỉ cache `/static` + trang offline, không chạm `/api`, `/dl`, `/zip`, `/share` | Đủ điều kiện cài PWA + offline; không rủi ro cho stream lớn và link có hạn | Cache trang chủ (bản cũ sau deploy); stream qua worker |

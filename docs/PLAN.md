@@ -1,6 +1,6 @@
 # Kế hoạch dự án — Web tải video Instagram / Facebook / TikTok
 
-> Trạng thái: **Phase 0 xong (local)**, phần VM dời sang Phase 4 ([tóm tắt](phases/phase-0-summary.md)) · **Phase 1 xong** ([tóm tắt](phases/phase-1-summary.md)) · **Phase 2 đang làm** (M15/16 xong, [plan](phases/phase-2-plan.md))
+> Trạng thái: **Phase 0 xong (local)**, phần VM dời sang Phase 4 ([tóm tắt](phases/phase-0-summary.md)) · **Phase 1 xong** ([tóm tắt](phases/phase-1-summary.md)) · **Phase 2 xong phần tự động** (M10–M16, [tóm tắt](phases/phase-2-summary.md)), chờ thử trên S24
 > Cập nhật lần cuối: 2026-11-25
 > Chi tiết kỹ thuật: [system-design.md](system-design.md)
 
@@ -72,6 +72,8 @@ Trang chủ, trang kết quả (preview, chọn chất lượng, carousel, **"T�
 ✅ Xong khi: tải trọn vẹn trên Android Chrome + iPhone Safari; cài được PWA trên cả hai; Lighthouse mobile ≥ 95.
 
 *Điều chỉnh khi chốt plan (2026-11-25, D24)*: chưa có iPhone → iPhone kiểm bằng WebKit giả lập, thử tay hoãn. Thêm "dán nguyên tin nhắn" (D21). Chi tiết: [phase-2-plan.md](phases/phase-2-plan.md) (M10–M16).
+
+**Phần tự động xong 2026-11-25** — Lighthouse 100 cả 4 nhóm, trang chủ 27,4 KB, 177 test Rust + 60 test giao diện; chờ checklist S24 + test WebKit ([phase-2-summary.md](phases/phase-2-summary.md)).
 
 ### Phase 3 — Trang pháp lý + nền tảng SEO
 Điều khoản, Quyền riêng tư, Bản quyền/DMCA, tuyên bố không liên kết với Meta/TikTok. Landing page theo từ khoá dài, FAQ/hướng dẫn, meta/OG, sitemap, robots, Search Console. Chốt tên miền.

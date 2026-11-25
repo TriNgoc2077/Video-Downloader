@@ -1,6 +1,6 @@
 # Phase 2 — Giao diện mobile-first + PWA · Kế hoạch
 
-> Trạng thái: **Đã chốt — đang làm** (xong: M10, M11, M12, M13, M14, M15) · Cách làm: (A) từng milestone + ghi chú học ([docs/learn-rust/phase-2/](../learn-rust/)), commit thẳng `master` (D16, D17)
+> Trạng thái: **Xong phần tự động** (M10–M16, [tóm tắt](phase-2-summary.md)) — chờ checklist S24 (§5.5) và test WebKit · Cách làm: (A) từng milestone + ghi chú học ([docs/learn-rust/phase-2/](../learn-rust/)), commit thẳng `master` (D16, D17)
 > Dựa trên: [system-design.md](../system-design.md) v0.3 (§5.3, §6, §10–§14), [phase-1-summary.md](phase-1-summary.md) §6–§7
 > Thiết kế giao diện (bố cục, màu, thành phần) làm cùng plugin **frontend design** khi triển khai; plan này chốt chức năng, kỹ thuật và tiêu chí.
 
@@ -204,7 +204,12 @@ video-downloader/
 - Bạn chạy checklist §5.5 trên S24 Ultra → mình sửa lỗi phát hiện (sửa nhỏ gộp vào commit này; sửa lớn tách commit riêng). Khi cần, bạn mô tả / gửi ảnh chụp, mình tái hiện bằng Claude in Chrome (giả lập) để debug.
 - Đóng các việc Phase 1 giao lại: token dài trong URL trên điện thoại thật; HD ghép không có `Content-Length`; mở ZIP trên Android. (iOS: ghi vào tồn đọng.)
 - Cập nhật system-design (§6 `/share`, trường `url`, lỗi HTML; §10 trang; §11 PWA; §13 CSP; §19), PLAN.md; viết `docs/phases/phase-2-summary.md`.
-- ✅ Đạt E1–E9.
+- *Khi làm (M16):*
+  - *`scripts/phone-tunnel.sh` đã chạy thử: lấy được URL `trycloudflare.com`, `/healthz` + `/` qua tunnel trả 200, log cho thấy `client=` là IP công khai thật (không phải `127.0.0.1`). Sửa lỗi script bỏ sót server khi dừng (`trap` + `tail -f`).*
+  - *Thêm dòng log mức `trace` "client identified" trong `limits::identify` (tắt mặc định; script bật riêng module này).*
+  - *Thử luồng thật bằng Claude in Chrome (link mẫu TikTok video, TikTok slideshow qua link rút gọn, IG reel): kết quả đúng, thumbnail CDN thật hiện được, 0 vi phạm CSP. Không bấm tải trên Chrome của bạn (tránh tạo file); thay bằng `fetch` bản HD trong trang.*
+  - *Checklist S24 và test WebKit: chờ bạn (xem tóm tắt §6).*
+- ✅ Đạt E1–E9 (E1, E3 phần máy thật và E2 chờ: xem [tóm tắt](phase-2-summary.md)).
 
 ## 5. Chiến lược test
 

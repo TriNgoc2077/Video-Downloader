@@ -170,6 +170,10 @@ pub async fn identify(State(state): State<AppState>, mut request: Request, next:
         .map(|info| info.0.ip())
         .unwrap_or(IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED));
     let ip = client_ip(peer, request.headers(), &state.limits.trusted_proxies);
+    // Off unless RUST_LOG asks for it (scripts/phone-tunnel.sh does, to check
+    // that the phone's own IP comes through the tunnel). Never the path: for
+    // a download it is the token.
+    tracing::trace!(%peer, client = %ip, "client identified");
     request.extensions_mut().insert(ClientIp(ip));
     next.run(request).await
 }
