@@ -130,7 +130,11 @@ impl IntoResponse for AppError {
                 message: self.code.user_message(),
             },
         };
-        (status, Json(body)).into_response()
+        let mut response = (status, Json(body)).into_response();
+        // Lets a middleware see *which* error this was without parsing the
+        // JSON again (`pages::html_errors_for_browsers`). Never sent.
+        response.extensions_mut().insert(self.code);
+        response
     }
 }
 

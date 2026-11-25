@@ -1,8 +1,9 @@
 //! HTML pages (rendered on the server with askama) and `/static/…` files.
 
 use askama::Template;
-use axum::extract::Path;
-use axum::http::{HeaderValue, StatusCode, header};
+use axum::extract::{Path, Request};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::middleware::Next;
 use axum::response::{Html, IntoResponse, Response};
 
 use crate::assets;
@@ -93,6 +94,77 @@ pub fn not_found_page() -> Response {
             message: "Đường dẫn này không có trên PasteGo. Về trang chủ để dán link video.",
         },
     )
+}
+
+/// Middleware for `/dl` and `/zip`: when a **person opened the link in the
+/// browser** (tapped a download button, opened an old link from history)
+/// and it fails, answer with a readable page instead of raw JSON. Requests
+/// made by our own JavaScript (`fetch`) still get the JSON error.
+pub async fn html_errors_for_browsers(request: Request, next: Next) -> Response {
+    let navigation = is_browser_navigation(request.headers());
+    let response = next.run(request).await;
+    if !navigation {
+        return response;
+    }
+    let Some(&code) = response.extensions().get::<ErrorCode>() else {
+        return response; // a file, or an error without our code
+    };
+    let (heading, message) = download_error_text(code);
+    let mut page = render(
+        response.status(),
+        &ErrorPage {
+            layout: Layout::new(),
+            status: response.status().as_u16(),
+            heading,
+            message,
+        },
+    );
+    if let Some(retry) = response.headers().get(header::RETRY_AFTER) {
+        page.headers_mut()
+            .insert(header::RETRY_AFTER, retry.clone());
+    }
+    page
+}
+
+/// "Is this the browser loading a page?" — `Sec-Fetch-Mode: navigate` (all
+/// current browsers), or for old ones, an `Accept` asking for HTML. `fetch()`
+/// sends `cors`/`same-origin` and `Accept: */*`.
+fn is_browser_navigation(headers: &HeaderMap) -> bool {
+    let get = |name| headers.get(name).and_then(|v| v.to_str().ok());
+    match get("sec-fetch-mode") {
+        Some(mode) => mode == "navigate",
+        None => get("accept").is_some_and(|accept| accept.contains("text/html")),
+    }
+}
+
+/// Heading + advice for a failed download, in the words of a person.
+fn download_error_text(code: ErrorCode) -> (&'static str, &'static str) {
+    match code {
+        ErrorCode::TokenExpired => (
+            "Link tải đã hết hạn",
+            "Link tải chỉ dùng được trong 60 phút. Về trang chủ, dán lại link bài đăng để lấy link mới.",
+        ),
+        ErrorCode::InvalidToken => (
+            "Link tải không hợp lệ",
+            "Link có thể đã bị cắt mất một phần. Về trang chủ, dán lại link bài đăng để lấy link mới.",
+        ),
+        ErrorCode::TooManyDownloads => (
+            "Đang tải nhiều file cùng lúc",
+            "Chờ các file đang tải xong rồi thử lại.",
+        ),
+        ErrorCode::TooLarge => (
+            "File quá lớn",
+            "File này vượt giới hạn dung lượng của PasteGo. Thử chọn chất lượng thấp hơn.",
+        ),
+        ErrorCode::Busy | ErrorCode::RateLimited => (
+            "Máy chủ đang bận",
+            "Thử lại sau ít phút, hoặc chọn bản không phải HD.",
+        ),
+        other => (
+            other.user_message(),
+            "Về trang chủ, dán lại link bài đăng rồi thử lại.",
+        ),
+    }
 }
 
 /// `GET /static/{file}` — hashed files, cached forever by browsers.

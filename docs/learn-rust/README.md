@@ -26,6 +26,7 @@ Viết dần theo [plan Phase 2](../phases/phase-2-plan.md). Mỗi bài có thê
 |---|---|---|
 | [M10 — Khung trang SSR & tài nguyên tĩnh](phase-2/m10-khung-trang.md) | M10 | askama (`#[derive(Template)]`, `extends`/`block`, escape, `\|safe`), `include_str!`/`include_bytes!`, `LazyLock`, sha2 + hex, router con có lớp riêng, extractor `Uri`, `is_some_and`, `&impl Trait` · Web: CSP hash, cấm `style=""`, tên file có hash + `immutable`, không nén `/dl` |
 | [M11 — Dán nguyên tin nhắn](phase-2/m11-dan-tin-nhan.md) | M11 | `split` với closure, `find_map`, `.ok()`, `impl Iterator`, `is_char_boundary`, let-else, đổi chữ ký hàm để giữ giá trị · Web: `<template>` + `textContent`, khối JSON chữ giao diện, `AbortController`, `Retry-After`, Playwright với API giả |
+| [M12 — Kết quả & tải từng file](phase-2/m12-ket-qua.md) | M12 | response extensions (type map, turbofish `get::<T>()`), `from_fn` middleware không state, thứ tự đọc request trước `next.run`, `match` trả tuple, `let Some(&x)` · Web: `Sec-Fetch-Mode` + content negotiation, `Content-Disposition` vs thuộc tính `download`, làm mới link trước hạn, `referrerpolicy`, `aspect-ratio` chống CLS |
 
 ## Cách đọc
 

@@ -64,7 +64,22 @@
       "waitSeconds": "Thử lại được sau {n} giây.",
       "waitDone": "Giờ bạn có thể thử lại.",
       "pasteDenied": "Trình duyệt không cho đọc bộ nhớ tạm. Hãy giữ vào ô nhập rồi chọn Dán.",
-      "gotLink": "Đã lấy link:"
+      "gotLink": "Đã lấy link:",
+      "refreshing": "Đang làm mới link…",
+      "kindVideo": "Video",
+      "kindImage": "Ảnh",
+      "kindAudio": "Nhạc",
+      "countVideo": "{n} video",
+      "countImage": "{n} ảnh",
+      "dlVideo": "Tải video {label}",
+      "dlImage": "Tải ảnh",
+      "dlAudio": "Tải nhạc (MP3)",
+      "dlTile": "Tải",
+      "tileName": "{kind} {n}",
+      "bgMusic": "Nhạc nền",
+      "zipAll": "Tải tất cả ({n} file, ZIP)",
+      "noSound": "không có tiếng",
+      "compatNote": "Có thể không xem được trên một số máy (iPhone đời cũ)."
     }
     </script>
 
@@ -83,10 +98,42 @@
     <template id="tpl-result">
       <article class="result">
         <p class="got"><span class="got-label"></span> <span class="mark got-url"></span></p>
-        <div class="result-body">
-          <p class="title"></p>
-          <p class="author"></p>
+        <div class="media">
+          <div class="thumb"><img alt="" referrerpolicy="no-referrer" decoding="async"><span class="dur"></span></div>
+          <div class="meta">
+            <span class="kind"></span>
+            <p class="title"></p>
+            <p class="author"></p>
+          </div>
         </div>
+        <div class="grid" hidden></div>
+        <div class="extras"></div>
+        <div class="actions"></div>
+        <details class="more" hidden>
+          <summary>Chất lượng khác</summary>
+          <ul class="formats"></ul>
+        </details>
       </article>
+    </template>
+
+    <template id="tpl-tile">
+      <figure class="tile">
+        <div class="thumb"><img alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async"><span class="tile-kind"></span></div>
+        <a class="btn btn-quiet tile-dl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-5-5m5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tile-dl-label"></span><span class="sr-only tile-name"></span></a>
+      </figure>
+    </template>
+
+    <template id="tpl-audio">
+      <div class="audio-row">
+        <span class="audio-name"></span>
+        <a class="btn btn-quiet audio-dl"></a>
+      </div>
+    </template>
+
+    <template id="tpl-format">
+      <li>
+        <a class="format-link"><span class="format-name"></span> <span class="format-size"></span></a>
+        <p class="note" hidden></p>
+      </li>
     </template>
 {% endblock %}

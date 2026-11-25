@@ -1,6 +1,6 @@
 # Phase 2 — Giao diện mobile-first + PWA · Kế hoạch
 
-> Trạng thái: **Đã chốt — đang làm** (xong: M10, M11) · Cách làm: (A) từng milestone + ghi chú học ([docs/learn-rust/phase-2/](../learn-rust/)), commit thẳng `master` (D16, D17)
+> Trạng thái: **Đã chốt — đang làm** (xong: M10, M11, M12) · Cách làm: (A) từng milestone + ghi chú học ([docs/learn-rust/phase-2/](../learn-rust/)), commit thẳng `master` (D16, D17)
 > Dựa trên: [system-design.md](../system-design.md) v0.3 (§5.3, §6, §10–§14), [phase-1-summary.md](phase-1-summary.md) §6–§7
 > Thiết kế giao diện (bố cục, màu, thành phần) làm cùng plugin **frontend design** khi triển khai; plan này chốt chức năng, kỹ thuật và tiêu chí.
 
@@ -142,6 +142,12 @@ video-downloader/
   1. **Phía JS**: nhớ thời điểm nhận kết quả; bấm tải khi đã quá `expires_in − 5 phút` → gọi lại `/api/resolve` rồi mới tải bằng link mới. Lúc này cache 10 phút đã hết → đây là **một lượt phân tích đầy đủ** (2–4 s, tốn 1 lượt rate limit) → hiện "Đang làm mới link…" trước khi bắt đầu tải.
   2. **Phía server**: `/dl`, `/zip` khi trình duyệt mở trực tiếp (`Sec-Fetch-Mode: navigate` hoặc `Accept` có `text/html`) và gặp lỗi → trả **trang lỗi HTML** tiếng Việt (cùng mã HTTP) với nút "Quay lại trang chủ"; `fetch()` vẫn nhận JSON như cũ.
   - Kiểm chứng trên S24 ở M16: `<a>` có/không thuộc tính `download` xử lý mã lỗi ra sao trên Chrome Android → giữ cách cho kết quả tốt nhất.
+- *Khi làm (M12) — quyết định (tự chốt theo plan, advisor quá tải):*
+  - *Link tải là `<a href>` **không** có thuộc tính `download`: thành công vẫn tải file (`Content-Disposition: attachment`), lỗi thì trình duyệt hiện trang lỗi HTML thay vì báo "tải không thành công". Kiểm lại trên S24 ở M16.*
+  - *`AppError` gắn `ErrorCode` vào **extensions** của response; middleware `html_errors_for_browsers` (bọc ngoài `limit_streams`) đổi lỗi thành trang HTML khi `Sec-Fetch-Mode: navigate`, hoặc khi không có header đó mà `Accept` có `text/html`. Giữ `Retry-After`.*
+  - *Nút chính = `formats[0]`: "Tải video {label} (size)". Ghi chú "không có tiếng" khi video `has_audio: false`. Thời lượng chỉ hiện khi bài có đúng 1 video.*
+  - *Khung thumbnail `3:4` + `object-fit: cover` cho mọi nền tảng (không biết trước tỉ lệ thật); ảnh lỗi → gỡ `<img>`, hiện nền gradient. Lưới: 2 cột khi có 2 ảnh, 3 cột từ 3 ảnh (desktop 4).*
+  - *Làm mới link: bấm tải khi đã quá `expires_in − 5 phút` → phân tích lại **đúng văn bản đã dán**, vẽ lại thẻ, bấm lại đúng lựa chọn cũ (khoá `data-dl="<item>:<format>"`).*
 - ✅ Test: `/dl/<token-sai>` với `Accept: text/html` → 400 HTML, không `Accept` → 400 JSON (giữ nguyên test Phase 1); hiển thị đúng với 6 response mẫu (fixture JSON của `/api/resolve`).
 
 ### M13 — "Lưu vào Ảnh" & "Tải tất cả"

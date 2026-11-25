@@ -800,3 +800,68 @@ async fn muxed_download_from_a_stalled_cdn_gives_up() {
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert!(!ffmpeg_running(prefix), "ffmpeg still running");
 }
+
+// ------------------------------------------------ errors seen by a person (M12)
+
+/// A download link opened by the browser itself (a tap on <a href>, an old
+/// link from history) gets a readable page; our JavaScript keeps the JSON.
+#[tokio::test]
+async fn failed_downloads_opened_in_the_browser_get_an_html_page() {
+    let state = test_state();
+    let app = build_app(state.clone());
+    let job = Job::File {
+        source: Source::Direct(Remote {
+            url: Url::parse("http://127.0.0.1:1/x").unwrap(),
+            headers: vec![],
+        }),
+        filename: "x.mp4".into(),
+        kind: MediaKind::Video,
+    };
+    let expired = state
+        .tokens
+        .issue_at(&job, pastego::token::unix_now() - 2 * 3600);
+    let expired = format!("/dl/{expired}");
+
+    let navigate = [("Sec-Fetch-Mode", "navigate"), ("Accept", "text/html")];
+    let response = get(&app, &expired, &navigate).await;
+    assert_eq!(response.status(), StatusCode::GONE);
+    assert_eq!(
+        header_of(&response, header::CONTENT_TYPE),
+        Some("text/html; charset=utf-8")
+    );
+    assert!(header_of(&response, header::CONTENT_SECURITY_POLICY).is_some());
+    let html = String::from_utf8(body_bytes(response).await.unwrap()).unwrap();
+    assert!(html.contains("Link tải đã hết hạn"), "{html}");
+
+    // Old browsers without Sec-Fetch-*: `Accept: text/html` is enough.
+    let response = get(&app, "/zip/bad", &[("Accept", "text/html,*/*")]).await;
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    let html = String::from_utf8(body_bytes(response).await.unwrap()).unwrap();
+    assert!(html.contains("Link tải không hợp lệ"));
+
+    // fetch() from our page: JSON as before, even if Accept mentions HTML.
+    for headers in [
+        &[][..],
+        &[("Sec-Fetch-Mode", "cors"), ("Accept", "text/html")][..],
+        &[("Sec-Fetch-Mode", "same-origin")][..],
+    ] {
+        let response = get(&app, &expired, headers).await;
+        assert_eq!(response.status(), StatusCode::GONE);
+        assert_eq!(error_code(response).await, "TOKEN_EXPIRED", "{headers:?}");
+    }
+}
+
+#[tokio::test]
+async fn too_many_downloads_page_keeps_retry_after() {
+    let config = Config {
+        max_streams_per_ip: 0,
+        ..Config::default()
+    };
+    let state = state_with(config, |_| {});
+    let app = build_app(state);
+    let response = get(&app, "/dl/anything", &[("Sec-Fetch-Mode", "navigate")]).await;
+    assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);
+    assert!(header_of(&response, header::RETRY_AFTER).is_some());
+    let html = String::from_utf8(body_bytes(response).await.unwrap()).unwrap();
+    assert!(html.contains("Đang tải nhiều file cùng lúc"));
+}

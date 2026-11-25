@@ -22,7 +22,7 @@ use std::sync::Arc;
 
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
-use axum::middleware::from_fn_with_state;
+use axum::middleware::{from_fn, from_fn_with_state};
 use axum::routing::{get, post};
 use tower_http::compression::CompressionLayer;
 
@@ -104,7 +104,9 @@ pub fn build_app(state: AppState) -> Router {
     let downloads = Router::new()
         .route("/dl/{token}", get(routes::download::download))
         .route("/zip/{token}", get(routes::zip::download_all))
-        .route_layer(from_fn_with_state(state.clone(), limits::limit_streams));
+        .route_layer(from_fn_with_state(state.clone(), limits::limit_streams))
+        // Outside the limit, so its 429 also becomes a page for a person.
+        .layer(from_fn(routes::pages::html_errors_for_browsers));
     Router::new()
         .route("/healthz", get(routes::health::healthz))
         .route("/readyz", get(routes::health::readyz))
