@@ -347,7 +347,7 @@ async fn footer_links_only_to_pages_that_exist_and_says_we_are_independent() {
         let html = text(get_from(&app, path, &[]).await).await;
         let footer = between(&html, r#"<footer class="foot">"#, "</footer>").unwrap();
         assert!(
-            footer.contains("không liên kết với Meta (Facebook, Instagram) hay TikTok / ByteDance"),
+            footer.contains("không liên kết với Meta hay TikTok / ByteDance"),
             "{path}"
         );
         for link in footer.split("href=\"").skip(1) {
