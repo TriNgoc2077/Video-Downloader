@@ -24,7 +24,11 @@ module.exports = defineConfig({
   },
   projects: [
     { name: 'android', use: { ...devices['Galaxy S24'] } },
-    { name: 'iphone', use: { ...devices['iPhone 15'] } },
+    // WebKit: once a service worker controls the page, page.route() no longer
+    // sees its requests, even those the worker passes through (/api, /dl).
+    // The mocks need it, so the worker is blocked here; pwa.spec.js turns it
+    // back on for its own tests.
+    { name: 'iphone', use: { ...devices['iPhone 15'], serviceWorkers: 'block' } },
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: {

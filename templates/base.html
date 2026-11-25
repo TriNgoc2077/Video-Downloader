@@ -13,7 +13,8 @@
 <link rel="apple-touch-icon" href="{{ layout.apple_icon_url }}">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="PasteGo">
-{#- The CSS is inserted byte for byte: the CSP header allows exactly this text (by its sha256). #}
+{#- Both blocks are inserted byte for byte: the CSP header allows exactly this text (by its sha256). #}
+<script>{{ layout.theme_js|safe }}</script>
 <style>{{ layout.css|safe }}</style>
 <script defer src="{{ layout.app_js_url }}"></script>
 {%- block scripts %}{% endblock %}
@@ -31,7 +32,13 @@
       </svg>
       PasteGo
     </a>
-    <a class="top-link install-link" href="/huong-dan-cai-dat">Cài lên điện thoại</a>
+    <div class="top-actions">
+      <a class="top-link install-link" href="/huong-dan-cai-dat">Cài lên điện thoại</a>
+      <button class="theme-toggle" type="button" aria-pressed="false" aria-label="Giao diện tối" title="Đổi giao diện sáng / tối">
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+      </button>
+    </div>
   </header>
 
   <main id="main">

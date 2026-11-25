@@ -21,11 +21,17 @@
   --aura-2: rgb(28 124 242 / .13);
   --radius-lg: 22px;
   --radius-md: 14px;
+  /* Which icon the theme button shows (the theme it switches to). */
+  --moon: block;
+  --sun: none;
   color-scheme: light dark;
 }
 
+/* Dark theme: follows the phone, unless the visitor picked one with the
+   header button (theme.js sets data-theme on <html>). The tokens appear twice
+   because one CSS rule cannot combine a media query with a selector. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #110e26;
     --surface: #1c1838;
     --ink: #eeebff;
@@ -43,8 +49,33 @@
     --glow: 0 10px 28px -10px rgb(157 128 255 / .6);
     --aura-1: rgb(122 82 255 / .3);
     --aura-2: rgb(40 110 255 / .22);
+    --moon: none;
+    --sun: block;
   }
 }
+:root[data-theme="dark"] {
+  --bg: #110e26;
+  --surface: #1c1838;
+  --ink: #eeebff;
+  --muted: #aba5cf;
+  --line: #332d5c;
+  --on-accent: #110e26;
+  --blue: #7ba6ff;
+  --blue-soft: #1f2a55;
+  --mark: #f5d63d;
+  --on-mark: #110e26;
+  --danger: #ff8a80;
+  --danger-soft: #3a1a22;
+  --grad: linear-gradient(115deg, #b49cff 0%, #8e8cff 50%, #74b0ff 100%);
+  --grad-text: linear-gradient(100deg, #eeebff 25%, #b49cff 75%, #7ba6ff 100%);
+  --glow: 0 10px 28px -10px rgb(157 128 255 / .6);
+  --aura-1: rgb(122 82 255 / .3);
+  --aura-2: rgb(40 110 255 / .22);
+  --moon: none;
+  --sun: block;
+  color-scheme: dark;
+}
+:root[data-theme="light"] { color-scheme: light; }
 
 /* Base */
 *, *::before, *::after { box-sizing: border-box; }
@@ -71,13 +102,31 @@ h1, h2, h3 { text-wrap: balance; }
 .wrap { max-width: 34rem; margin: 0 auto; padding: 0 20px; }
 
 /* Header + footer */
-.top { display: flex; align-items: center; justify-content: space-between; min-height: 60px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; }
 .brand {
   display: inline-flex; align-items: center; gap: 8px; min-height: 48px;
   color: var(--ink); text-decoration: none;
   font-weight: 800; font-size: 1.15rem; letter-spacing: -.02em;
 }
 .brand svg { width: 28px; height: 28px; }
+.top-actions { display: flex; align-items: center; gap: 6px; }
+.install-link { white-space: nowrap; }
+@media (max-width: 359px) {
+  .top-actions { gap: 0; }
+  .top .install-link { font-size: .8rem; }
+}
+.theme-toggle {
+  display: inline-grid; place-items: center; flex: none;
+  width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--ink); cursor: pointer;
+}
+.theme-toggle svg { width: 22px; height: 22px; fill: currentColor; }
+.theme-toggle .icon-moon { display: var(--moon); }
+.theme-toggle .icon-sun { display: var(--sun); }
+.icon-sun path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+@media (hover: hover) {
+  .theme-toggle:hover { background: var(--blue-soft); }
+}
 .logo-clip { fill: var(--ink); }
 .logo-arrow { stroke: #fff; }
 .logo-dot { fill: var(--mark); }

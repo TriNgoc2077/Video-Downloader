@@ -3,13 +3,14 @@
 //! The Content-Security-Policy tells the browser which sources a page may
 //! load from. If an attacker ever got text like `<script>…</script>` into a
 //! page, the browser would refuse to run it: only our own `/static/…`
-//! scripts and our one inlined stylesheet (by hash) are allowed.
+//! scripts and our two inlined blocks (stylesheet + theme script, by hash)
+//! are allowed.
 
 use std::sync::LazyLock;
 
 use axum::http::header::{self, HeaderMap, HeaderName, HeaderValue};
 
-use crate::assets::CSS_CSP_SOURCE;
+use crate::assets::{CSS_CSP_SOURCE, THEME_CSP_SOURCE};
 use crate::stream::CDN_DOMAINS;
 
 /// The full CSP for pages, built once.
@@ -24,7 +25,7 @@ pub static CSP: LazyLock<String> = LazyLock::new(|| {
         .collect();
     [
         "default-src 'self'".to_owned(),
-        "script-src 'self'".to_owned(),
+        format!("script-src 'self' {}", *THEME_CSP_SOURCE),
         format!("style-src {}", *CSS_CSP_SOURCE),
         format!("img-src 'self' data: blob:{cdn_images}"),
         "connect-src 'self'".to_owned(),

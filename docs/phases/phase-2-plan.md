@@ -1,6 +1,6 @@
 # Phase 2 — Giao diện mobile-first + PWA · Kế hoạch
 
-> Trạng thái: **Xong phần tự động** (M10–M16, [tóm tắt](phase-2-summary.md)) — chờ checklist S24 (§5.5) và test WebKit · Cách làm: (A) từng milestone + ghi chú học ([docs/learn-rust/phase-2/](../learn-rust/)), commit thẳng `master` (D16, D17)
+> Trạng thái: **Xong** (M10–M16 + M16b nút sáng/tối, [tóm tắt](phase-2-summary.md)). Đã thử trên S24, test WebKit qua; iPhone thật hoãn · Cách làm: (A) từng milestone + ghi chú học ([docs/learn-rust/phase-2/](../learn-rust/)), commit thẳng `master` (D16, D17)
 > Dựa trên: [system-design.md](../system-design.md) v0.3 (§5.3, §6, §10–§14), [phase-1-summary.md](phase-1-summary.md) §6–§7
 > Thiết kế giao diện (bố cục, màu, thành phần) làm cùng plugin **frontend design** khi triển khai; plan này chốt chức năng, kỹ thuật và tiêu chí.
 
@@ -131,7 +131,7 @@ video-downloader/
   - *Dán (bàn phím / giữ ô nhập / nút Dán) là **tự phân tích luôn** nếu có tên miền của 3 nền tảng. Enter để gửi, Shift+Enter để xuống dòng. Nút Dán ẩn khi trình duyệt không có `clipboard.readText`.*
   - *Ô nhập không có `name`, form dùng `GET /`: không có JS thì bấm gửi chỉ tải lại trang, nội dung tin nhắn không lọt vào URL.*
   - *Tác giả hiển thị nguyên văn (TikTok là username, Facebook là tên trang): không tự thêm `@`. Mẹo "dán nguyên tin nhắn" ẩn khi đã có kết quả.*
-  - *Playwright `1.65.0` trong `tests/ui/` (3 project: `android` = Galaxy S24, `iphone` = iPhone 15/WebKit, `desktop`). Máy dev thiếu thư viện hệ thống cho WebKit → cần `sudo npx playwright install-deps webkit` một lần; tới lúc đó chạy `--project=android --project=desktop`.*
+  - *Playwright `1.65.0` trong `tests/ui/` (3 project: `android` = Galaxy S24, `iphone` = iPhone 15/WebKit, `desktop`). Máy dev thiếu thư viện hệ thống cho WebKit → cần `sudo npx playwright install-deps webkit` một lần; tới lúc đó chạy `--project=android --project=desktop`. Đã cài (2026-11-25); project `iphone` chặn service worker để API giả hoạt động (M16b).*
 - ✅ Test: `extract_url` (bảng); `api_test` thêm ca tin nhắn có link → 200 + `url` đúng, tin nhắn không link → 400; trang chủ chứa đủ `<template>`; thử 6 link mẫu + vài tin nhắn mẫu bằng Claude in Chrome (giả lập mobile).
 
 ### M12 — Kết quả & tải từng file

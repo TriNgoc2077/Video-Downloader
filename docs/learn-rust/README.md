@@ -31,6 +31,7 @@ Viết dần theo [plan Phase 2](../phases/phase-2-plan.md). Mỗi bài có thê
 | [M14 — PWA](phase-2/m14-pwa.md) | M14 | tạo file lúc khởi động (`LazyLock` + `json!` + `replace`), auto-deref trong closure, `RawQuery` + `form_urlencoded`, `Cow<str>`, `flatten` trên `Option`, `if let` trong askama + `{%- -%}` · Web: manifest + icon maskable/apple-touch, vòng đời service worker, vì sao không chặn `/dl`, Share Target |
 | [M15 — Trang hướng dẫn cài đặt](phase-2/m15-huong-dan-cai-dat.md) | M15 | thêm trang = struct + handler + route, `{% block scripts %}` · Web: Lighthouse (trung vị, đọc kết quả, những gì nó không đo), CLS, vùng chạm 48 px, `<details>` không cần JS, `beforeinstallprompt`, `display-mode: standalone` |
 | [M16 — Thử trên điện thoại thật](phase-2/m16-thu-tren-dien-thoai.md) | M16 | `tracing::trace!` có trường (`%`), `RUST_LOG` theo module, bash `trap` + `wait` · Web: secure context, tunnel HTTPS, IP client qua proxy tin cậy, cố định `TOKEN_KEY` khi thử |
+| [M16b — Giao diện sáng / tối](phase-2/m16b-giao-dien-sang-toi.md) | M16b | Hàm riêng tư dùng chung (`csp_hash`), CSP hash cho script inline · Web: tránh nháy giao diện, `data-theme` + `prefers-color-scheme`, `color-scheme`, `aria-pressed`, giới hạn `page.route` khi có service worker trên WebKit |
 
 ## Cách đọc
 

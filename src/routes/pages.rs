@@ -11,10 +11,11 @@ use crate::error::{AppError, ErrorCode};
 use crate::platform;
 use crate::security;
 
-/// What every page needs from the server: the inlined CSS and the URLs of
+/// What every page needs from the server: the inlined CSS + theme script, the URLs of
 /// the hashed files. Templates read it as `layout.…` (see `base.html`).
 pub struct Layout {
     pub css: &'static str,
+    pub theme_js: &'static str,
     pub app_js_url: &'static str,
     pub icon_url: &'static str,
     pub apple_icon_url: &'static str,
@@ -24,6 +25,7 @@ impl Layout {
     pub fn new() -> Self {
         Self {
             css: assets::CSS,
+            theme_js: assets::THEME_JS,
             app_js_url: assets::url("app.js"),
             icon_url: assets::url("icon.svg"),
             apple_icon_url: assets::url("apple-touch-180.png"),

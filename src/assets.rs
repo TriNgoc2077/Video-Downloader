@@ -1,7 +1,8 @@
 //! Static files (CSS, JS, icons) compiled into the binary.
 //!
-//! - The stylesheet is **inlined** into every page (`<style>`), so the first
-//!   paint needs no extra request. The CSP header allows it by its sha256.
+//! - The stylesheet and the small theme script are **inlined** into every
+//!   page, so the first paint needs no extra request. The CSP header allows
+//!   each by its sha256.
 //! - Every other file is served at a name that contains a hash of its
 //!   content (`/static/app.3f9a1c2b7e.js`). A new build with a changed file
 //!   gets a new name, so browsers may cache each name forever (`immutable`).
@@ -16,8 +17,19 @@ use sha2::{Digest, Sha256};
 pub const CSS: &str = include_str!("../static/app.css");
 
 /// CSP source that allows exactly [`CSS`]: `'sha256-<base64>'`.
-pub static CSS_CSP_SOURCE: LazyLock<String> =
-    LazyLock::new(|| format!("'sha256-{}'", STANDARD.encode(Sha256::digest(CSS))));
+pub static CSS_CSP_SOURCE: LazyLock<String> = LazyLock::new(|| csp_hash(CSS));
+
+/// The light/dark switch, inlined into `<head>` so a saved choice applies
+/// before the first paint (an external file would block it or come too late).
+pub const THEME_JS: &str = include_str!("../static/theme.js");
+
+/// CSP source that allows exactly [`THEME_JS`].
+pub static THEME_CSP_SOURCE: LazyLock<String> = LazyLock::new(|| csp_hash(THEME_JS));
+
+/// `'sha256-<base64>'` of an inline `<style>` / `<script>` body.
+fn csp_hash(text: &str) -> String {
+    format!("'sha256-{}'", STANDARD.encode(Sha256::digest(text)))
+}
 
 /// A static file served under `/static/`.
 #[derive(Debug)]

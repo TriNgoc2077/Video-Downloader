@@ -64,7 +64,7 @@ async fn home_page_is_html_with_title_and_description() {
     assert!(html.contains("Lấy video"));
 }
 
-/// The CSP must allow exactly the `<style>` the browser receives. Hashing
+/// The CSP must allow exactly the `<style>` (and inline `<script>`) the browser receives. Hashing
 /// the CSS file would prove nothing if the template altered it (escaping,
 /// whitespace), so hash what is actually inside `<style>…</style>`.
 #[tokio::test]
@@ -79,7 +79,14 @@ async fn csp_hash_matches_the_inlined_style() {
         csp.contains(&format!("style-src {expected}")),
         "CSP {csp:?} does not allow the inlined style ({expected})"
     );
-    assert!(csp.contains("script-src 'self'"));
+    // Same for the one inline script (the theme switch, in <head>).
+    let script = between(&html, "<script>", "</script>");
+    assert!(script.contains("pg-theme"));
+    let expected = format!("'sha256-{}'", STANDARD.encode(Sha256::digest(script)));
+    assert!(
+        csp.contains(&format!("script-src 'self' {expected}")),
+        "CSP {csp:?} does not allow the inline theme script ({expected})"
+    );
     assert!(csp.contains("https://*.fbcdn.net"));
     assert!(csp.contains("frame-ancestors 'none'"));
 }

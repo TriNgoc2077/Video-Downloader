@@ -10,7 +10,7 @@ use axum::response::{IntoResponse, Response};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 
-use crate::assets::{self, CSS_CSP_SOURCE, SW_TEMPLATE};
+use crate::assets::{self, CSS_CSP_SOURCE, SW_TEMPLATE, THEME_CSP_SOURCE};
 use crate::security;
 
 /// Colours used before the page itself is shown (splash screen, task switcher).
@@ -50,10 +50,11 @@ static MANIFEST: LazyLock<String> = LazyLock::new(|| {
     .to_string()
 });
 
-/// The worker's version: changes whenever any cached file or the CSS changes.
+/// The worker's version: changes whenever any cached file or an inlined block changes.
 fn version() -> String {
     let mut hasher = Sha256::new();
     hasher.update(CSS_CSP_SOURCE.as_bytes());
+    hasher.update(THEME_CSP_SOURCE.as_bytes());
     for asset in assets::all() {
         hasher.update(asset.url.as_bytes());
     }

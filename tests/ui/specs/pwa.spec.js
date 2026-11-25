@@ -2,8 +2,12 @@
 const { test, expect } = require('@playwright/test');
 const { openHome, cspGuard, mockCdn, mockResolve, videoResponse } = require('./helpers');
 
-test('the service worker installs and serves the offline page without network', async ({ page, context, browserName }) => {
-  test.skip(browserName === 'webkit', 'Playwright WebKit has no service workers');
+test.describe('service worker', () => {
+// The iphone project blocks workers (see playwright.config.js); these tests
+// mock nothing, so they can run with it.
+test.use({ serviceWorkers: 'allow' });
+
+test('installs and serves the offline page without network', async ({ page, context }) => {
   const checkCsp = await cspGuard(page);
   await page.goto('/');
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -16,8 +20,7 @@ test('the service worker installs and serves the offline page without network', 
   await checkCsp();
 });
 
-test('API calls are not answered by the service worker', async ({ page, context, browserName }) => {
-  test.skip(browserName === 'webkit', 'Playwright WebKit has no service workers');
+test('does not answer API calls', async ({ page, context }) => {
   await page.goto('/');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
@@ -29,6 +32,7 @@ test('API calls are not answered by the service worker', async ({ page, context,
   );
   expect(outcome).toBe('network error');
   await context.setOffline(false);
+});
 });
 
 test('opened from Share: the link is filled in, analysed, and the URL cleaned', async ({ page }) => {
