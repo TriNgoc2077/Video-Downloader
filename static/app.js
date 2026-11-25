@@ -7,6 +7,15 @@
 // - No style="" (CSP): classes, `hidden`, or el.style.x (CSSOM) only.
 // - All visible text comes from the page (#pg-text JSON, <template>s).
 
+// Installable app (PWA): the worker caches /static and an offline page only.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      /* no PWA (e.g. private mode): the site works the same */
+    });
+  });
+}
+
 (() => {
   const $ = (id) => document.getElementById(id);
   const form = $('resolve-form');
@@ -429,6 +438,15 @@
     const [index, format] = key.split(':').map(Number);
     const item = (data.items ?? []).find((it) => it.index === index);
     return item?.formats?.[format]?.download_url ?? null;
+  }
+
+  // Opened from "Share → PasteGo" (/share?text=…): the server put the link
+  // it found in the box. Clean the address bar (the shared message was in
+  // it), then start like a paste.
+  if (location.pathname === '/share') history.replaceState(null, '', '/');
+  if (form.dataset.autostart === '1' && input.value.trim()) {
+    grow();
+    resolve(input.value.trim());
   }
 
   // ---------------------------------------------------------------- save.js

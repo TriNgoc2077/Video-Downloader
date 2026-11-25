@@ -225,3 +225,113 @@ async fn home_page_carries_the_script_text_and_templates() {
     let textarea = between(&html, "<textarea", ">");
     assert!(!textarea.contains("name="), "{textarea}");
 }
+
+// ------------------------------------------------------------------ PWA (M14)
+
+#[tokio::test]
+async fn manifest_describes_an_installable_app_with_a_share_target() {
+    let response = get("/manifest.webmanifest", &[]).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        header_of(&response, &header::CONTENT_TYPE),
+        "application/manifest+json"
+    );
+    assert_eq!(header_of(&response, &header::CACHE_CONTROL), "no-cache");
+    let manifest: serde_json::Value = serde_json::from_str(&text(response).await).unwrap();
+
+    assert_eq!(manifest["short_name"], "PasteGo");
+    assert_eq!(manifest["lang"], "vi");
+    assert_eq!(manifest["display"], "standalone");
+    assert_eq!(manifest["share_target"]["action"], "/share");
+    assert_eq!(manifest["share_target"]["method"], "GET");
+    assert_eq!(manifest["share_target"]["params"]["text"], "text");
+
+    let icons = manifest["icons"].as_array().unwrap();
+    assert!(icons.iter().any(|i| i["purpose"] == "maskable"));
+    for icon in icons {
+        let src = icon["src"].as_str().unwrap();
+        let response = get(src, &[]).await;
+        assert_eq!(response.status(), StatusCode::OK, "{src}");
+        assert_eq!(header_of(&response, &header::CONTENT_TYPE), "image/png");
+    }
+}
+
+#[tokio::test]
+async fn pages_link_the_manifest_and_apple_icon() {
+    let html = text(get("/", &[]).await).await;
+    assert!(html.contains(r#"<link rel="manifest" href="/manifest.webmanifest">"#));
+    let apple = between(&html, r#"<link rel="apple-touch-icon" href=""#, r#"""#).to_owned();
+    assert_eq!(get(&apple, &[]).await.status(), StatusCode::OK);
+}
+
+#[tokio::test]
+async fn service_worker_is_fresh_and_never_touches_api_or_downloads() {
+    let response = get("/sw.js", &[]).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        header_of(&response, &header::CONTENT_TYPE),
+        "text/javascript; charset=utf-8"
+    );
+    assert_eq!(header_of(&response, &header::CACHE_CONTROL), "no-cache");
+    let sw = text(response).await;
+    assert!(!sw.contains("__VERSION__") && !sw.contains("__PRECACHE__"));
+    assert!(sw.contains(r"const BYPASS = /^\/(api|dl|zip|share)(\/|$)/;"));
+
+    // It precaches the very script the pages use.
+    let html = text(get("/", &[]).await).await;
+    let js = between(&html, r#"<script defer src=""#, r#"""#).to_owned();
+    assert!(sw.contains(&js), "{js} not precached");
+}
+
+#[tokio::test]
+async fn offline_page_exists_for_the_service_worker() {
+    let response = get("/offline", &[]).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let html = text(response).await;
+    assert!(html.contains("không có mạng"));
+    assert!(html.contains(r#"<meta name="robots" content="noindex">"#));
+}
+
+#[tokio::test]
+async fn share_fills_in_the_link_found_in_the_shared_text() {
+    // What Android sends for "Share → PasteGo" from TikTok: the link is
+    // inside `text`, with words (and here, an attempt at HTML) around it.
+    let query = "title=TikTok&text=xem%20n%C3%A0y%20%3Cscript%3Ealert(1)%3C%2Fscript%3E%20https%3A%2F%2Fvt.tiktok.com%2FZSa1b2%2F%20h%C3%A0i%20qu%C3%A1";
+    let response = get(&format!("/share?{query}"), &[]).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let html = text(response).await;
+
+    let textarea = between(&html, "<textarea", "</textarea>");
+    assert!(
+        textarea.ends_with(">https://vt.tiktok.com/ZSa1b2/"),
+        "{textarea}"
+    );
+    assert!(html.contains(r#"data-autostart="1""#));
+    assert!(!html.contains("<script>alert"));
+    assert!(html.contains(r#"<meta name="robots" content="noindex">"#));
+}
+
+#[tokio::test]
+async fn share_without_a_link_says_so() {
+    for query in [
+        "text=ch%E1%BB%89%20l%C3%A0%20ch%E1%BB%AF",
+        "",
+        "text=%ZZbroken",
+    ] {
+        let response = get(&format!("/share?{query}"), &[]).await;
+        assert_eq!(response.status(), StatusCode::OK, "{query}");
+        let html = text(response).await;
+        assert!(html.contains("Không tìm thấy link"), "{query}");
+        assert!(!html.contains("data-autostart"), "{query}");
+    }
+}
+
+#[tokio::test]
+async fn home_page_is_not_noindex() {
+    let html = text(get("/", &[]).await).await;
+    assert!(!html.contains("noindex"));
+    // And its status box starts empty (no server-side notice).
+    assert!(
+        html.contains(r#"<div id="status" class="status" role="status" aria-live="polite"></div>"#)
+    );
+}

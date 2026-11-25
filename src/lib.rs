@@ -95,6 +95,10 @@ pub const MAX_RESOLVE_BODY: usize = 16 * 1024;
 pub fn build_app(state: AppState) -> Router {
     let pages = Router::new()
         .route("/", get(routes::pages::home))
+        .route("/share", get(routes::pages::share))
+        .route("/offline", get(routes::pages::offline))
+        .route("/manifest.webmanifest", get(routes::pwa::manifest))
+        .route("/sw.js", get(routes::pwa::service_worker))
         .route("/static/{file}", get(routes::pages::asset))
         .layer(CompressionLayer::new());
     let resolve = Router::new()

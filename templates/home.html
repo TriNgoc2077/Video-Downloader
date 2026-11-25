@@ -3,6 +3,12 @@
 {% block title %}PasteGo: tải video TikTok, Instagram, Facebook về điện thoại{% endblock %}
 {% block description %}Dán link hoặc cả tin nhắn có link để lưu video, ảnh và nhạc từ TikTok, Instagram, Facebook về điện thoại. Không cần đăng nhập, không cần cài app.{% endblock %}
 
+{% block meta %}
+{%- if noindex %}
+<meta name="robots" content="noindex">
+{%- endif %}
+{%- endblock %}
+
 {% block content %}
     <section class="hero">
       <div class="hero-copy">
@@ -11,10 +17,10 @@
       </div>
 
       <div class="hero-tool">
-        <form class="slot" id="resolve-form" method="get" action="/" novalidate>
+        <form class="slot" id="resolve-form" method="get" action="/" novalidate{% if autostart %} data-autostart="1"{% endif %}>
           <label class="sr-only" for="link-input">Link hoặc tin nhắn có link</label>
           {#- No `name`: without JavaScript nothing pasted ends up in a URL. #}
-          <textarea id="link-input" rows="2" maxlength="4000" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Dán link hoặc cả tin nhắn có link"></textarea>
+          <textarea id="link-input" rows="2" maxlength="4000" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Dán link hoặc cả tin nhắn có link">{{ prefill }}</textarea>
           <div class="slot-actions">
             <button class="btn btn-quiet" id="paste-btn" type="button" hidden>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5H5v15h14V5h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
@@ -26,7 +32,11 @@
 
         <noscript><p class="alert">PasteGo cần JavaScript để lấy video. Hãy bật JavaScript cho trang này rồi tải lại.</p></noscript>
 
-        <div id="status" class="status" role="status" aria-live="polite"></div>
+        <div id="status" class="status" role="status" aria-live="polite">
+          {%- if let Some(notice) = notice -%}
+          <div class="alert" role="alert"><p class="alert-title">{{ notice }}</p><p class="alert-hint">Trong app, bấm Chia sẻ rồi Sao chép liên kết, sau đó dán vào đây.</p></div>
+          {%- endif -%}
+        </div>
         <div id="result" class="result-area"></div>
 
         <div class="tip" id="tip">

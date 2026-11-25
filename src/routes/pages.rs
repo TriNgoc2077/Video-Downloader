@@ -1,13 +1,14 @@
 //! HTML pages (rendered on the server with askama) and `/static/…` files.
 
 use askama::Template;
-use axum::extract::{Path, Request};
+use axum::extract::{Path, RawQuery, Request};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{Html, IntoResponse, Response};
 
 use crate::assets;
 use crate::error::{AppError, ErrorCode};
+use crate::platform;
 use crate::security;
 
 /// What every page needs from the server: the inlined CSS and the URLs of
@@ -16,6 +17,7 @@ pub struct Layout {
     pub css: &'static str,
     pub app_js_url: &'static str,
     pub icon_url: &'static str,
+    pub apple_icon_url: &'static str,
 }
 
 impl Layout {
@@ -24,6 +26,7 @@ impl Layout {
             css: assets::CSS,
             app_js_url: assets::url("app.js"),
             icon_url: assets::url("icon.svg"),
+            apple_icon_url: assets::url("apple-touch-180.png"),
         }
     }
 }
@@ -42,6 +45,14 @@ pub struct HomePage {
     /// `{"saveJs": "/static/save.<hash>.js"}` for the script, already made
     /// safe to sit inside `<script type="application/json">`.
     pub config_json: String,
+    /// Text already in the box (a link shared from another app).
+    pub prefill: String,
+    /// Start the analysis as soon as the page is ready (`/share`).
+    pub autostart: bool,
+    /// A message shown above the box from the start.
+    pub notice: Option<&'static str>,
+    /// `/share?…` pages are one person's shared link: keep them out of search.
+    pub noindex: bool,
 }
 
 impl HomePage {
@@ -50,6 +61,10 @@ impl HomePage {
         Self {
             layout: Layout::new(),
             config_json: script_json(&config),
+            prefill: String::new(),
+            autostart: false,
+            notice: None,
+            noindex: false,
         }
     }
 }
@@ -104,6 +119,59 @@ pub fn render(status: StatusCode, page: &impl Template) -> Response {
 /// `GET /`
 pub async fn home() -> Response {
     render(StatusCode::OK, &HomePage::new())
+}
+
+/// `GET /share?url=…&text=…&title=…` — where Android sends "Share → PasteGo"
+/// (manifest `share_target`).
+///
+/// Apps put the link in different fields, often inside a sentence, so all
+/// three are searched with [`platform::extract_url`]. The page then starts
+/// the usual analysis from JavaScript: it goes through `/api/resolve` and its
+/// rate limit like any paste; nothing is fetched from here.
+pub async fn share(RawQuery(query): RawQuery) -> Response {
+    let mut fields = [None, None, None]; // url, text, title
+    for (key, value) in url::form_urlencoded::parse(query.unwrap_or_default().as_bytes()) {
+        let slot = match key.as_ref() {
+            "url" => 0,
+            "text" => 1,
+            "title" => 2,
+            _ => continue,
+        };
+        fields[slot] = Some(value.into_owned());
+    }
+    let shared = fields.into_iter().flatten().collect::<Vec<_>>().join("\n");
+
+    let mut page = HomePage::new();
+    page.noindex = true;
+    match platform::extract_url(&shared) {
+        Ok(link) => {
+            page.prefill = link.to_string();
+            page.autostart = true;
+        }
+        Err(_) => {
+            page.notice = Some(
+                "Không tìm thấy link Instagram, Facebook hoặc TikTok trong nội dung được chia sẻ.",
+            );
+        }
+    }
+    render(StatusCode::OK, &page)
+}
+
+/// `templates/offline.html`
+#[derive(Template)]
+#[template(path = "offline.html")]
+pub struct OfflinePage {
+    pub layout: Layout,
+}
+
+/// `GET /offline` — what the service worker shows when there is no network.
+pub async fn offline() -> Response {
+    render(
+        StatusCode::OK,
+        &OfflinePage {
+            layout: Layout::new(),
+        },
+    )
 }
 
 /// The HTML 404 for paths a person might open in a browser.

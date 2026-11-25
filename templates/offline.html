@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Không có mạng | PasteGo{% endblock %}
+{% block description %}PasteGo cần kết nối mạng để lấy video.{% endblock %}
+{% block meta %}
+<meta name="robots" content="noindex">
+{%- endblock %}
+
+{% block content %}
+    <section class="oops">
+      <h1>Bạn đang không có mạng</h1>
+      <p class="oops-msg">PasteGo cần kết nối để lấy video. Bật Wi-Fi hoặc dữ liệu di động rồi thử lại.</p>
+      <a class="btn btn-primary" href="/">Thử lại</a>
+    </section>
+{% endblock %}

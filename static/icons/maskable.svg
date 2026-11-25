@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Full-bleed square for "maskable" (Android crops it to its own shape)
+       and apple-touch-icon (iOS rounds the corners). The logo stays inside
+       the central safe zone (a circle of 80% of the width). -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6a2bf0"/>
+      <stop offset="1" stop-color="#1a6fe0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#g)"/>
+  <g transform="translate(256 256) scale(9) translate(-16.75 -15.5)">
+    <rect x="3" y="5" width="22" height="24" rx="6" fill="#fff"/>
+    <rect x="9" y="2" width="10" height="6" rx="3" fill="#1b1640"/>
+    <path d="M14 13v9m0 0-4-4m4 4 4-4" stroke="#5a2be2" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="26" cy="24" r="4.5" fill="#ffe04a"/>
+  </g>
+</svg>

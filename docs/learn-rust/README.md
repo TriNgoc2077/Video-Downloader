@@ -28,6 +28,7 @@ Viết dần theo [plan Phase 2](../phases/phase-2-plan.md). Mỗi bài có thê
 | [M11 — Dán nguyên tin nhắn](phase-2/m11-dan-tin-nhan.md) | M11 | `split` với closure, `find_map`, `.ok()`, `impl Iterator`, `is_char_boundary`, let-else, đổi chữ ký hàm để giữ giá trị · Web: `<template>` + `textContent`, khối JSON chữ giao diện, `AbortController`, `Retry-After`, Playwright với API giả |
 | [M12 — Kết quả & tải từng file](phase-2/m12-ket-qua.md) | M12 | response extensions (type map, turbofish `get::<T>()`), `from_fn` middleware không state, thứ tự đọc request trước `next.run`, `match` trả tuple, `let Some(&x)` · Web: `Sec-Fetch-Mode` + content negotiation, `Content-Disposition` vs thuộc tính `download`, làm mới link trước hạn, `referrerpolicy`, `aspect-ratio` chống CLS |
 | [M13 — Lưu vào Ảnh & Tải tất cả](phase-2/m13-luu-vao-anh.md) | M13 | `serde_json::json!`, JSON an toàn trong `<script>` (`<`), `new()` + `impl Default` · Web: Web Share với file, user activation (2 lần bấm), `ReadableStream` + tiến độ, xử lý `410`/`429` giữa chừng, `import()` động, `<dialog>` |
+| [M14 — PWA](phase-2/m14-pwa.md) | M14 | tạo file lúc khởi động (`LazyLock` + `json!` + `replace`), auto-deref trong closure, `RawQuery` + `form_urlencoded`, `Cow<str>`, `flatten` trên `Option`, `if let` trong askama + `{%- -%}` · Web: manifest + icon maskable/apple-touch, vòng đời service worker, vì sao không chặn `/dl`, Share Target |
 
 ## Cách đọc
 

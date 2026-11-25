@@ -48,7 +48,30 @@ const SOURCES: &[(&str, &[u8], &str)] = &[
         include_bytes!("../static/icons/icon.svg"),
         "image/svg+xml",
     ),
+    (
+        "icon-192.png",
+        include_bytes!("../static/icons/icon-192.png"),
+        "image/png",
+    ),
+    (
+        "icon-512.png",
+        include_bytes!("../static/icons/icon-512.png"),
+        "image/png",
+    ),
+    (
+        "maskable-512.png",
+        include_bytes!("../static/icons/maskable-512.png"),
+        "image/png",
+    ),
+    (
+        "apple-touch-180.png",
+        include_bytes!("../static/icons/apple-touch-180.png"),
+        "image/png",
+    ),
 ];
+
+/// The service worker source; `pwa.rs` fills in its version and file list.
+pub const SW_TEMPLATE: &str = include_str!("../static/sw.js");
 
 /// Hex digits of the content hash kept in file names (40 bits: plenty to
 /// tell two versions of one file apart).
@@ -90,6 +113,11 @@ pub fn url(name: &str) -> &'static str {
         .find(|a| a.name == name)
         .map(|a| a.url.as_str())
         .unwrap_or_else(|| panic!("unknown static asset {name:?}"))
+}
+
+/// Every hashed file (the service worker caches some of them up front).
+pub fn all() -> &'static [Asset] {
+    &ASSETS
 }
 
 /// The asset behind a requested file name (`"app.3f9a1c2b7e.js"`), if any.

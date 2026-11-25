@@ -1,6 +1,6 @@
 # Phase 2 — Giao diện mobile-first + PWA · Kế hoạch
 
-> Trạng thái: **Đã chốt — đang làm** (xong: M10, M11, M12, M13) · Cách làm: (A) từng milestone + ghi chú học ([docs/learn-rust/phase-2/](../learn-rust/)), commit thẳng `master` (D16, D17)
+> Trạng thái: **Đã chốt — đang làm** (xong: M10, M11, M12, M13, M14) · Cách làm: (A) từng milestone + ghi chú học ([docs/learn-rust/phase-2/](../learn-rust/)), commit thẳng `master` (D16, D17)
 > Dựa trên: [system-design.md](../system-design.md) v0.3 (§5.3, §6, §10–§14), [phase-1-summary.md](phase-1-summary.md) §6–§7
 > Thiết kế giao diện (bố cục, màu, thành phần) làm cùng plugin **frontend design** khi triển khai; plan này chốt chức năng, kỹ thuật và tiêu chí.
 
@@ -173,6 +173,11 @@ video-downloader/
   - Lúc cài: cache trang offline + tài nguyên tĩnh có hash (danh sách do server chèn vào `sw.js` lúc phục vụ, kèm số phiên bản = hash build) → **bản mới tự thay bản cũ**, cache cũ bị xoá ở `activate`.
   - `fetch`: chỉ xử lý **GET cùng origin**; `/static/*` → cache trước; điều hướng trang → mạng trước, mất mạng → `offline.html`. **Bỏ qua hoàn toàn** `/api/`, `/dl/`, `/zip/`, `/share` (không gọi `respondWith`) để không làm hỏng stream file lớn.
 - `GET /share?url=&text=&title=`: ghép `url` + `text` + `title` rồi chạy `extract_url` (app IG/TikTok hay để link trong `text`, kèm lời nhắn) → render trang chủ với link **điền sẵn** + cờ tự phân tích → JS gọi `/api/resolve` như bình thường (**qua rate limit**; `/share` không tự phân tích ở server). Không tìm thấy link → trang chủ + "Không tìm thấy link trong nội dung chia sẻ". Giá trị điền sẵn được askama escape.
+- *Khi làm (M14) — quyết định (tự chốt theo plan):*
+  - *Icon vẽ bằng Chrome headless trong `make-icons.sh`: bộ vẽ SVG của ImageMagick bỏ gradient và nét (ra icon đen). `maskable.svg` riêng (nền tràn viền, logo trong vùng an toàn 80%), dùng cho cả `apple-touch-icon` (đã phủ nền `#6a2bf0`).*
+  - *Manifest và `sw.js` được tạo lúc khởi động (`LazyLock`) từ tên file có hash; `theme_color #6a2bf0`, `background_color #f5f4fe`, `id "/"`. Version của worker = hash(CSS + tên mọi file tĩnh). Precache: `/offline`, `app.js`, `icon.svg`; `skipWaiting` + `clients.claim`.*
+  - *Trang offline là route `/offline` (noindex) thay vì file tĩnh, để dùng chung layout + CSS (CSP hash vẫn khớp vì cache giữ cả header).*
+  - *`/share`: đọc query bằng `RawQuery` + `form_urlencoded` (query hỏng vẫn ra trang), ghép `url`, `text`, `title` rồi `extract_url`. Thấy link thì điền **link đã chuẩn hoá** + `data-autostart`; không thấy thì thông báo, không điền lại văn bản. Trang `/share` là `noindex`; JS xoá query khỏi thanh địa chỉ.*
 - ✅ Test: manifest / `sw.js` đúng `Content-Type` + `Cache-Control`; `/share?text=xem này <script>… https://vt.tiktok.com/x hài quá` → điền đúng URL, không lọt HTML; DevTools (qua Claude in Chrome): manifest hợp lệ, SW đăng ký được, offline trả trang offline, request `/dl` không đi qua SW.
 
 ### M15 — Trang hướng dẫn cài đặt + hoàn thiện
