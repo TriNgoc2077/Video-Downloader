@@ -1,6 +1,6 @@
 # Phase 3 — Trang pháp lý + nền tảng SEO · Kế hoạch
 
-> Trạng thái: **Đang làm** (duyệt 2026-11-25; chạy liền M17–M21, không dừng giữa các bước) · Cách làm: (A) từng milestone + ghi chú học ([docs/learn-rust/phase-3/](../learn-rust/)), commit thẳng `master` (D16, D17)
+> Trạng thái: **Xong ở máy local** (2026-11-25; chạy liền M17–M21) · Tóm tắt: [phase-3-summary.md](phase-3-summary.md) · Cách làm: (A) từng milestone + ghi chú học ([docs/learn-rust/phase-3/](../learn-rust/)), commit thẳng `master` (D16, D17)
 > Dựa trên: [system-design.md](../system-design.md) v0.4 (§10, §12, §13, §16, §18), [phase-2-summary.md](phase-2-summary.md) §6–§7
 > Tên miền: **pastego.site** · Email liên hệ: **contact@pastego.site** (chốt 2026-11-25)
 
@@ -161,7 +161,7 @@ video-downloader/
     - Trang chỉ dẫn luật theo **số hiệu**; nội dung cụ thể dùng: danh sách quyền (Luật 91 Điều 4 khoản 1, viết lại cho dễ đọc) và "phản hồi trong 02 ngày làm việc" (NĐ 356 Điều 5).
   - **Câu hỏi pháp lý để người đọc lại trả lời** (ghi vào §8):
     1. Xử lý IP không xin đồng ý: Luật 91 Điều 11 khoản 1 yêu cầu đồng ý **trước khi thu thập**, trừ các trường hợp Điều 19. Trang hiện chỉ nói rõ IP dùng để làm gì, không nêu căn cứ.
-    2. Máy chủ ở nước ngoài (Oracle Cloud, Phase 4): Luật 91 Điều 20 khoản 1 điểm c coi "dùng nền tảng ở ngoài lãnh thổ Việt Nam để xử lý dữ liệu cá nhân thu thập tại Việt Nam" là chuyển dữ liệu ra nước ngoài, kèm hồ sơ đánh giá tác động (Điều 20 khoản 2, 60 ngày). Miễn trừ của Điều 38 khoản 2–3 nói về doanh nghiệp nhỏ / hộ kinh doanh, không rõ có áp cho **cá nhân** vận hành không.
+    2. Máy chủ ở nước ngoài (Oracle Cloud, Phase 4): Luật 91 Điều 20 khoản 1 điểm c coi "dùng nền tảng ở ngoài lãnh thổ Việt Nam để xử lý dữ liệu cá nhân thu thập tại Việt Nam" là chuyển dữ liệu ra nước ngoài, kèm hồ sơ đánh giá tác động (Điều 20 khoản 2, 60 ngày). Miễn trừ của Điều 38 khoản 2–3 chỉ áp cho Điều 21, Điều 22 và khoản 2 Điều 33, **không có Điều 20**. Câu hỏi: Điều 20 có áp cho một **cá nhân** chạy trang miễn phí không, và nếu có thì phải làm gì.
     3. "PasteGo" + email có đủ để nêu bên kiểm soát dữ liệu không (§9 dòng 6).
   - Trang Quyền riêng tư nói **đúng** cách IP được dùng (trong bộ nhớ để đếm lượt; log chỉ có mã băm có khoá), không nói "không thu thập IP" (advisor).
   - Đã tìm và sửa 3 chỗ log có thể rò: dòng `trace` M16 (IP thật), `debug` của extractor (`%url`), `detail` của lỗi (stderr yt-dlp có link + id bài). Test bắt log ở mức `TRACE`.
@@ -211,7 +211,7 @@ video-downloader/
 - ✅ Test: bấm theo mọi link nội bộ trên mọi trang (Playwright), không có link 404; mọi `#id` trỏ tới tồn tại.
 
 - *Khi làm (M20):*
-  - FAQ có 5 nhóm, 21 câu, mỗi câu một `id`; mục lục nhóm ở đầu trang. Không dùng JSON-LD `FAQPage`.
+  - FAQ có 5 nhóm, 20 câu, mỗi câu một `id`; mục lục nhóm ở đầu trang. Không dùng JSON-LD `FAQPage`.
   - `app.js`: bảng `FAQ_LINKS` (mã lỗi → `id`), mỗi thông báo lỗi có link "Xem thêm"; lỗi tạm thời (5xx, `UPSTREAM_BLOCKED`, `TIMEOUT`, `BUSY`) cùng dẫn tới `#loi-tam-thoi`. Lỗi "không có mạng" không có link (không mở được trang khác).
   - Trang lỗi phía server (mở link `/dl` hỏng / hết hạn trong trình duyệt) cũng có link tới câu FAQ (`faq_anchor`).
   - `openLinkedAnswer()` trong `app.js` mở `<details>` theo `#id` (Chrome tự làm, trình duyệt khác chưa chắc).
@@ -231,6 +231,12 @@ video-downloader/
   - Kiểm ảnh OG bằng công cụ xem trước khi chia sẻ.
   - Chạy Rich Results Test trên URL thật.
 - `docs/phases/phase-3-summary.md`, cập nhật system-design (§10 slug đã chốt, §12, §13 log, §15 biến mới, §16), PLAN.md.
+
+- *Khi làm (M21):*
+  - `lighthouse.sh` có `DARK=1` (`--force-dark-mode`); đo 10 trang trong sitemap ở cả hai chế độ.
+  - Thử thật danh sách gỡ với yt-dlp thật: `takedown-key.sh` → thêm dòng khi server đang chạy → `451` sau 49 giây; log sạch.
+  - Claude in Chrome: 10 trang 200 + `ETag` + một `<h1>` + canonical đúng; dán link TikTok thật trên `/tai-video-tiktok` (chế độ tối) → kết quả + thumbnail thật, 0 vi phạm CSP, console sạch.
+  - Checklist trước khi lên mạng và tồn đọng pháp lý: [phase-3-summary.md](phase-3-summary.md) §6–§7.
 
 ## 5. Chiến lược test
 

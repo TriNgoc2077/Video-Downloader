@@ -43,6 +43,7 @@ Viết dần theo [plan Phase 3](../phases/phase-3-plan.md).
 | [M18 — Trang pháp lý, danh sách gỡ, log không có IP](phase-3/m18-phap-ly-go-noi-dung.md) | M18 | `RwLock` vs `Mutex`, `HashSet` của tuple (cần `Hash`), thay cả khối bằng `Arc`, `fs::metadata`, `spawn_blocking`, `self: &Arc<Self>`, mã băm có khoá, `MakeWriter` + kiểu liên kết, `set_default` + guard, struct có lifetime trong askama · Web: `451`, dữ liệu trên máy người dùng (cookie / `localStorage` / cache SW), ảnh nhúng bên thứ ba thấy IP, bảng thành thẻ trên điện thoại |
 | [M19 — Landing page theo nền tảng](phase-3/m19-landing-page.md) | M19 | askama `include` (dùng chung biến), `extends` hai tầng + block mở mới, gom trường vào struct, struct update `..Self::new()`, viết tắt tên trường, mượn `&mut` một trường, `replace_range` · Web: nghiên cứu từ khoá bằng gợi ý tìm kiếm, hứa đúng điều đã kiểm, nội dung mỏng / trùng lặp |
 | [M20 — FAQ và liên kết nội bộ](phase-3/m20-faq.md) | M20 | `match` nhiều mẫu `A \| B`, `Option::map` + `format!` (đối số vị trí + biến trong chuỗi), test chéo Rust ↔ JS bằng `include_str!` + slice theo byte · Web: `<details id>` chia sẻ được, mở theo `#…` + `hashchange`, dấu `+/−` khi `summary` là flex, không dùng `FAQPage`, liên kết nội bộ / trang mồ côi |
+| [M21 — Kiểm tra tổng](phase-3/m21-kiem-tra-tong.md) | M21 | (không Rust mới) ba lớp kiểm, bash `${VAR:+…}`, `curl -w '%{http_code}'`, chờ điều kiện thay vì `sleep` mù, bỏ mã màu ANSI khi `grep` log · Web: "sẵn sàng index" ≠ "đã được index", CrUX vs Lighthouse |
 
 ## Cách đọc
 

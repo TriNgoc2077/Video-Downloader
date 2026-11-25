@@ -1,6 +1,6 @@
 # Tài liệu thiết kế hệ thống
 
-> Phiên bản: 0.4 (sau Phase 2, chờ kiểm trên S24) · Cập nhật: 2026-11-25
+> Phiên bản: 0.5 (sau Phase 3) · Cập nhật: 2026-11-25
 > Điểm đánh dấu **[P0-VM]** còn chờ kiểm tra trên VM Oracle. Kết quả Phase 0: [phase-0-summary.md](phases/phase-0-summary.md).
 
 ## Mục lục
@@ -276,12 +276,17 @@ Stream file ZIP (không nén lại) gồm toàn bộ ảnh/video của một bà
 ### `GET /share?url=…&text=…&title=…` (PWA Share Target)
 Nhận link từ menu "Chia sẻ" của Android (sau khi cài PWA). Ghép `url`, `text`, `title` rồi `extract_url` → trang chủ với **link đã chuẩn hoá** điền sẵn + `data-autostart`; JS xoá query khỏi thanh địa chỉ rồi gọi `/api/resolve` như khi dán (cùng rate limit; `/share` không gọi extractor). Không thấy link → trang chủ + thông báo. Query hỏng vẫn ra trang (`RawQuery` + `form_urlencoded`). `noindex`.
 
-### Trang và file tĩnh (Phase 2)
+### Trang và file tĩnh (Phase 2–3)
+Mọi trang nằm trong **một danh sách** (`src/site.rs`: đường dẫn, tên, tiêu đề, mô tả, `indexable`, ngày cập nhật, cột footer). Route, footer, sitemap và test đều đọc danh sách này; route của trang được dựng từ chính danh sách. Trang trong danh sách được **dựng một lần lúc khởi động** (`src/page_cache.rs`) và trả kèm `ETag` yếu; `If-None-Match` khớp → `304` không thân (ADR-18).
+
 | Đường dẫn | Nội dung | Cache |
 |---|---|---|
-| `/` | Trang chủ (askama) | `no-cache` |
-| `/huong-dan-cai-dat` | Hướng dẫn cài PWA (Android + iPhone) | `no-cache` |
-| `/offline` | Trang service worker trả khi mất mạng (`noindex`) | `no-cache` |
+| `/` | Trang chủ: công cụ dán + "Tải theo nền tảng" | `no-cache` + `ETag` |
+| `/tai-video-tiktok`, `/tai-video-instagram`, `/tai-video-facebook` | Landing page: cùng công cụ, hướng dẫn + câu hỏi riêng | `no-cache` + `ETag` |
+| `/huong-dan-cai-dat`, `/cau-hoi-thuong-gap` | Hướng dẫn cài PWA; FAQ (mỗi câu là `<details id>`) | `no-cache` + `ETag` |
+| `/dieu-khoan-su-dung`, `/chinh-sach-quyen-rieng-tu`, `/ban-quyen`, `/lien-he` | Trang pháp lý (email, tên vận hành, giới hạn lấy từ `Config`) | `no-cache` + `ETag` |
+| `/offline` | Trang service worker trả khi mất mạng (`noindex`) | `no-cache` + `ETag` |
+| `/robots.txt`, `/sitemap.xml` | Dựng lúc khởi động từ danh sách trang + `PUBLIC_BASE_URL` | `public, max-age=3600` |
 | `/static/<tên>.<hash10>.<đuôi>` | JS, icon — gói trong binary (`include_bytes!`) | `public, max-age=31536000, immutable` |
 | `/manifest.webmanifest`, `/sw.js` | Tạo lúc khởi động từ tên file có hash | `no-cache` |
 | đường dẫn lạ | 404 **HTML**; riêng `/api/*`, `/dl/*`, `/zip/*` vẫn 404 JSON | — |
@@ -395,7 +400,7 @@ Quy tắc (đã cập nhật theo Phase 0):
 | Bản quyền / DMCA | `/ban-quyen` | `/en/copyright` |
 | Liên hệ | `/lien-he` | `/en/contact` |
 
-Slug cụ thể sẽ chốt theo nghiên cứu từ khoá ở Phase 3.
+Slug tiếng Việt đã chốt ở Phase 3 (M19) theo gợi ý tìm kiếm của Google: đúng như bảng trên. Slug tiếng Anh chốt ở Phase 5.
 
 ## 11. PWA
 
@@ -410,8 +415,10 @@ Slug cụ thể sẽ chốt theo nghiên cứu từ khoá ở Phase 3.
 
 - SSR toàn bộ nội dung; JS chỉ để gọi API và cải thiện trải nghiệm.
 - Mỗi landing page: `<title>`, meta description, H1 theo từ khoá; nội dung hướng dẫn + FAQ thật (không nhồi từ khoá).
-- `sitemap.xml` (kèm `xhtml:link` hreflang), `robots.txt` (chặn `/api/`, `/dl/`, `/thumb/`, `/share`).
-- Open Graph / Twitter card; schema.org `WebApplication` + `BreadcrumbList`. Không trông vào rich result FAQ/HowTo (Google đã hạn chế từ 2023).
+- `sitemap.xml`: đúng các trang `indexable` của danh sách trang, `<lastmod>` = ngày cập nhật nội dung (Phase 5 thêm `xhtml:link` hreflang). `robots.txt`: chặn `/api/`, `/dl/`, `/zip/`, `/thumb/`, `/share`, trỏ tới sitemap.
+- Canonical tuyệt đối từ `PUBLIC_BASE_URL` (kiểm lúc khởi động: `http(s)`, chỉ gốc tên miền); trang `noindex` (`/share`, `/offline`, lỗi) **không** có canonical / OG / JSON-LD.
+- Open Graph / Twitter card (ảnh 1200×630 `static/og/og-default.png`, vẽ từ `og.svg`); schema.org `WebApplication` (trang chủ, không đánh giá / số người dùng) + `BreadcrumbList` (trang con, khớp breadcrumb hiện trên trang). Không dùng `FAQPage` (Google chỉ hiện cho trang chính phủ / y tế từ 2023).
+- Liên kết nội bộ: footer 3 cột (Tải video · Trợ giúp · Thông tin), trang chủ → 3 landing page, landing ↔ nhau, FAQ ↔ hướng dẫn cài, thông báo lỗi → câu FAQ tương ứng.
 - Core Web Vitals: CSS inline phần trên màn hình đầu tiên, font hệ thống, ảnh có kích thước cố định, JS `defer`.
 - Tên miền riêng, không chứa nhãn hiệu của nền tảng.
 
@@ -425,6 +432,8 @@ Slug cụ thể sẽ chốt theo nghiên cứu từ khoá ở Phase 3.
 | Chèn tham số vào yt-dlp | Không nối chuỗi shell — truyền mảng tham số qua `tokio::process::Command`; URL đã chuẩn hoá |
 | Lộ IP thật của client sai / giả IP | Chỉ đọc `X-Forwarded-For` khi kết nối đến từ `TRUSTED_PROXIES` (mặc định `127.0.0.1, ::1`; Phase 4 phải đặt địa chỉ container Caddy); đọc **từ phải sang trái**, bỏ qua proxy tin cậy, lấy địa chỉ đầu tiên không tin cậy (phần bên trái do client tự viết); gặp giá trị hỏng → dùng địa chỉ socket. Mọi địa chỉ chuẩn hoá trước (`::ffff:a.b.c.d` → `a.b.c.d`). "Client" = 1 địa chỉ IPv4 hoặc 1 **mạng IPv6 /64** (một thuê bao có cả /64, đổi địa chỉ tuỳ ý). Rủi ro: nhà mạng di động VN dùng CGNAT (nhiều thuê bao chung 1 IPv4) → giới hạn có thể chặn nhầm người thật; chỉnh ở Phase 4 |
 | Lộ token qua log | Không có lớp log URI (URI của `/dl` chính là token); lớp nén chỉ bọc trang + `/static` (nén `/dl` sẽ hỏng `Range`/`Content-Length`) |
+| Log chứa dữ liệu cá nhân (Phase 3) | Không IP: `client=` là **mã băm có khoá** (sha256(khoá ngẫu nhiên lúc khởi động ‖ IP), 12 hex), đổi mỗi lần khởi động (ADR-20). Không link / id bài: lỗi của công cụ qua `log_safe` (link → `<url host>`, id sau `[TikTok]` → `<id>`). `LOG_CLIENT_IP=1` ghi IP thật, chỉ để debug (server `warn` khi bật). Test bắt log ở mức `TRACE` (`tests/log_privacy_test.rs`) |
+| Nội dung bị khiếu nại bản quyền (Phase 3) | Danh sách gỡ `TAKEDOWN_FILE` (`nền-tảng:id`), tra theo **id extractor trả về** sau khi phân tích (cả khi lấy từ cache) → `451 CONTENT_REMOVED`; đọc lại khi file đổi (kiểm mỗi 60 s), file hỏng → giữ danh sách cũ (ADR-19). `scripts/takedown-key.sh <link>` in đúng dòng cần thêm |
 | Header injection qua tên file | Lọc tên file: ASCII an toàn cho `filename`, UTF-8 percent-encode cho `filename*` |
 | Lộ khoá | `TOKEN_KEY` qua biến môi trường / Docker secret, không commit |
 | XSS | Askama tự escape; JS chỉ gán dữ liệu API bằng `textContent`; CSP chặt: `default-src 'self'`, `script-src 'self'` + **hash** của một script inline duy nhất (`theme.js`, chọn sáng/tối trước khi vẽ trang), CSS inline cũng cho phép bằng **hash** (không `'unsafe-inline'`, không thuộc tính `style=""`), `img-src 'self' data: blob:` + các host CDN **dựng từ danh sách CDN** của `src/stream/mod.rs` (thumbnail nhúng thẳng, ADR-9), `frame-ancestors 'none'`, `base-uri 'none'`; `Referrer-Policy: no-referrer`, `Permissions-Policy` tắt camera/mic/vị trí. JSON server chèn vào `<script type="application/json">` đổi `<` → `\u003c` (`script_json`). Kiểm chứng: test hash CSP từ HTML thật; Playwright bắt sự kiện `securitypolicyviolation`; thử link thật (TikTok, IG) bằng Claude in Chrome: 0 vi phạm |
@@ -446,6 +455,7 @@ Slug cụ thể sẽ chốt theo nghiên cứu từ khoá ở Phase 3.
 | `BUSY` | 503 | Hết chỗ chạy ffmpeg (bản HD ghép) sau 10s chờ | Máy chủ đang bận, thử lại sau ít phút |
 | `INVALID_TOKEN` | 400 | Token bị sửa / không giải mã được | Link tải không hợp lệ |
 | `TOKEN_EXPIRED` | 410 | Token hết hạn | (tự phân tích lại) |
+| `CONTENT_REMOVED` | 451 | Bài có trong danh sách gỡ (Phase 3) | Bài này đã được gỡ khỏi PasteGo theo yêu cầu của chủ sở hữu |
 | `INTERNAL` | 500 | Còn lại | Có lỗi xảy ra |
 
 Mẫu stderr đã gặp ở Phase 0:
@@ -494,7 +504,7 @@ flowchart LR
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
 | `BIND_ADDR` | `0.0.0.0:8080` | |
-| `PUBLIC_BASE_URL` | — | Dùng cho canonical, sitemap |
+| `PUBLIC_BASE_URL` | `http://localhost:8080` | Canonical, sitemap, ảnh OG. Phải là `http(s)://tên-miền` không có đường dẫn (sai → không khởi động); bản release còn trỏ máy local → `warn`. Production: `https://pastego.site` |
 | `TOKEN_KEY`, `TOKEN_KEY_PREVIOUS` | — | Khoá mã hoá token (32 byte, base64) |
 | `YTDLP_PATH` | `yt-dlp` | |
 | `YTDLP_MAX_CONCURRENCY` | `4` | |
@@ -506,11 +516,14 @@ flowchart LR
 | `FFMPEG_MAX_CONCURRENCY` | `4` | Số lượt ghép HD đồng thời |
 | `RATE_LIMIT_RESOLVE_PER_MIN` | `10` | |
 | `MAX_STREAMS_PER_IP` | `3` | |
-| `CONTACT_EMAIL` | `contact@pastego.site` | Hiển thị ở trang Liên hệ / DMCA (đổi trong code ở M17) |
+| `CONTACT_EMAIL` | `contact@pastego.site` | Trang Liên hệ, Bản quyền, Quyền riêng tư, Điều khoản |
+| `OPERATOR_NAME` | `PasteGo` | Tên bên vận hành / bên kiểm soát dữ liệu trên trang pháp lý |
+| `TAKEDOWN_FILE` | rỗng | Danh sách gỡ (`nền-tảng:id` mỗi dòng) |
+| `LOG_CLIENT_IP` | rỗng | `1` = ghi IP thật vào log. **Chỉ để debug**, không bao giờ trên server công khai |
 
 ## 16. Giám sát
 
-- **Log** (`tracing`, JSON): nền tảng, mã kết quả, thời gian xử lý, số byte stream; IP được băm, URL không log đầy đủ.
+- **Log** (`tracing`, JSON): nền tảng, loại link, mã kết quả, thời gian xử lý, host CDN; IP thay bằng mã băm có khoá, không link, không id bài, không token (§13). **Giữ tối đa 7 ngày** (trang Quyền riêng tư hứa; Phase 4 cấu hình xoay vòng log của Docker / journald cho đúng). Log truy cập của Caddy phải **tắt** (nó ghi IP thật + `/dl/<token>`).
 - **Canary** mỗi giờ (cron trên VM): resolve + tải 1 MB đầu của link mẫu từng nền tảng → báo qua Telegram bot/email khi trượt 2 lần liên tiếp.
 - **Chỉ số** (Phase 4+): tỉ lệ thành công theo nền tảng, p95 thời gian resolve, băng thông/ngày — đủ để biết khi nào cần scale.
 - **Analytics**: Umami hoặc Plausible tự host (không cookie).
@@ -569,3 +582,6 @@ flowchart LR
 | ADR-15 | Link tải là `<a href>` **không** thuộc tính `download` + trang lỗi HTML khi trình duyệt mở `/dl`, `/zip` (`Sec-Fetch-Mode: navigate`) | Thành công vẫn tải file (`Content-Disposition`); lỗi thì người dùng đọc được vì sao, thay vì "tải không thành công" hoặc JSON thô | Thuộc tính `download` (mất lý do lỗi); chỉ JSON |
 | ADR-16 | "Lưu vào Ảnh" = tải vào bộ nhớ bằng `fetch` rồi **bấm lần 2** mới `navigator.share`, trên mọi máy; luôn chọn bản `universal`; ≤ 150 MB | iOS mất "lượt bấm" khi tải lâu; một luồng cho mọi máy dễ test; bản h264 xem được ở mọi app Ảnh | Gọi `share` ngay sau khi tải (hỏng trên iOS); lưu bản nét nhất (VP9/AV1 không xem được trên máy cũ) |
 | ADR-17 | Service worker chỉ cache `/static` + trang offline, không chạm `/api`, `/dl`, `/zip`, `/share` | Đủ điều kiện cài PWA + offline; không rủi ro cho stream lớn và link có hạn | Cache trang chủ (bản cũ sau deploy); stream qua worker |
+| ADR-18 | Trang tĩnh dựng một lần lúc khởi động + `ETag` yếu / `304`; cache HTML ở CDN để Phase 4 (Phase 3) | Nội dung không phụ thuộc request; askama đã rẻ nên lợi chính là `304` (không gửi lại thân) và chuẩn bị cho CDN | Dựng mỗi request không `ETag`; service worker trả trang cũ trước (trang cũ trỏ tới file JS đã xoá sau deploy) |
+| ADR-19 | Danh sách gỡ là file văn bản, tra theo id của extractor, đọc lại khi đổi (Phase 3) | Ít yêu cầu, người vận hành sửa bằng tay; id duy nhất cho mọi cách viết link; không cần khởi động lại | Tra theo link (bỏ sót link rút gọn / shortcode); cơ sở dữ liệu; chỉ đọc lúc khởi động (phải khởi động lại, đứt lượt tải) |
+| ADR-20 | IP trong log = sha256 có khoá ngẫu nhiên mỗi lần chạy (Phase 3) | Vẫn nhận ra một client trong một lần chạy; không lần ngược được (băm trần thì thử hết 2³² IPv4 được); khớp trang Quyền riêng tư | Ghi IP thật; băm không khoá; bỏ hẳn (mất khả năng thấy một client lạm dụng) |

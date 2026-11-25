@@ -6,6 +6,7 @@
 #
 #   scripts/lighthouse.sh                 # every page in /sitemap.xml, 3 runs
 #   RUNS=5 scripts/lighthouse.sh /        # one page, 5 runs
+#   DARK=1 scripts/lighthouse.sh          # with the phone set to dark mode
 #
 # Needs: Chrome, and `npm install` once in tests/ui (Lighthouse is pinned there).
 set -euo pipefail
@@ -38,7 +39,7 @@ status=0
 for page in "${PAGES[@]}"; do
   for run in $(seq 1 "$RUNS"); do
     "$LH" "http://127.0.0.1:$PORT$page" --quiet \
-      --chrome-flags="--headless=new --no-first-run" \
+      --chrome-flags="--headless=new --no-first-run${DARK:+ --force-dark-mode}" \
       --only-categories=performance,accessibility,best-practices,seo \
       --output=json --output-path="$out/run-$run.json"
   done
@@ -51,7 +52,7 @@ const scores = cats.map((c) => [c, median(reports.map((r) => Math.round(r.catego
 const bytes = median(reports.map((r) => r.audits['total-byte-weight'].numericValue));
 const lcp = median(reports.map((r) => r.audits['largest-contentful-paint'].numericValue));
 const cls = median(reports.map((r) => r.audits['cumulative-layout-shift'].numericValue));
-console.log(`\n${page}  (median of ${runs})`);
+console.log(`\n${page}  (median of ${runs}${process.env.DARK ? ', dark' : ''})`);
 for (const [c, s] of scores) console.log(`  ${c.padEnd(15)} ${s}${s < 95 ? '  ← below 95' : ''}`);
 console.log(`  transferred     ${(bytes / 1024).toFixed(1)} KB`);
 console.log(`  LCP ${Math.round(lcp)} ms, CLS ${cls.toFixed(3)}`);
