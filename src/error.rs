@@ -13,6 +13,8 @@ use serde::Serialize;
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum ErrorCode {
     InvalidUrl,
+    /// A pasted message contained no Instagram / Facebook / TikTok link.
+    NoLinkFound,
     UnsupportedPlatform,
     PrivateOrLoginRequired,
     NotFound,
@@ -32,9 +34,10 @@ pub enum ErrorCode {
 impl ErrorCode {
     pub fn status(self) -> StatusCode {
         match self {
-            Self::InvalidUrl | Self::UnsupportedPlatform | Self::InvalidToken => {
-                StatusCode::BAD_REQUEST
-            }
+            Self::InvalidUrl
+            | Self::NoLinkFound
+            | Self::UnsupportedPlatform
+            | Self::InvalidToken => StatusCode::BAD_REQUEST,
             Self::PrivateOrLoginRequired => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::TokenExpired => StatusCode::GONE,
@@ -50,6 +53,9 @@ impl ErrorCode {
     pub fn user_message(self) -> &'static str {
         match self {
             Self::InvalidUrl => "Link không hợp lệ.",
+            Self::NoLinkFound => {
+                "Không tìm thấy link Instagram, Facebook hoặc TikTok trong nội dung đã dán."
+            }
             Self::UnsupportedPlatform => "Hiện chỉ hỗ trợ Instagram, Facebook và TikTok.",
             Self::PrivateOrLoginRequired => "Nội dung riêng tư hoặc cần đăng nhập, không thể tải.",
             Self::NotFound => "Không tìm thấy nội dung. Bài viết có thể đã bị xoá.",

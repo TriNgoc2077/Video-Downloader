@@ -20,16 +20,21 @@ use crate::AppState;
 use crate::error::{AppError, ErrorCode};
 use crate::filename::{download_name, zip_name};
 use crate::model::{Compat, MediaInfo, MediaItem, MediaKind, Source};
-use crate::platform::Platform;
+use crate::platform::{self, NormalizedUrl, Platform};
 use crate::token::{Job, TOKEN_TTL, ZipEntry};
 
 #[derive(Debug, Deserialize)]
 pub struct ResolveRequest {
+    /// A link, or a whole message containing one (field name kept from Phase 1).
     pub url: String,
 }
 
 #[derive(Debug, Serialize)]
 pub struct ResolveResponse {
+    /// The link we took from the pasted text (cleaned, short links not yet
+    /// opened), so the page can show "Đã lấy link: …" — it matches what the
+    /// person sees in their message.
+    pub url: String,
     pub platform: Platform,
     pub id: String,
     pub title: Option<String>,
@@ -88,8 +93,13 @@ pub async fn resolve(
     .map_err(|_| AppError::with_detail(ErrorCode::Timeout, "resolve took too long"))?
 }
 
-async fn resolve_link(state: &AppState, link: &str) -> Result<Json<ResolveResponse>, AppError> {
-    let url = state.short_links.resolve(link, &state.redirects).await?;
+async fn resolve_link(state: &AppState, text: &str) -> Result<Json<ResolveResponse>, AppError> {
+    // A bare link or a whole message: take the first supported link in it.
+    let found = platform::extract_url(text)?;
+    let url = state
+        .short_links
+        .expand(found.clone(), &state.redirects)
+        .await?;
     let (info, cache_hit) = state.cache.get_or_extract(&url, &state.extractor).await?;
     tracing::info!(
         platform = ?info.platform,
@@ -98,10 +108,10 @@ async fn resolve_link(state: &AppState, link: &str) -> Result<Json<ResolveRespon
         cache_hit,
         "resolved"
     );
-    Ok(Json(build_response(&info, state)))
+    Ok(Json(build_response(&info, &found, state)))
 }
 
-fn build_response(info: &MediaInfo, state: &AppState) -> ResolveResponse {
+fn build_response(info: &MediaInfo, found: &NormalizedUrl, state: &AppState) -> ResolveResponse {
     let items = info
         .items
         .iter()
@@ -134,6 +144,7 @@ fn build_response(info: &MediaInfo, state: &AppState) -> ResolveResponse {
 
     let zip_url = zip_job(info).map(|job| format!("/zip/{}", state.tokens.issue(&job)));
     ResolveResponse {
+        url: found.to_string(),
         platform: info.platform,
         id: info.id.clone(),
         title: info.title.clone(),

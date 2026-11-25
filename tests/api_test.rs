@@ -98,6 +98,7 @@ async fn single_video_response() {
     let (status, body, _) = resolve(&app, TT_VIDEO).await;
 
     assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["url"], TT_VIDEO);
     assert_eq!(body["platform"], "tiktok");
     assert_eq!(body["id"], "7658861391901740308");
     assert_eq!(body["expires_in"], 3600);
@@ -272,11 +273,41 @@ async fn failures_are_not_cached() {
 }
 
 #[tokio::test]
+async fn a_whole_message_works_and_reports_the_link_it_took() {
+    let fake = Arc::new(FakeExtractor::ok(tiktok_video()));
+    let (app, _) = app(&fake);
+    let message =
+        format!("xem này 👉 https://youtube.com/x rồi cái này {TT_VIDEO}?_r=1&_t=abc hài quá 😂");
+    let (status, body, _) = resolve(&app, &message).await;
+
+    assert_eq!(status, StatusCode::OK, "{body}");
+    // The supported link, cleaned (tracking parameters gone).
+    assert_eq!(body["url"], TT_VIDEO);
+    assert_eq!(body["items"][0]["kind"], "video");
+    assert_eq!(fake.calls(), 1);
+}
+
+#[tokio::test]
+async fn long_messages_fit_in_the_body_limit() {
+    let fake = Arc::new(FakeExtractor::ok(tiktok_video()));
+    let (app, _) = app(&fake);
+    // 4000 characters, as many as the page's text box allows (≈ 11 KB here).
+    let caption = "chữ ".repeat(1000 - TT_VIDEO.len() / 4);
+    let (status, body, _) = resolve(&app, &format!("{TT_VIDEO} {caption}")).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+}
+
+#[tokio::test]
 async fn bad_links_are_rejected_before_extraction() {
     let fake = Arc::new(FakeExtractor::ok(tiktok_video()));
     let (app, _) = app(&fake);
     let cases = [
-        ("not a link", "INVALID_URL"),
+        // Text with spaces is read as a message since M11.
+        ("not a link", "NO_LINK_FOUND"),
+        (
+            "xem này https://youtube.com/watch?v=1 hay lắm",
+            "NO_LINK_FOUND",
+        ),
         ("https://www.youtube.com/watch?v=x", "UNSUPPORTED_PLATFORM"),
         ("http://169.254.169.254/latest", "UNSUPPORTED_PLATFORM"),
     ];

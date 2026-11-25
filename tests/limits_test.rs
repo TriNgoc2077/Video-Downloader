@@ -370,7 +370,7 @@ async fn failed_downloads_do_not_hold_a_slot() {
 #[tokio::test]
 async fn oversized_resolve_body_is_refused() {
     let (app, _) = app_with(Config::default(), ok_fake());
-    let huge = json!({ "url": "a".repeat(10_000) }).to_string();
+    let huge = json!({ "url": "a".repeat(pastego::MAX_RESOLVE_BODY) }).to_string();
     let request = Request::post("/api/resolve")
         .header("content-type", "application/json")
         .body(Body::from(huge))

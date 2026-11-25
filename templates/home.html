@@ -11,32 +11,82 @@
       </div>
 
       <div class="hero-tool">
+        <form class="slot" id="resolve-form" method="get" action="/" novalidate>
+          <label class="sr-only" for="link-input">Link hoặc tin nhắn có link</label>
+          {#- No `name`: without JavaScript nothing pasted ends up in a URL. #}
+          <textarea id="link-input" rows="2" maxlength="4000" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Dán link hoặc cả tin nhắn có link"></textarea>
+          <div class="slot-actions">
+            <button class="btn btn-quiet" id="paste-btn" type="button" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5H5v15h14V5h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+              Dán
+            </button>
+            <button class="btn btn-primary" id="go-btn" type="submit"><span class="spin" aria-hidden="true"></span><span class="btn-label">Lấy video</span></button>
+          </div>
+        </form>
 
-      <form class="slot" id="resolve-form" method="get" action="/">
-        <label class="sr-only" for="link-input">Link hoặc tin nhắn có link</label>
-        <textarea id="link-input" name="u" rows="2" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Dán link hoặc cả tin nhắn có link"></textarea>
-        <div class="slot-actions">
-          <button class="btn btn-quiet" id="paste-btn" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5H5v15h14V5h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-            Dán
-          </button>
-          <button class="btn btn-primary" type="submit">Lấy video</button>
+        <noscript><p class="alert">PasteGo cần JavaScript để lấy video. Hãy bật JavaScript cho trang này rồi tải lại.</p></noscript>
+
+        <div id="status" class="status" role="status" aria-live="polite"></div>
+        <div id="result" class="result-area"></div>
+
+        <div class="tip" id="tip">
+          <p><strong>Không cần tự cắt link.</strong> Dán nguyên tin nhắn bạn bè gửi, PasteGo tự tìm link:</p>
+          <p class="bubble">xem này <span class="mark mark-swipe">https://vt.tiktok.com/ZSa1b2/</span> hài quá 😂</p>
         </div>
-      </form>
-
-      <div class="tip">
-        <p><strong>Không cần tự cắt link.</strong> Dán nguyên tin nhắn bạn bè gửi, PasteGo tự tìm link:</p>
-        <p class="bubble">xem này <span class="mark mark-swipe">https://vt.tiktok.com/ZSa1b2/</span> hài quá 😂</p>
-      </div>
       </div>
     </section>
 
     <section aria-labelledby="how">
       <h2 class="steps-title" id="how">Cách dùng</h2>
       <ol class="steps">
-        <li><h3>Sao chép link hoặc cả tin nhắn</h3><p>Trong TikTok, Instagram, Facebook: bấm Chia sẻ rồi Sao chép liên kết.</p></li>
+        <li><h3>Sao chép link hoặc cả tin nhắn</h3><p>Trong TikTok, Instagram, Facebook: bấm Chia sẻ rồi Sao chép liên kết. Tin nhắn bạn bè gửi có link thì sao chép cả tin cũng được.</p></li>
         <li><h3>Dán vào PasteGo</h3><p>Bấm Dán, hoặc giữ vào ô nhập rồi chọn Dán.</p></li>
         <li><h3>Chọn chất lượng và lưu</h3><p>Lưu thẳng vào Thư viện ảnh, hoặc tải file về máy.</p></li>
       </ol>
     </section>
+
+    {#- Text the script needs, kept here with the rest of the Vietnamese copy
+        (Phase 5 moves it to locales/). Not executed: type is JSON. #}
+    <script type="application/json" id="pg-text">
+    {
+      "busy": "Đang phân tích…",
+      "empty": "Hãy dán link hoặc tin nhắn có link vào ô trên.",
+      "noLink": "Không tìm thấy link Instagram, Facebook hoặc TikTok trong nội dung đã dán.",
+      "hintLink": "Trong app, bấm Chia sẻ rồi Sao chép liên kết, sau đó dán vào đây.",
+      "hintPlatform": "PasteGo nhận link Instagram, Facebook và TikTok.",
+      "hintPrivate": "PasteGo chỉ tải được bài đăng công khai.",
+      "hintRetry": "Thường chỉ là tạm thời. Thử lại sau giây lát.",
+      "offline": "Không có kết nối mạng.",
+      "hintOffline": "Kiểm tra Wi-Fi hoặc dữ liệu di động rồi thử lại.",
+      "timeout": "Xử lý quá lâu.",
+      "unknown": "Có lỗi xảy ra.",
+      "retry": "Thử lại",
+      "waitSeconds": "Thử lại được sau {n} giây.",
+      "waitDone": "Giờ bạn có thể thử lại.",
+      "pasteDenied": "Trình duyệt không cho đọc bộ nhớ tạm. Hãy giữ vào ô nhập rồi chọn Dán.",
+      "gotLink": "Đã lấy link:"
+    }
+    </script>
+
+    <template id="tpl-alert">
+      <div class="alert" role="alert">
+        <p class="alert-title"></p>
+        <p class="alert-hint"></p>
+        <button class="btn btn-quiet alert-action" type="button" hidden></button>
+      </div>
+    </template>
+
+    <template id="tpl-skeleton">
+      <div class="skel" aria-hidden="true"><i class="s-thumb"></i><div class="s-lines"><i></i><i></i><i></i></div></div>
+    </template>
+
+    <template id="tpl-result">
+      <article class="result">
+        <p class="got"><span class="got-label"></span> <span class="mark got-url"></span></p>
+        <div class="result-body">
+          <p class="title"></p>
+          <p class="author"></p>
+        </div>
+      </article>
+    </template>
 {% endblock %}

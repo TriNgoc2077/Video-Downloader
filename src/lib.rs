@@ -78,8 +78,10 @@ impl AppState {
     }
 }
 
-/// `/api/resolve` bodies are tiny (`{"url": "…"}`, links ≤ 2 KB).
-pub const MAX_RESOLVE_BODY: usize = 4 * 1024;
+/// `/api/resolve` bodies are small: `{"url": "…"}` holding a link or a
+/// pasted message (the page caps the box at 4000 characters, ≤ 12 KB UTF-8,
+/// see [`platform::MAX_MESSAGE_LEN`]).
+pub const MAX_RESOLVE_BODY: usize = 16 * 1024;
 
 /// Build the router with all routes. Used by `main` and by tests.
 ///

@@ -1,0 +1,11 @@
+{
+  "name": "pastego-ui-tests",
+  "private": true,
+  "description": "Browser tests for the PasteGo pages (Chromium as Android, WebKit as iPhone) against a mocked /api",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.0"
+  }
+}

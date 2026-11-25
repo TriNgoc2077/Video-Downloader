@@ -187,3 +187,41 @@ async fn api_errors_are_not_compressed() {
     assert_eq!(response.status(), StatusCode::BAD_REQUEST);
     assert_eq!(header_of(&response, &header::CONTENT_ENCODING), "");
 }
+
+/// What `app.js` needs from the home page (M11): the text block is valid
+/// JSON with every key the script reads, and the templates it clones exist.
+#[tokio::test]
+async fn home_page_carries_the_script_text_and_templates() {
+    let html = text(get("/", &[]).await).await;
+    let json = between(
+        &html,
+        r#"<script type="application/json" id="pg-text">"#,
+        "</script>",
+    );
+    let strings: serde_json::Value = serde_json::from_str(json).expect("pg-text is JSON");
+
+    let script = include_str!("../static/app.js");
+    for key in [
+        "busy",
+        "empty",
+        "noLink",
+        "offline",
+        "timeout",
+        "retry",
+        "waitSeconds",
+        "gotLink",
+    ] {
+        assert!(strings[key].is_string(), "pg-text lacks {key:?}");
+        assert!(
+            script.contains(&format!("T.{key}")),
+            "app.js no longer reads {key:?}"
+        );
+    }
+    for id in ["tpl-alert", "tpl-skeleton", "tpl-result"] {
+        assert!(html.contains(&format!(r#"<template id="{id}">"#)), "{id}");
+    }
+    // The text box has no `name`: a submit without JavaScript must not put
+    // the pasted message into a URL.
+    let textarea = between(&html, "<textarea", ">");
+    assert!(!textarea.contains("name="), "{textarea}");
+}

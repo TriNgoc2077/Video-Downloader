@@ -83,13 +83,12 @@ impl ShortLinkCache {
         }
     }
 
-    /// Like [`platform::resolve`], with short-link expansions remembered.
-    pub async fn resolve(
+    /// Like [`platform::expand`], with short-link expansions remembered.
+    pub async fn expand(
         &self,
-        input: &str,
+        link: NormalizedUrl,
         redirects: &impl Redirects,
     ) -> Result<NormalizedUrl, AppError> {
-        let link = platform::normalize(input)?;
         if link.kind() != UrlKind::ShortLink {
             return Ok(link);
         }
@@ -136,7 +135,8 @@ mod tests {
             "https://vt.tiktok.com/ZS1/",
             "https://vt.tiktok.com/ZS1/?x=1",
         ] {
-            let link = cache.resolve(input, &redirects).await.unwrap();
+            let link = platform::normalize(input).unwrap();
+            let link = cache.expand(link, &redirects).await.unwrap();
             assert_eq!(link.as_str(), "https://www.tiktok.com/@u/photo/42");
         }
         assert_eq!(redirects.calls.load(Ordering::SeqCst), 1);
@@ -146,10 +146,8 @@ mod tests {
     async fn normal_links_skip_the_cache() {
         let cache = ShortLinkCache::new();
         let redirects = CountingRedirects::default();
-        cache
-            .resolve("https://www.tiktok.com/@u/video/1", &redirects)
-            .await
-            .unwrap();
+        let link = platform::normalize("https://www.tiktok.com/@u/video/1").unwrap();
+        cache.expand(link, &redirects).await.unwrap();
         assert_eq!(redirects.calls.load(Ordering::SeqCst), 0);
     }
 }

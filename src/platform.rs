@@ -27,6 +27,10 @@ use crate::error::{AppError, ErrorCode};
 /// Longest input we accept. Real share links are < 300 characters.
 pub const MAX_INPUT_LEN: usize = 2048;
 
+/// Longest pasted text we look through for a link (a whole message with a
+/// caption). Anything after this many bytes is ignored: links come early.
+pub const MAX_MESSAGE_LEN: usize = 12 * 1024;
+
 /// Maximum number of redirects followed when opening a short link.
 pub const MAX_REDIRECTS: usize = 5;
 
@@ -142,6 +146,97 @@ pub fn normalize(input: &str) -> Result<NormalizedUrl, AppError> {
         Err(e) => return Err(invalid(format!("{input:?}: {e}"))),
     };
     normalize_url(url)
+}
+
+/// Find the link in what the user pasted: a bare link **or a whole message**
+/// such as `xem này https://vt.tiktok.com/ZS…/ hài quá 😂`.
+///
+/// Returns the first link in the text that passes [`normalize`] (so links to
+/// other sites are skipped, even when they come first). When nothing is
+/// found:
+/// - the text was a single "word" → the error [`normalize`] gives for it
+///   (same answers as before this function existed: `UNSUPPORTED_PLATFORM`
+///   for a YouTube link, `INVALID_URL` for garbage);
+/// - otherwise → `NO_LINK_FOUND`.
+///
+/// Pure: no network. Short links come back unopened (see [`expand`]).
+pub fn extract_url(text: &str) -> Result<NormalizedUrl, AppError> {
+    let text = prefix_at_char_boundary(text.trim(), MAX_MESSAGE_LEN);
+    if let Some(link) = url_candidates(text).find_map(|c| normalize(c).ok()) {
+        return Ok(link);
+    }
+    if text.contains(char::is_whitespace) {
+        Err(AppError::with_detail(
+            ErrorCode::NoLinkFound,
+            format!("no supported link in {} bytes of text", text.len()),
+        ))
+    } else {
+        normalize(text)
+    }
+}
+
+/// Characters that may appear in a URL (RFC 3986). Anything else — spaces,
+/// Vietnamese letters, emoji — ends a candidate.
+fn is_url_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || "-._~:/?#[]@!$&'()*+,;=%".contains(c)
+}
+
+/// Pieces of `text` that could be a link, in order.
+fn url_candidates(text: &str) -> impl Iterator<Item = &str> {
+    text.split(|c: char| !is_url_char(c)).filter_map(|run| {
+        // "link:https://…" or "xemhttps://…": start at the scheme.
+        let run = match scheme_start(run) {
+            Some(i) => &run[i..],
+            None => run,
+        };
+        let run = trim_punctuation(run);
+        // A host needs a dot; skips most plain words cheaply.
+        run.contains('.').then_some(run)
+    })
+}
+
+/// Byte index of the first `http://` / `https://` (any letter case).
+fn scheme_start(run: &str) -> Option<usize> {
+    let lower = run.to_ascii_lowercase();
+    ["https://", "http://"]
+        .iter()
+        .filter_map(|scheme| lower.find(scheme))
+        .min()
+}
+
+/// Strip what sticks to a link in a sentence: `(`…`)`, quotes, and the
+/// final `.`/`,`/`!`/`?`. A closing bracket stays when the link itself
+/// opened one (`…/Foo_(bar)`).
+fn trim_punctuation(mut run: &str) -> &str {
+    run = run.trim_start_matches(['(', '[', '\'', '"', '<', '*']);
+    loop {
+        let Some(last) = run.chars().last() else {
+            return run;
+        };
+        let unbalanced = |open: char| run.matches(open).count() < run.matches(last).count();
+        let strip = match last {
+            '.' | ',' | ';' | ':' | '!' | '?' | '\'' | '"' | '*' => true,
+            ')' => unbalanced('('),
+            ']' => unbalanced('['),
+            _ => false,
+        };
+        if !strip {
+            return run;
+        }
+        run = &run[..run.len() - last.len_utf8()];
+    }
+}
+
+/// At most `max` bytes of `text`, cut on a character boundary.
+fn prefix_at_char_boundary(text: &str, max: usize) -> &str {
+    if text.len() <= max {
+        return text;
+    }
+    let mut end = max;
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    &text[..end]
 }
 
 /// The checks and clean-up of [`normalize`], on an already-parsed URL.
