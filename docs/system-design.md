@@ -506,7 +506,7 @@ flowchart LR
 | `FFMPEG_MAX_CONCURRENCY` | `4` | Số lượt ghép HD đồng thời |
 | `RATE_LIMIT_RESOLVE_PER_MIN` | `10` | |
 | `MAX_STREAMS_PER_IP` | `3` | |
-| `CONTACT_EMAIL` | `tringoc.4w@gmail.com` | Hiển thị ở trang Liên hệ / DMCA |
+| `CONTACT_EMAIL` | `contact@pastego.site` | Hiển thị ở trang Liên hệ / DMCA (đổi trong code ở M17) |
 
 ## 16. Giám sát
 

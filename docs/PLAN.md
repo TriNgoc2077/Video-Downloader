@@ -25,9 +25,9 @@
 | D6 | HTML render phía server (SSR), không SPA | SEO + tốc độ trên mobile |
 | D7 | Có **PWA** + trang hướng dẫn cài PWA trên web | Android: Share Target; iOS: Add to Home Screen |
 | D8 | Rebuild image **tự động** khi yt-dlp có bản mới, có canary + rollback | Xem system-design §15 |
-| D9 | Email liên hệ / DMCA: `tringoc.4w@gmail.com` | Sau có thể đổi sang `contact@<tên-miền>` forward về Gmail |
+| D9 | Email liên hệ / DMCA: **`contact@pastego.site`** (chốt 2026-11-25, thay Gmail ban đầu) | Chuyển tiếp về hộp thư cá nhân; bạn bật trước khi chạy công khai |
 | D10 | Tài liệu dự án ở `docs/`; **mỗi phase xong có 1 bản tóm tắt** trong `docs/phases/` | Theo [template](phases/TEMPLATE.md) |
-| D11 | Tên thương hiệu: **PasteGo** (cũng là tên miền) | Đuôi tên miền chọn sau, trước Phase 3 |
+| D11 | Tên thương hiệu: **PasteGo**, tên miền **`pastego.site`** (chốt 2026-11-25) | Canonical dùng tên miền gốc, `www` chuyển về gốc (Phase 4) |
 | D12 | Giấy phép mã nguồn: **MIT** | Xem [LICENSE](../LICENSE) |
 | D13 | **HD bằng ffmpeg ghép hình + tiếng** có trong MVP | IG 1080p, FB 1440p; kèm nhãn tương thích (system-design §9) |
 | D14 | **"Tải tất cả"** có trong MVP, 2 cách: **ZIP** và **lưu cả loạt** (Web Share → Ảnh/Thư viện, hoặc tải lần lượt) | system-design §5.3 |
@@ -44,7 +44,6 @@
 
 ### Chưa chốt
 
-- **Đuôi tên miền** của PasteGo (`.com`, `.vn`, `.app`…) — cần trước Phase 3 (SEO).
 - **Tài khoản Oracle** — chạy lại Phase 0 trên VM ở đầu Phase 4.
 
 ## 3. Lộ trình
@@ -76,14 +75,14 @@ Trang chủ, trang kết quả (preview, chọn chất lượng, carousel, **"T�
 **Phần tự động xong 2026-11-25** — Lighthouse 100 cả 4 nhóm, trang chủ 27,4 KB, 177 test Rust + 60 test giao diện; chờ checklist S24 + test WebKit ([phase-2-summary.md](phases/phase-2-summary.md)).
 
 ### Phase 3 — Trang pháp lý + nền tảng SEO
-Điều khoản, Quyền riêng tư, Bản quyền/DMCA, tuyên bố không liên kết với Meta/TikTok. Landing page theo từ khoá dài, FAQ/hướng dẫn, meta/OG, sitemap, robots, Search Console. Chốt tên miền.
+Điều khoản, Quyền riêng tư, Bản quyền/DMCA, tuyên bố không liên kết với Meta/TikTok. Landing page theo từ khoá dài, FAQ/hướng dẫn, meta/OG, sitemap, robots. Tên miền: `pastego.site`. Kế hoạch chi tiết: [phase-3-plan.md](phases/phase-3-plan.md).
 
-✅ Xong khi: trang được index, Search Console không lỗi, Core Web Vitals xanh.
+✅ Xong khi: mọi trang **sẵn sàng index** (meta, canonical, OG, sitemap, robots đúng; Lighthouse ≥ 95 mọi trang) và nội dung pháp lý khớp với cách hệ thống chạy. *Index + Search Console + Core Web Vitals thật chuyển sang cuối Phase 4 (cần trang chạy trên tên miền).*
 
 ### Phase 4 — Deploy + vận hành
 **Chạy lại Phase 0 trên VM** (chặn IP datacenter? URL CDN có gắn IP?) → điều chỉnh nếu cần. Docker (arm64) trên Oracle VM + Caddy + tên miền, CI/CD GitHub Actions, tự rebuild khi yt-dlp có bản mới, canary mỗi giờ, analytics không cookie.
 
-✅ Xong khi: chạy ổn định 1 tuần; canary phát hiện được lỗi khi cố tình làm hỏng; rollback tự động hoạt động.
+✅ Xong khi: chạy ổn định 1 tuần; canary phát hiện được lỗi khi cố tình làm hỏng; rollback tự động hoạt động. Thêm (chuyển từ Phase 3): trang được Google index, Search Console không lỗi, Core Web Vitals xanh (hoặc "chưa đủ dữ liệu" khi lượt truy cập còn ít).
 
 ### Phase 5 — Mở rộng (sau MVP)
 Tiếng Anh (`/en/`, hreflang) · YouTube Shorts / X / Threads · sidecar Python · proxy dân dụng nếu bị chặn · chế độ cá nhân với cookies · kế hoạch scale chục nghìn người/ngày (system-design §17).
