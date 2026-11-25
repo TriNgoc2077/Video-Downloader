@@ -189,6 +189,26 @@ h1, h2, h3 { text-wrap: balance; }
 .oops h1 { margin: 18px 0 8px; font-size: 1.6rem; letter-spacing: -.02em; }
 .oops-msg { margin: 0 0 24px; color: var(--muted); max-width: 36ch; }
 
+/* Wider screens. Phones are the default above; these only add room. */
+@media (min-width: 640px) {
+  .wrap { max-width: 42rem; padding: 0 32px; }
+  .hero h1 { font-size: 3.6rem; }
+}
+@media (min-width: 960px) {
+  .wrap { max-width: 74rem; padding: 0 48px; }
+  .top { min-height: 80px; }
+  .hero {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 72px; align-items: start; padding: 72px 0 16px;
+  }
+  .hero h1 { font-size: clamp(3.8rem, 5.6vw, 5.4rem); }
+  .lede { font-size: 1.2rem; margin-top: 20px; }
+  .hero-tool .slot { margin-top: 12px; }
+  .steps-title { margin-top: 88px; }
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; }
+  .steps li { border-top-width: 2px; }
+}
+
 /* Motion: only in answer to the person, plus one highlighter swipe on load. */
 @media (prefers-reduced-motion: no-preference) {
   .btn-primary:hover::after, .btn-primary:focus-visible::after {
