@@ -335,3 +335,33 @@ async fn home_page_is_not_noindex() {
         html.contains(r#"<div id="status" class="status" role="status" aria-live="polite"></div>"#)
     );
 }
+
+// ------------------------------------------------------- install guide (M15)
+
+#[tokio::test]
+async fn install_guide_has_both_platforms_and_the_message_tip() {
+    let response = get("/huong-dan-cai-dat", &[]).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let html = text(response).await;
+    for needle in [
+        r#"<details class="platform" id="android" open>"#,
+        r#"<details class="platform" id="iphone">"#,
+        "Thêm vào MH chính",
+        "Cài đặt ứng dụng",
+        r#"id="paste-message">Dán nguyên tin nhắn"#,
+    ] {
+        assert!(html.contains(needle), "missing {needle:?}");
+    }
+    // Its own script, hashed and served.
+    let js = between(&html, r#"<script defer src="/static/install."#, r#"""#);
+    let response = get(&format!("/static/install.{js}"), &[]).await;
+    assert_eq!(response.status(), StatusCode::OK);
+}
+
+#[tokio::test]
+async fn every_page_links_to_the_install_guide() {
+    for path in ["/", "/khong-co", "/offline"] {
+        let html = text(get(path, &[]).await).await;
+        assert!(html.contains(r#"href="/huong-dan-cai-dat""#), "{path}");
+    }
+}

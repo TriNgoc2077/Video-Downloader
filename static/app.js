@@ -74,8 +74,11 @@ if ('serviceWorker' in navigator) {
   });
 
   // The "Dán" button exists only where the browser can read the clipboard.
-  if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
-    pasteBtn.hidden = false;
+  // It is in the HTML from the start (most phones can: no layout shift) and
+  // removed where it cannot work.
+  if (!(navigator.clipboard && typeof navigator.clipboard.readText === 'function')) {
+    pasteBtn.hidden = true;
+  } else {
     pasteBtn.addEventListener('click', async () => {
       try {
         const text = await navigator.clipboard.readText();

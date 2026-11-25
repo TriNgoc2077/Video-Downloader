@@ -1,6 +1,6 @@
 # Phase 2 — Giao diện mobile-first + PWA · Kế hoạch
 
-> Trạng thái: **Đã chốt — đang làm** (xong: M10, M11, M12, M13, M14) · Cách làm: (A) từng milestone + ghi chú học ([docs/learn-rust/phase-2/](../learn-rust/)), commit thẳng `master` (D16, D17)
+> Trạng thái: **Đã chốt — đang làm** (xong: M10, M11, M12, M13, M14, M15) · Cách làm: (A) từng milestone + ghi chú học ([docs/learn-rust/phase-2/](../learn-rust/)), commit thẳng `master` (D16, D17)
 > Dựa trên: [system-design.md](../system-design.md) v0.3 (§5.3, §6, §10–§14), [phase-1-summary.md](phase-1-summary.md) §6–§7
 > Thiết kế giao diện (bố cục, màu, thành phần) làm cùng plugin **frontend design** khi triển khai; plan này chốt chức năng, kỹ thuật và tiêu chí.
 
@@ -191,6 +191,12 @@ video-downloader/
 - Rà soát: accessibility (nhãn, thứ tự focus, tương phản cả chế độ tối, vùng chạm ≥ 48 px), CLS khi kết quả hiện ra, dung lượng JS/CSS.
 - `/robots.txt` lúc này rơi vào 404 HTML (robots thật làm ở Phase 3) → đo Lighthouse xác nhận không bị trừ điểm SEO; nếu bị thì thêm tạm `robots.txt` tối thiểu (cho phép tất cả, chặn `/api/`, `/dl/`, `/zip/`, `/share`).
 - `scripts/lighthouse.sh`: build release, chạy server, `npx lighthouse` mobile 3 lần cho mỗi trang, in trung vị 4 nhóm + tổng dung lượng → đạt E4, E7.
+- *Khi làm (M15) — kết quả và quyết định:*
+  - *Lighthouse 13.6.0 (ghim trong `tests/ui`), mobile, trung vị 3 lần: `/` = 100 / 100 / 100 / 100, truyền tải 27,4 KB; `/huong-dan-cai-dat` = 99 / 100 / 100 / 100, 26,9 KB → **E4, E7 đạt**. Accessibility ở chế độ tối (`--force-dark-mode`): 100 cho `/`, `/huong-dan-cai-dat`, `/offline`.*
+  - *`/robots.txt` vẫn là 404: Lighthouse coi là "không có robots.txt", SEO vẫn 100 → chưa thêm file, để Phase 3.*
+  - *Nút Dán có sẵn trong HTML, chỉ ẩn khi trình duyệt không có `clipboard.readText` (trước là ẩn rồi mới hiện → CLS). Vùng chạm nhỏ nâng lên 48 px.*
+  - *Hai hướng dẫn trong `<details>` (Android mở sẵn); `install.js` mở và đưa phần iPhone lên đầu khi là iPhone/iPad. Link "Cài lên điện thoại" ở header + gợi ý ở trang chủ ẩn khi đang chạy như app (`@media (display-mode: standalone)`, chỉ CSS).*
+  - *Hướng dẫn iPhone viết theo tài liệu Apple, **chưa kiểm trên máy thật** (tồn đọng).*
 - ✅ E4, E7 đạt; test trang hướng dẫn 200 + có cả 2 phần + mục "dán nguyên tin nhắn".
 
 ### M16 — Thử trên S24 Ultra + tóm tắt

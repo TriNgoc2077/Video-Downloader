@@ -16,6 +16,7 @@
 {#- The CSS is inserted byte for byte: the CSP header allows exactly this text (by its sha256). #}
 <style>{{ layout.css|safe }}</style>
 <script defer src="{{ layout.app_js_url }}"></script>
+{%- block scripts %}{% endblock %}
 </head>
 <body>
 <div class="wrap">
@@ -30,6 +31,7 @@
       </svg>
       PasteGo
     </a>
+    <a class="top-link install-link" href="/huong-dan-cai-dat">Cài lên điện thoại</a>
   </header>
 
   <main id="main">

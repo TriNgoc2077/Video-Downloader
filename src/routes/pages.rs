@@ -157,6 +157,27 @@ pub async fn share(RawQuery(query): RawQuery) -> Response {
     render(StatusCode::OK, &page)
 }
 
+/// `templates/install.html`
+#[derive(Template)]
+#[template(path = "install.html")]
+pub struct InstallPage {
+    pub layout: Layout,
+    pub install_js_url: &'static str,
+}
+
+/// `GET /huong-dan-cai-dat` — how to add PasteGo to the home screen.
+/// Both guides are in the HTML (search engines, no JavaScript);
+/// `install.js` only opens the one for this device.
+pub async fn install() -> Response {
+    render(
+        StatusCode::OK,
+        &InstallPage {
+            layout: Layout::new(),
+            install_js_url: assets::url("install.js"),
+        },
+    )
+}
+
 /// `templates/offline.html`
 #[derive(Template)]
 #[template(path = "offline.html")]

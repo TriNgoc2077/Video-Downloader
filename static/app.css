@@ -180,7 +180,7 @@ h1, h2, h3 { text-wrap: balance; }
 }
 .alert-title { margin: 0; font-weight: 700; }
 .alert-hint { margin: 4px 0 0; color: var(--muted); font-size: .95rem; }
-.alert-action { margin-top: 12px; min-height: 44px; }
+.alert-action { margin-top: 12px; }
 noscript .alert { margin-top: 22px; }
 .skel {
   display: grid; grid-template-columns: 112px 1fr; gap: 14px; padding: 16px;
@@ -232,7 +232,7 @@ noscript .alert { margin-top: 22px; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0 16px 16px; }
 .grid-many { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .tile { margin: 0; display: grid; gap: 6px; }
-.tile-dl { min-height: 40px; padding: 0 10px; font-size: .9rem; }
+.tile-dl { min-height: 48px; padding: 0 10px; font-size: .9rem; }
 .tile-dl svg { width: 18px; height: 18px; }
 .audio-row {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -247,10 +247,10 @@ noscript .alert { margin-top: 22px; }
 .size { font-weight: 500; opacity: .9; }
 .note { margin: 6px 2px 0; color: var(--muted); font-size: .85rem; }
 .more { padding: 0 16px 12px; }
-.more summary { cursor: pointer; display: flex; align-items: center; min-height: 44px; color: var(--blue); font-weight: 600; }
+.more summary { cursor: pointer; display: flex; align-items: center; min-height: 48px; color: var(--blue); font-weight: 600; }
 .formats { margin: 0; padding: 0; list-style: none; }
 .formats li { padding: 8px 0; border-top: 1px solid var(--line); }
-.format-link { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; font-weight: 600; }
+.format-link { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; font-weight: 600; }
 .format-size { color: var(--muted); font-weight: 400; }
 
 /* Saving: progress under a button, and the "Tải tất cả" sheet */
@@ -287,6 +287,33 @@ noscript .alert { margin-top: 22px; }
 @media (min-width: 640px) {
   .sheet { margin: auto; border-radius: var(--radius-lg); }
 }
+
+/* Install hint + guide page */
+.top-link { display: inline-flex; align-items: center; min-height: 48px; font-size: .9rem; font-weight: 600; }
+.install-hint { margin: 40px 0 0; color: var(--muted); font-size: .95rem; }
+.install-hint a { font-weight: 600; }
+@media (display-mode: standalone) {
+  .install-link, .install-hint { display: none; }
+}
+.guide { padding: 20px 0 8px; max-width: 40rem; }
+.guide-title { font-size: clamp(2.1rem, 9vw, 3.2rem); line-height: 1.05; }
+.installed-note { padding: 12px 16px; border-radius: var(--radius-md); background: var(--blue-soft); color: var(--ink); font-weight: 600; }
+.platform {
+  margin-top: 24px; padding: 4px 18px 8px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg);
+}
+.platform summary {
+  cursor: pointer; display: flex; align-items: baseline; gap: 10px; min-height: 56px; padding-top: 12px;
+}
+.platform summary h2 { display: inline; margin: 0; font-size: 1.3rem; }
+.platform summary span { color: var(--muted); font-size: .9rem; }
+.platform h3 { margin: 22px 0 6px; font-size: 1.05rem; }
+.guide-steps, .guide-list { margin: 8px 0 0; padding-left: 1.3rem; }
+.guide-steps li, .guide-list li { margin: 8px 0; padding-left: 4px; }
+.guide-steps li::marker { color: var(--blue); font-weight: 800; }
+.guide-section { margin-top: 40px; }
+.guide-section h2 { margin: 0 0 8px; font-size: 1.35rem; letter-spacing: -.02em; }
+.inline-icon { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -.2em; fill: currentColor; }
 
 /* Steps (a real sequence, so numbered) */
 .steps-title { margin: 48px 0 12px; font-size: 1.35rem; letter-spacing: -.02em; }

@@ -96,6 +96,7 @@ pub fn build_app(state: AppState) -> Router {
     let pages = Router::new()
         .route("/", get(routes::pages::home))
         .route("/share", get(routes::pages::share))
+        .route("/huong-dan-cai-dat", get(routes::pages::install))
         .route("/offline", get(routes::pages::offline))
         .route("/manifest.webmanifest", get(routes::pwa::manifest))
         .route("/sw.js", get(routes::pwa::service_worker))

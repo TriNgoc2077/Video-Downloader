@@ -29,6 +29,7 @@ Viết dần theo [plan Phase 2](../phases/phase-2-plan.md). Mỗi bài có thê
 | [M12 — Kết quả & tải từng file](phase-2/m12-ket-qua.md) | M12 | response extensions (type map, turbofish `get::<T>()`), `from_fn` middleware không state, thứ tự đọc request trước `next.run`, `match` trả tuple, `let Some(&x)` · Web: `Sec-Fetch-Mode` + content negotiation, `Content-Disposition` vs thuộc tính `download`, làm mới link trước hạn, `referrerpolicy`, `aspect-ratio` chống CLS |
 | [M13 — Lưu vào Ảnh & Tải tất cả](phase-2/m13-luu-vao-anh.md) | M13 | `serde_json::json!`, JSON an toàn trong `<script>` (`<`), `new()` + `impl Default` · Web: Web Share với file, user activation (2 lần bấm), `ReadableStream` + tiến độ, xử lý `410`/`429` giữa chừng, `import()` động, `<dialog>` |
 | [M14 — PWA](phase-2/m14-pwa.md) | M14 | tạo file lúc khởi động (`LazyLock` + `json!` + `replace`), auto-deref trong closure, `RawQuery` + `form_urlencoded`, `Cow<str>`, `flatten` trên `Option`, `if let` trong askama + `{%- -%}` · Web: manifest + icon maskable/apple-touch, vòng đời service worker, vì sao không chặn `/dl`, Share Target |
+| [M15 — Trang hướng dẫn cài đặt](phase-2/m15-huong-dan-cai-dat.md) | M15 | thêm trang = struct + handler + route, `{% block scripts %}` · Web: Lighthouse (trung vị, đọc kết quả, những gì nó không đo), CLS, vùng chạm 48 px, `<details>` không cần JS, `beforeinstallprompt`, `display-mode: standalone` |
 
 ## Cách đọc
 

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Cài PasteGo lên điện thoại: Android và iPhone{% endblock %}
+{% block description %}Cách cài PasteGo lên màn hình chính trên Android và iPhone, chia sẻ link thẳng từ TikTok, Instagram, Facebook, và lưu video vào Thư viện ảnh.{% endblock %}
+{% block scripts %}
+<script defer src="{{ install_js_url }}"></script>
+{%- endblock %}
+
+{% block content %}
+    <article class="guide">
+      <h1 class="display guide-title">Cài PasteGo lên điện thoại</h1>
+      <p class="lede">PasteGo là một trang web. Thêm nó vào màn hình chính để mở nhanh như app: không qua cửa hàng ứng dụng, gần như không tốn dung lượng.</p>
+      <p class="installed-note" id="installed-note" hidden>Bạn đang mở PasteGo đã cài trên màn hình chính.</p>
+
+      <details class="platform" id="android" open>
+        <summary><h2>Android</h2><span>Chrome, Samsung Internet</span></summary>
+        <p><button class="btn btn-primary" id="install-btn" type="button" hidden>Cài PasteGo</button></p>
+        <ol class="guide-steps">
+          <li>Mở PasteGo bằng <strong>Chrome</strong>.</li>
+          <li>Bấm nút menu <svg class="inline-icon" viewBox="0 0 24 24" role="img" aria-label="ba chấm dọc"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg> ở góc trên bên phải, chọn <strong>Cài đặt ứng dụng</strong> (có máy ghi <strong>Thêm vào màn hình chính</strong>).</li>
+          <li>Trên <strong>Samsung Internet</strong>: bấm menu <svg class="inline-icon" viewBox="0 0 24 24" role="img" aria-label="ba gạch ngang"><rect x="4" y="5" width="16" height="2" rx="1"/><rect x="4" y="11" width="16" height="2" rx="1"/><rect x="4" y="17" width="16" height="2" rx="1"/></svg>, chọn <strong>Thêm trang vào</strong> rồi <strong>Màn hình chính</strong>.</li>
+          <li>Mở PasteGo từ biểu tượng mới trên màn hình chính.</li>
+        </ol>
+        <h3>Chia sẻ thẳng sang PasteGo</h3>
+        <p>Sau khi cài, trong TikTok, Instagram hay Facebook, bấm <strong>Chia sẻ</strong>, chọn <strong>Khác</strong> (hoặc <strong>Thêm</strong>), rồi chọn <strong>PasteGo</strong>. PasteGo mở ra và tự lấy video, không cần sao chép link.</p>
+      </details>
+
+      <details class="platform" id="iphone">
+        <summary><h2>iPhone</h2><span>Safari</span></summary>
+        <ol class="guide-steps">
+          <li>Mở PasteGo bằng <strong>Safari</strong>.</li>
+          <li>Bấm nút <strong>Chia sẻ</strong> <svg class="inline-icon" viewBox="0 0 24 24" role="img" aria-label="ô vuông có mũi tên lên"><path d="M12 3v12M8 7l4-4 4 4M6 11v9h12v-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> ở thanh dưới cùng.</li>
+          <li>Kéo xuống, chọn <strong>Thêm vào MH chính</strong>, rồi bấm <strong>Thêm</strong>.</li>
+        </ol>
+        <h3>Dùng nút Dán</h3>
+        <p>iPhone không có mục PasteGo trong menu Chia sẻ của các app. Hãy bấm <strong>Sao chép liên kết</strong> trong app, mở PasteGo rồi bấm <strong>Dán</strong>. Lần đầu, iPhone hỏi có cho phép dán không: chọn <strong>Cho phép dán</strong>.</p>
+        <h3>Lưu vào Ảnh hay vào Tệp</h3>
+        <ul class="guide-list">
+          <li><strong>Lưu vào Ảnh</strong>: bấm nút này, đợi chuẩn bị xong, bấm lần nữa, rồi chọn <strong>Lưu video</strong> (hoặc <strong>Lưu hình ảnh</strong>). File vào thẳng app Ảnh.</li>
+          <li><strong>Tải video</strong>: file vào app <strong>Tệp</strong>, mục Tải về. Muốn chuyển sang app Ảnh: mở file trong Tệp, bấm Chia sẻ, chọn <strong>Lưu video</strong>.</li>
+        </ul>
+      </details>
+
+      <section class="guide-section" aria-labelledby="paste-message">
+        <h2 id="paste-message">Dán nguyên tin nhắn</h2>
+        <p>Bạn bè gửi link kèm lời nhắn? Không cần cắt riêng link: sao chép <strong>cả tin nhắn</strong> rồi dán vào PasteGo. PasteGo tự tìm link TikTok, Instagram hoặc Facebook trong đó, kể cả khi tin nhắn có nhiều link.</p>
+        <p class="bubble">xem này <span class="mark">https://vt.tiktok.com/ZSa1b2/</span> hài quá 😂</p>
+        <p>Sau khi lấy được, PasteGo ghi rõ <strong>Đã lấy link: …</strong> để bạn kiểm tra đúng link mình muốn.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="desktop">
+        <h2 id="desktop">Trên máy tính</h2>
+        <p>Chrome và Edge có nút cài ở cuối thanh địa chỉ. Không cài cũng được: PasteGo dùng thẳng trên trình duyệt như mọi trang web.</p>
+      </section>
+
+      <p><a class="btn btn-primary" href="/">Về trang chủ để dán link</a></p>
+    </article>
+{% endblock %}
