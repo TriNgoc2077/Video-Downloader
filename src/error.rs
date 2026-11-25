@@ -46,7 +46,7 @@ impl ErrorCode {
         }
     }
 
-    /// Message shown to the user (Vietnamese for now; i18n comes in Phase 2).
+    /// Message shown to the user (Vietnamese; English locales come in Phase 5).
     pub fn user_message(self) -> &'static str {
         match self {
             Self::InvalidUrl => "Link không hợp lệ.",

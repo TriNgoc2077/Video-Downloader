@@ -3,6 +3,7 @@
 //! `main.rs` only starts the process; everything else lives here so that
 //! integration tests (in `tests/`) can build the exact same app.
 
+pub mod assets;
 pub mod cache;
 pub mod config;
 pub mod error;
@@ -13,6 +14,7 @@ pub mod model;
 pub mod platform;
 pub mod readiness;
 pub mod routes;
+pub mod security;
 pub mod stream;
 pub mod token;
 
@@ -22,6 +24,7 @@ use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::middleware::from_fn_with_state;
 use axum::routing::{get, post};
+use tower_http::compression::CompressionLayer;
 
 use crate::cache::{MediaCache, ShortLinkCache};
 use crate::config::Config;
@@ -82,10 +85,16 @@ pub const MAX_RESOLVE_BODY: usize = 4 * 1024;
 ///
 /// Layers wrap from the outside in: `identify` (who is the client?) runs
 /// first for every request, then the per-route limits, then the handler.
-/// Deliberately absent: response compression (would break `Range` and
-/// `Content-Length` on downloads) and URI request logging (the URI of a
-/// download *is* its token).
+///
+/// Compression (gzip/br) wraps **only** the pages and `/static` files. It
+/// must never wrap `/dl` or `/zip`: compressing a stream breaks `Range` and
+/// `Content-Length`, and videos do not shrink anyway. Deliberately absent
+/// everywhere: URI request logging (the URI of a download *is* its token).
 pub fn build_app(state: AppState) -> Router {
+    let pages = Router::new()
+        .route("/", get(routes::pages::home))
+        .route("/static/{file}", get(routes::pages::asset))
+        .layer(CompressionLayer::new());
     let resolve = Router::new()
         .route("/api/resolve", post(routes::api::resolve))
         .layer(DefaultBodyLimit::max(MAX_RESOLVE_BODY))
@@ -97,6 +106,7 @@ pub fn build_app(state: AppState) -> Router {
     Router::new()
         .route("/healthz", get(routes::health::healthz))
         .route("/readyz", get(routes::health::readyz))
+        .merge(pages)
         .merge(resolve)
         .merge(downloads)
         .fallback(routes::not_found)

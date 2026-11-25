@@ -1,6 +1,6 @@
 # Phase 2 — Giao diện mobile-first + PWA · Kế hoạch
 
-> Trạng thái: **Đã chốt** (2026-11-25, §9) — chưa bắt đầu code · Cách làm: (A) từng milestone + ghi chú học ([docs/learn-rust/phase-2/](../learn-rust/)), commit thẳng `master` (D16, D17)
+> Trạng thái: **Đã chốt — đang làm** (xong: M10) · Cách làm: (A) từng milestone + ghi chú học ([docs/learn-rust/phase-2/](../learn-rust/)), commit thẳng `master` (D16, D17)
 > Dựa trên: [system-design.md](../system-design.md) v0.3 (§5.3, §6, §10–§14), [phase-1-summary.md](phase-1-summary.md) §6–§7
 > Thiết kế giao diện (bố cục, màu, thành phần) làm cùng plugin **frontend design** khi triển khai; plan này chốt chức năng, kỹ thuật và tiêu chí.
 
@@ -95,6 +95,18 @@ video-downloader/
   - `Referrer-Policy: no-referrer` (thumbnail CDN không nhận Referer lạ), `X-Content-Type-Options: nosniff`, `Permissions-Policy` tắt camera/mic/vị trí.
 - **Nén**: lớp `CompressionLayer` (gzip/br) **chỉ** bọc router trang + `/static`, **không bao giờ** bọc `/dl`, `/zip` (hỏng `Range`/`Content-Length`, xem `src/lib.rs`). Phase 4 Caddy có thể làm thay.
 - Fallback: đường dẫn lạ → **404 HTML**; riêng `/api/*`, `/dl/*`, `/zip/*` giữ lỗi JSON như cũ.
+- *Khi làm (M10):*
+  - *Thiết kế chốt cùng plugin frontend design:*
+    - *Ô dán viền đậm, phía sau là mảng gradient tím → xanh dương đổ lệch; đây là điểm nhấn duy nhất của trang.*
+    - *Bút dạ quang vàng đánh dấu link trong tin nhắn mẫu, dùng lại ở dòng "Đã lấy link" (M11/M12).*
+    - *Nút chính "**Lấy video**" (đổi từ "Tải") dùng gradient + glow; tiêu đề chữ gradient.*
+    - *Biến màu: `static/app.css` `:root` (sáng) và `prefers-color-scheme: dark`.*
+  - *Tương phản chữ trên gradient (Lighthouse không đo được trên `background-image`, phải tự tính): chữ trắng trên các điểm màu sáng `#6a2bf0` 6,4:1 · `#3d4bf5` 5,8:1 · `#1a6fe0` 4,8:1 (điểm cuối sẫm lại từ `#1c7cf2`, vốn chỉ 4,0:1); tối: chữ `#110e26` trên `#74b0ff` 8,5:1. Đổi gradient thì tính lại.*
+  - *Hiệu ứng chỉ dùng `transform`/`opacity` hoặc gradient tĩnh; không `filter: blur`/`backdrop-filter`; tắt hết khi `prefers-reduced-motion`.*
+  - *`static/icons/icon.svg` (logo) làm sớm để làm favicon; PNG các cỡ vẫn ở M14.*
+  - *Ô nhập + nút đã có trong HTML nhưng chưa có logic (M11). Khối chữ JSON cho JS chuyển sang M11 (lúc đó mới có câu cần dùng).*
+  - *Tài nguyên không hash (`sw.js`, manifest) làm ở M14. Link "Cài lên điện thoại" ở header để M15, khi trang đó tồn tại.*
+  - *Dung lượng: trang chủ khoảng 11 KB, nén brotli còn khoảng 4,3 KB.*
 - ✅ Test: `/` 200 `text/html; charset=utf-8`; CSP có hash khớp CSS thật; `/static/app.<hash>.js` 200 + `immutable`, hash sai → 404; `/khong-co` → 404 HTML, `/api/khong-co` → 404 JSON; trang nén được, `/dl` không bị nén.
 
 ### M11 — Trang chủ + luồng phân tích + dán nguyên tin nhắn

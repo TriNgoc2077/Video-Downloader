@@ -32,6 +32,9 @@ tokio-util = { version = "0.7.20", features = ["io"] }
 bytes = "1"
 crc32fast = "1.5.5"
 governor = "0.10.4"
+askama = "0.16.1"
+sha2 = "0.11.1"
+tower-http = { version = "0.7.1", features = ["compression-gzip", "compression-br"] }
 
 [dev-dependencies]
 tower = { version = "0.5.3", features = ["util"] }

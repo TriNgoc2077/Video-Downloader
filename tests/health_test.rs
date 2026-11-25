@@ -28,9 +28,11 @@ async fn healthz_returns_ok_and_version() {
     assert_eq!(body["version"], env!("CARGO_PKG_VERSION"));
 }
 
+/// Unknown *machine* paths keep the JSON error; unknown page paths get the
+/// HTML 404 page since M10 (see `tests/pages_test.rs`).
 #[tokio::test]
-async fn unknown_path_returns_json_not_found() {
-    let (status, body) = get("/does-not-exist").await;
+async fn unknown_api_path_returns_json_not_found() {
+    let (status, body) = get("/api/does-not-exist").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body["error"]["code"], "NOT_FOUND");
     assert!(!body["error"]["message"].as_str().unwrap().is_empty());

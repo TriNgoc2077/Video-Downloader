@@ -155,6 +155,29 @@ async fn direct_download_streams_the_file_with_the_token_headers() {
     assert_eq!(body_bytes(response).await.unwrap(), data);
 }
 
+/// Pages are compressed (M10); downloads never: it would break `Range` and
+/// `Content-Length`.
+#[tokio::test]
+async fn downloads_are_never_compressed() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/video.mp4"))
+        .respond_with(ResponseTemplate::new(200).set_body_bytes(payload(5000)))
+        .mount(&server)
+        .await;
+
+    let state = test_state();
+    let app = build_app(state.clone());
+    let source = Source::Direct(remote(&server, "/video.mp4", &[]));
+    let uri = file_url(&state, source, "a.mp4");
+    let response = get(&app, &uri, &[("Accept-Encoding", "gzip, br")]).await;
+
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(header_of(&response, header::CONTENT_ENCODING), None);
+    assert_eq!(header_of(&response, header::CONTENT_LENGTH), Some("5000"));
+    assert_eq!(body_bytes(response).await.unwrap().len(), 5000);
+}
+
 #[tokio::test]
 async fn range_requests_are_forwarded() {
     let server = MockServer::start().await;

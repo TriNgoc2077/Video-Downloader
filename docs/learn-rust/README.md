@@ -18,9 +18,13 @@ Bài ghi chú nằm theo thư mục của từng phase: `phase-1/`, `phase-2/`, 
 | [M8 — Giới hạn & chống lạm dụng](phase-1/m8-limits.md) | M8 | middleware axum (`from_fn_with_state`, `Next`, thứ tự `.layer`/`route_layer`, `merge`), request extensions + newtype, tự cài `Drop` (RAII), `HashMap::entry`, phép bit trên `u128`, `to_canonical`, `NonZeroU32`, hàm generic với nhiều trait bound, thuật toán rate limit |
 | [M9 — Kiểm thử thật & đo đạc](phase-1/m9-kiem-thu-that.md) | M9 | task nền (`tokio::spawn` + `interval`), biến atomic (`AtomicU8`, `Ordering`), enum ↔ số (`as u8`), `Arc<[T]>`, closure làm "nhà máy", `matches!` có điều kiện, response dạng tuple, `BTreeMap`, struct update `..Default`, bản `release` và `debug`, đo RAM qua `/proc`, `strace` |
 
-## Phase 2 — Giao diện + PWA (`phase-2/`)
+## Phase 2 — Giao diện + PWA ([`phase-2/`](phase-2/))
 
-Chưa có bài — viết dần từ M10 theo [plan Phase 2](../phases/phase-2-plan.md).
+Viết dần theo [plan Phase 2](../phases/phase-2-plan.md). Mỗi bài có thêm mục **"Kiến thức web"** (chỉ các khái niệm quan trọng).
+
+| Bài | Milestone | Khái niệm chính |
+|---|---|---|
+| [M10 — Khung trang SSR & tài nguyên tĩnh](phase-2/m10-khung-trang.md) | M10 | askama (`#[derive(Template)]`, `extends`/`block`, escape, `\|safe`), `include_str!`/`include_bytes!`, `LazyLock`, sha2 + hex, router con có lớp riêng, extractor `Uri`, `is_some_and`, `&impl Trait` · Web: CSP hash, cấm `style=""`, tên file có hash + `immutable`, không nén `/dl` |
 
 ## Cách đọc
 

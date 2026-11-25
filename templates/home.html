@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}PasteGo: tải video TikTok, Instagram, Facebook về điện thoại{% endblock %}
+{% block description %}Dán link hoặc cả tin nhắn có link để lưu video, ảnh và nhạc từ TikTok, Instagram, Facebook về điện thoại. Không cần đăng nhập, không cần cài app.{% endblock %}
+
+{% block content %}
+    <section class="hero">
+      <h1 class="display">Dán link,<br>lưu video.</h1>
+      <p class="lede">Video, ảnh và nhạc từ TikTok, Instagram, Facebook. Không cần đăng nhập.</p>
+
+      <form class="slot" id="resolve-form" method="get" action="/">
+        <label class="sr-only" for="link-input">Link hoặc tin nhắn có link</label>
+        <textarea id="link-input" name="u" rows="2" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Dán link hoặc cả tin nhắn có link"></textarea>
+        <div class="slot-actions">
+          <button class="btn btn-quiet" id="paste-btn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5H5v15h14V5h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+            Dán
+          </button>
+          <button class="btn btn-primary" type="submit">Lấy video</button>
+        </div>
+      </form>
+
+      <div class="tip">
+        <p><strong>Không cần tự cắt link.</strong> Dán nguyên tin nhắn bạn bè gửi, PasteGo tự tìm link:</p>
+        <p class="bubble">xem này <span class="mark mark-swipe">https://vt.tiktok.com/ZSa1b2/</span> hài quá 😂</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="how">
+      <h2 class="steps-title" id="how">Cách dùng</h2>
+      <ol class="steps">
+        <li><h3>Sao chép link hoặc cả tin nhắn</h3><p>Trong TikTok, Instagram, Facebook: bấm Chia sẻ rồi Sao chép liên kết.</p></li>
+        <li><h3>Dán vào PasteGo</h3><p>Bấm Dán, hoặc giữ vào ô nhập rồi chọn Dán.</p></li>
+        <li><h3>Chọn chất lượng và lưu</h3><p>Lưu thẳng vào Thư viện ảnh, hoặc tải file về máy.</p></li>
+      </ol>
+    </section>
+{% endblock %}
