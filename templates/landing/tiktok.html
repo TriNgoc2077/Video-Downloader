@@ -1,0 +1,57 @@
+{% extends "landing.html" %}
+
+{% block h1 %}Tải video TikTok không logo{% endblock %}
+{% block lede %}Dán link video hoặc bài ảnh TikTok để lưu về điện thoại: video không logo với chất lượng cao, ảnh gốc và nhạc nền. Không cần đăng nhập, không cần cài app.{% endblock %}
+{% block owner %}TikTok hay ByteDance{% endblock %}
+
+{% block guide %}
+      <section class="guide-section" aria-labelledby="lay-link">
+        <h2 id="lay-link">Lấy link video TikTok</h2>
+        <ol class="guide-steps">
+          <li>Mở video trong app TikTok, bấm nút <strong>Chia sẻ</strong> (mũi tên cong) ở cạnh phải màn hình.</li>
+          <li>Chọn <strong>Sao chép liên kết</strong>. Link có dạng <code>https://vt.tiktok.com/…</code> hoặc <code>https://www.tiktok.com/@tên/video/…</code>.</li>
+          <li>Quay lại PasteGo, bấm <strong>Dán</strong> rồi <strong>Lấy video</strong>. Bạn bè gửi link kèm lời nhắn thì dán nguyên tin nhắn, PasteGo tự tìm link.</li>
+          <li>Chọn chất lượng rồi bấm <strong>Lưu vào Ảnh</strong> hoặc <strong>Tải video</strong>.</li>
+        </ol>
+        <p>Trên máy tính, sao chép địa chỉ video ở thanh địa chỉ của trình duyệt. Trên Android, sau khi <a href="/huong-dan-cai-dat">cài PasteGo lên màn hình chính</a>, bạn chia sẻ thẳng từ TikTok sang PasteGo mà không cần sao chép.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="tai-duoc-gi">
+        <h2 id="tai-duoc-gi">PasteGo tải được gì từ TikTok</h2>
+        <ul class="guide-list">
+          <li><strong>Video</strong>: bản không có logo TikTok và tên tài khoản chạy trên video. Nút chính là bản xem được trên mọi máy; mục <strong>Chất lượng khác</strong> có thể có bản nét hơn, kèm ghi chú nếu bản đó có thể không mở được trên máy cũ.</li>
+          <li><strong>Bài ảnh</strong> (slideshow): từng ảnh với kích thước gốc, hoặc tất cả một lần (lưu vào Ảnh, tải lần lượt, hoặc một file ZIP), kèm <strong>nhạc nền MP3</strong> của bài.</li>
+          <li><strong>Không tải được</strong>: video riêng tư hoặc chỉ bạn bè xem, video đã bị xoá, livestream.</li>
+        </ul>
+        <p>“Không logo” nghĩa là không có phần TikTok chèn thêm khi bạn tải bằng nút Lưu trong app. Chữ, nhãn dán hay hình mà người đăng tự thêm khi làm video vẫn còn, vì chúng là một phần của video.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="hoi-dap">
+        <h2 id="hoi-dap">Câu hỏi về TikTok</h2>
+        <details class="qa" id="vi-sao-co-logo">
+          <summary>Vì sao tải bằng nút Lưu của TikTok lại có logo?</summary>
+          <p>Khi bạn bấm Lưu video trong app, TikTok tạo một bản riêng có chèn logo và tên tài khoản. PasteGo lấy bản video TikTok dùng để phát trong app, bản này không có phần chèn đó.</p>
+        </details>
+        <details class="qa" id="tiktok-iphone">
+          <summary>Tải video TikTok về iPhone thế nào?</summary>
+          <p>Mở PasteGo bằng Safari, dán link, bấm <strong>Lưu vào Ảnh</strong>, đợi chuẩn bị xong rồi bấm lần nữa và chọn <strong>Lưu video</strong>. Nút <strong>Tải video</strong> thì lưu vào app Tệp. Xem thêm ở <a href="/huong-dan-cai-dat#iphone">hướng dẫn cho iPhone</a>.</p>
+        </details>
+        <details class="qa" id="nhac-tiktok">
+          <summary>Lưu được nhạc của TikTok không?</summary>
+          <p>Với bài ảnh, PasteGo có nút tải riêng nhạc nền dạng MP3. Với video, nhạc nằm sẵn trong file video; PasteGo chưa tách riêng phần nhạc của video ra MP3.</p>
+        </details>
+        <details class="qa" id="tiktok-dang-nhap">
+          <summary>Có cần tài khoản TikTok không?</summary>
+          <p>Không. PasteGo không đăng nhập vào TikTok và không bao giờ hỏi mật khẩu của bạn, nên chỉ tải được video công khai, ai cũng xem được.</p>
+        </details>
+        <details class="qa" id="dang-lai">
+          <summary>Có được đăng lại video đã tải không?</summary>
+          <p>Video thuộc về người đăng. Muốn đăng lại hay dùng cho việc khác ngoài xem riêng, hãy xin phép họ trước. Xem <a href="/dieu-khoan-su-dung">Điều khoản sử dụng</a>.</p>
+        </details>
+      </section>
+{% endblock %}
+
+{% block others %}
+          <li><a href="/tai-video-instagram">Tải video, Reels và ảnh Instagram</a></li>
+          <li><a href="/tai-video-facebook">Tải video Facebook</a></li>
+{% endblock %}

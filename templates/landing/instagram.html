@@ -1,0 +1,52 @@
+{% extends "landing.html" %}
+
+{% block h1 %}Tải video và ảnh Instagram{% endblock %}
+{% block lede %}Dán link Reels, video hoặc bài ảnh Instagram để lưu về điện thoại với chất lượng cao. Bài nhiều ảnh tải được từng ảnh hoặc tất cả một lần.{% endblock %}
+{% block owner %}Instagram hay Meta{% endblock %}
+
+{% block guide %}
+      <section class="guide-section" aria-labelledby="lay-link">
+        <h2 id="lay-link">Lấy link bài Instagram</h2>
+        <ol class="guide-steps">
+          <li>Trong app Instagram, bấm biểu tượng <strong>Chia sẻ</strong> (máy bay giấy) dưới bài đăng hoặc Reels.</li>
+          <li>Chọn <strong>Sao chép liên kết</strong>. Link có dạng <code>https://www.instagram.com/reel/…</code> hoặc <code>https://www.instagram.com/p/…</code>.</li>
+          <li>Quay lại PasteGo, bấm <strong>Dán</strong> rồi <strong>Lấy video</strong>. Đoạn <code>?igsh=…</code> ở cuối link không cần xoá, PasteGo tự bỏ.</li>
+          <li>Chọn ảnh hoặc chất lượng video, rồi bấm <strong>Lưu vào Ảnh</strong> hoặc <strong>Tải</strong>.</li>
+        </ol>
+        <p>Trên máy tính, mở bài trên instagram.com rồi sao chép địa chỉ ở thanh địa chỉ. Trên Android, sau khi <a href="/huong-dan-cai-dat">cài PasteGo lên màn hình chính</a>, PasteGo có trong menu Chia sẻ của Instagram.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="tai-duoc-gi">
+        <h2 id="tai-duoc-gi">PasteGo tải được gì từ Instagram</h2>
+        <ul class="guide-list">
+          <li><strong>Reels và video</strong>: nút chính là bản xem được trên mọi máy. Mục <strong>Chất lượng khác</strong> có thể có bản nét hơn: Instagram để riêng hình và tiếng, PasteGo ghép lại khi bạn tải, và bản này có thể không mở được trên máy cũ.</li>
+          <li><strong>Bài ảnh</strong>, kể cả bài nhiều ảnh (carousel): từng ảnh với kích thước gốc, hoặc tất cả một lần (lưu vào Ảnh, tải lần lượt, hoặc một file ZIP).</li>
+          <li><strong>Không tải được</strong>: bài của tài khoản riêng tư, bài đã xoá, tin nhắn. <strong>Story và Highlight</strong> thường chỉ xem được khi đăng nhập, nên PasteGo thường không lấy được.</li>
+        </ul>
+      </section>
+
+      <section class="guide-section" aria-labelledby="hoi-dap">
+        <h2 id="hoi-dap">Câu hỏi về Instagram</h2>
+        <details class="qa" id="reels-iphone">
+          <summary>Tải Reels Instagram về iPhone thế nào?</summary>
+          <p>Mở PasteGo bằng Safari, dán link Reels, bấm <strong>Lưu vào Ảnh</strong>, đợi chuẩn bị xong rồi bấm lần nữa và chọn <strong>Lưu video</strong>. Video vào thẳng app Ảnh. Xem thêm ở <a href="/huong-dan-cai-dat#iphone">hướng dẫn cho iPhone</a>.</p>
+        </details>
+        <details class="qa" id="nhieu-anh">
+          <summary>Bài có nhiều ảnh thì lưu thế nào?</summary>
+          <p>PasteGo hiện tất cả ảnh của bài. Bấm nút <strong>Tải</strong> dưới từng ảnh để tải riêng, hoặc bấm <strong>Tải tất cả</strong> rồi chọn lưu vào Ảnh, tải lần lượt, hoặc một file ZIP (gọn nhất trên máy tính).</p>
+        </details>
+        <details class="qa" id="rieng-tu">
+          <summary>Vì sao bài của tài khoản riêng tư không tải được?</summary>
+          <p>Bài riêng tư chỉ người theo dõi đã được chấp nhận mới xem được, nghĩa là phải đăng nhập. PasteGo không đăng nhập vào Instagram và không hỏi mật khẩu của bạn, nên chỉ lấy được bài công khai.</p>
+        </details>
+        <details class="qa" id="nguoi-dang-biet">
+          <summary>Người đăng có biết tôi tải bài của họ không?</summary>
+          <p>Instagram không gửi thông báo nào cho người đăng. Ảnh xem trước trên PasteGo được tải từ máy chủ của Meta; xem chi tiết ở <a href="/chinh-sach-quyen-rieng-tu">Chính sách quyền riêng tư</a>. Muốn dùng lại bài, hãy xin phép người đăng.</p>
+        </details>
+      </section>
+{% endblock %}
+
+{% block others %}
+          <li><a href="/tai-video-tiktok">Tải video TikTok không logo</a></li>
+          <li><a href="/tai-video-facebook">Tải video Facebook</a></li>
+{% endblock %}

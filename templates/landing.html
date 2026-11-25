@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{#- Frame of the three platform pages (templates/landing/*.html): the tool on
+    the first screen, then that platform's own guide and questions. Each
+    page writes its own text: no sentence is generated from a pattern. #}
+{% block content %}
+    <section class="hero landing-hero">
+      <div class="hero-copy">
+        <h1 class="display landing-title">{% block h1 %}{% endblock %}</h1>
+        <p class="lede">{% block lede %}{% endblock %}</p>
+        <p class="not-affiliated">PasteGo là dịch vụ độc lập, không liên kết với {% block owner %}{% endblock %}.</p>
+      </div>
+
+      {% include "_tool.html" %}
+    </section>
+
+    <article class="guide landing-guide">
+{% block guide %}{% endblock %}
+
+      <section class="guide-section" aria-labelledby="nen-tang-khac">
+        <h2 id="nen-tang-khac">Tải từ nền tảng khác</h2>
+        <ul class="guide-list">
+{% block others %}{% endblock %}
+        </ul>
+      </section>
+    </article>
+{% endblock %}

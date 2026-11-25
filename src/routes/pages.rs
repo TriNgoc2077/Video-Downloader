@@ -130,11 +130,9 @@ fn home_jsonld(site: &Site) -> serde_json::Value {
     })
 }
 
-/// `templates/home.html`
-#[derive(Template)]
-#[template(path = "home.html")]
-pub struct HomePage {
-    pub layout: Layout,
+/// What `templates/_tool.html` (the paste box + results) needs. The home
+/// page and the three platform pages each carry one.
+pub struct Tool {
     /// `{"saveJs": "/static/save.<hash>.js"}` for the script, already made
     /// safe to sit inside `<script type="application/json">`.
     pub config_json: String,
@@ -144,19 +142,82 @@ pub struct HomePage {
     pub autostart: bool,
     /// A message shown above the box from the start.
     pub notice: Option<&'static str>,
+    /// Grey text in the empty box.
+    pub placeholder: &'static str,
+    /// The link in the "paste the whole message" tip.
+    pub example: &'static str,
 }
 
-impl HomePage {
-    pub fn new(layout: Layout) -> Self {
+impl Tool {
+    /// The box as on the home page: any platform.
+    pub fn new() -> Self {
         let config = json!({ "saveJs": assets::url("save.js") });
         Self {
-            layout,
             config_json: script_json(&config),
             prefill: String::new(),
             autostart: false,
             notice: None,
+            placeholder: "Dán link hoặc cả tin nhắn có link",
+            example: "https://vt.tiktok.com/ZSa1b2/",
         }
     }
+
+    /// The box on a platform page: an example link of that platform. Links
+    /// of the other platforms still work in it.
+    pub fn for_platform(placeholder: &'static str, example: &'static str) -> Self {
+        Self {
+            placeholder,
+            example,
+            ..Self::new()
+        }
+    }
+}
+
+impl Default for Tool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// `templates/home.html`
+#[derive(Template)]
+#[template(path = "home.html")]
+pub struct HomePage {
+    pub layout: Layout,
+    pub tool: Tool,
+}
+
+impl HomePage {
+    pub fn new(layout: Layout) -> Self {
+        Self {
+            layout,
+            tool: Tool::new(),
+        }
+    }
+}
+
+/// `templates/landing/tiktok.html` (extends `landing.html`)
+#[derive(Template)]
+#[template(path = "landing/tiktok.html")]
+pub struct TikTokPage {
+    pub layout: Layout,
+    pub tool: Tool,
+}
+
+/// `templates/landing/instagram.html`
+#[derive(Template)]
+#[template(path = "landing/instagram.html")]
+pub struct InstagramPage {
+    pub layout: Layout,
+    pub tool: Tool,
+}
+
+/// `templates/landing/facebook.html`
+#[derive(Template)]
+#[template(path = "landing/facebook.html")]
+pub struct FacebookPage {
+    pub layout: Layout,
+    pub tool: Tool,
 }
 
 /// JSON text that can sit inside `<script type="application/json">…</script>`.
@@ -231,6 +292,30 @@ pub fn render_site_page(site: &Site, page: &'static Page) -> askama::Result<Stri
         }
         .render(),
         site::OFFLINE => OfflinePage { layout }.render(),
+        site::TIKTOK => TikTokPage {
+            layout,
+            tool: Tool::for_platform(
+                "Dán link TikTok, ví dụ https://vt.tiktok.com/…",
+                "https://vt.tiktok.com/ZSa1b2/",
+            ),
+        }
+        .render(),
+        site::INSTAGRAM => InstagramPage {
+            layout,
+            tool: Tool::for_platform(
+                "Dán link Instagram, ví dụ https://www.instagram.com/reel/…",
+                "https://www.instagram.com/reel/DAbC123xyz/",
+            ),
+        }
+        .render(),
+        site::FACEBOOK => FacebookPage {
+            layout,
+            tool: Tool::for_platform(
+                "Dán link Facebook, ví dụ https://www.facebook.com/share/r/…",
+                "https://www.facebook.com/share/r/1AbCdEfGh/",
+            ),
+        }
+        .render(),
         site::TERMS => TermsPage {
             layout,
             legal: Legal::new(site, page),
@@ -336,13 +421,14 @@ pub async fn share(RawQuery(query): RawQuery) -> Response {
     // One person's shared link: same page as home, kept out of search.
     let home = site::page(site::HOME);
     let mut page = HomePage::new(Layout::noindex(home.title, home.description));
+    let tool = &mut page.tool;
     match platform::extract_url(&shared) {
         Ok(link) => {
-            page.prefill = link.to_string();
-            page.autostart = true;
+            tool.prefill = link.to_string();
+            tool.autostart = true;
         }
         Err(_) => {
-            page.notice = Some(
+            tool.notice = Some(
                 "Không tìm thấy link Instagram, Facebook hoặc TikTok trong nội dung được chia sẻ.",
             );
         }

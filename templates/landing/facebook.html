@@ -1,0 +1,52 @@
+{% extends "landing.html" %}
+
+{% block h1 %}Tải video Facebook{% endblock %}
+{% block lede %}Dán link video hoặc Reels Facebook công khai để lưu về điện thoại với chất lượng cao nhất mà bài gốc có. Không cần đăng nhập, không cần cài app.{% endblock %}
+{% block owner %}Facebook hay Meta{% endblock %}
+
+{% block guide %}
+      <section class="guide-section" aria-labelledby="lay-link">
+        <h2 id="lay-link">Lấy link video Facebook</h2>
+        <ol class="guide-steps">
+          <li>Trong app Facebook, mở video hoặc Reels rồi bấm <strong>Chia sẻ</strong>.</li>
+          <li>Chọn <strong>Sao chép liên kết</strong>. Link có thể có dạng <code>https://www.facebook.com/share/r/…</code>, <code>https://fb.watch/…</code> hoặc <code>https://www.facebook.com/reel/…</code>: dạng nào cũng được.</li>
+          <li>Quay lại PasteGo, bấm <strong>Dán</strong> rồi <strong>Lấy video</strong>.</li>
+          <li>Chọn chất lượng rồi bấm <strong>Lưu vào Ảnh</strong> hoặc <strong>Tải video</strong>.</li>
+        </ol>
+        <p>Trên máy tính, bấm vào thời gian đăng của bài để mở riêng bài đó, rồi sao chép địa chỉ ở thanh địa chỉ. Trên Android, sau khi <a href="/huong-dan-cai-dat">cài PasteGo lên màn hình chính</a>, bạn chia sẻ thẳng từ Facebook sang PasteGo.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="tai-duoc-gi">
+        <h2 id="tai-duoc-gi">PasteGo tải được gì từ Facebook</h2>
+        <ul class="guide-list">
+          <li><strong>Video và Reels</strong> công khai: nút chính là bản xem được trên mọi máy. Mục <strong>Chất lượng khác</strong> thường có bản nét hơn mà Facebook để riêng hình và tiếng; PasteGo ghép lại khi bạn tải, và bản này có thể không mở được trên máy cũ.</li>
+          <li><strong>Ảnh</strong> trong bài viết công khai.</li>
+          <li><strong>Không tải được</strong>: video chỉ bạn bè xem, video trong nhóm kín, Story, livestream đang phát, bài đã xoá.</li>
+        </ul>
+      </section>
+
+      <section class="guide-section" aria-labelledby="hoi-dap">
+        <h2 id="hoi-dap">Câu hỏi về Facebook</h2>
+        <details class="qa" id="link-rut-gon">
+          <summary>Link fb.watch hay facebook.com/share có dùng được không?</summary>
+          <p>Được. Đó là link rút gọn: PasteGo tự mở để tìm đúng video, và chỉ đi theo link nếu nó dẫn về Facebook.</p>
+        </details>
+        <details class="qa" id="nhom-kin">
+          <summary>Vì sao video trong nhóm hoặc chỉ bạn bè xem không tải được?</summary>
+          <p>Những video đó chỉ xem được khi đăng nhập đúng tài khoản. PasteGo không đăng nhập vào Facebook và không hỏi mật khẩu của bạn, nên chỉ lấy được video công khai.</p>
+        </details>
+        <details class="qa" id="chat-luong-khac">
+          <summary>“Chất lượng khác” là gì?</summary>
+          <p>Facebook thường có nhiều bản của một video. Bản nét nhất hay được lưu tách hình và tiếng, nên PasteGo ghép lại ngay lúc bạn tải; việc này cần thêm vài giây, và nếu nhiều người cùng tải, bạn có thể phải thử lại sau ít phút.</p>
+        </details>
+        <details class="qa" id="facebook-iphone">
+          <summary>Tải video Facebook về iPhone thế nào?</summary>
+          <p>Mở PasteGo bằng Safari, dán link, bấm <strong>Lưu vào Ảnh</strong>, đợi chuẩn bị xong rồi bấm lần nữa và chọn <strong>Lưu video</strong>. Xem thêm ở <a href="/huong-dan-cai-dat#iphone">hướng dẫn cho iPhone</a>.</p>
+        </details>
+      </section>
+{% endblock %}
+
+{% block others %}
+          <li><a href="/tai-video-tiktok">Tải video TikTok không logo</a></li>
+          <li><a href="/tai-video-instagram">Tải video, Reels và ảnh Instagram</a></li>
+{% endblock %}

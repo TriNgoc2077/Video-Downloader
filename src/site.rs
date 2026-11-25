@@ -32,15 +32,17 @@ pub struct Page {
 /// The columns of the footer, in display order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FooterGroup {
+    Platforms,
     Help,
     Legal,
 }
 
 impl FooterGroup {
-    const ALL: [Self; 2] = [Self::Help, Self::Legal];
+    const ALL: [Self; 3] = [Self::Platforms, Self::Help, Self::Legal];
 
     fn title(self) -> &'static str {
         match self {
+            Self::Platforms => "Tải video",
             Self::Help => "Trợ giúp",
             Self::Legal => "Thông tin",
         }
@@ -50,6 +52,9 @@ impl FooterGroup {
 pub const HOME: &str = "/";
 pub const INSTALL: &str = "/huong-dan-cai-dat";
 pub const OFFLINE: &str = "/offline";
+pub const TIKTOK: &str = "/tai-video-tiktok";
+pub const INSTAGRAM: &str = "/tai-video-instagram";
+pub const FACEBOOK: &str = "/tai-video-facebook";
 pub const TERMS: &str = "/dieu-khoan-su-dung";
 pub const PRIVACY: &str = "/chinh-sach-quyen-rieng-tu";
 pub const COPYRIGHT: &str = "/ban-quyen";
@@ -64,6 +69,33 @@ pub const PAGES: &[Page] = &[
         indexable: true,
         updated: "2026-11-25",
         footer: None,
+    },
+    Page {
+        path: TIKTOK,
+        name: "Tải video TikTok",
+        title: "Tải video TikTok không logo, chất lượng cao | PasteGo",
+        description: "Dán link TikTok để tải video không logo, chất lượng cao, hoặc ảnh và nhạc nền của bài ảnh về điện thoại. Miễn phí, không cần đăng nhập, không cần cài app.",
+        indexable: true,
+        updated: "2026-11-25",
+        footer: Some(FooterGroup::Platforms),
+    },
+    Page {
+        path: INSTAGRAM,
+        name: "Tải video Instagram",
+        title: "Tải video, Reels và ảnh Instagram về điện thoại | PasteGo",
+        description: "Dán link Instagram để lưu Reels, video và ảnh, cả bài nhiều ảnh, về điện thoại với chất lượng cao. Chỉ bài công khai, không cần đăng nhập.",
+        indexable: true,
+        updated: "2026-11-25",
+        footer: Some(FooterGroup::Platforms),
+    },
+    Page {
+        path: FACEBOOK,
+        name: "Tải video Facebook",
+        title: "Tải video Facebook về điện thoại, chất lượng cao | PasteGo",
+        description: "Dán link Facebook để tải video và Reels về điện thoại với chất lượng cao nhất mà bài gốc có. Miễn phí, không cần đăng nhập, chỉ bài công khai.",
+        indexable: true,
+        updated: "2026-11-25",
+        footer: Some(FooterGroup::Platforms),
     },
     Page {
         path: INSTALL,

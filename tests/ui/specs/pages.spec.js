@@ -1,7 +1,7 @@
 // Every page the sitemap lists (Phase 3): opens without CSP violations, in
 // light and dark, and every internal link on it leads somewhere real.
 const { test, expect } = require('@playwright/test');
-const { cspGuard, openHome, paste, apiError, TT_VIDEO_URL } = require('./helpers');
+const { cspGuard, openHome, paste, apiError, mockCdn, mockResolve, videoResponse, TT_VIDEO_URL } = require('./helpers');
 
 /** Paths from /sitemap.xml: the same list the site, footer and tests use. */
 async function sitemapPaths(request) {
@@ -68,3 +68,20 @@ test('a post on the takedown list says so, without a retry button', async ({ pag
   await expect(alert.locator('.alert-action')).toBeHidden();
   await checkCsp();
 });
+
+for (const path of ['/tai-video-tiktok', '/tai-video-instagram', '/tai-video-facebook']) {
+  test(`the paste tool works on ${path}, for any platform`, async ({ page }) => {
+    const checkCsp = await cspGuard(page);
+    await mockCdn(page);
+    const bodies = await mockResolve(page, videoResponse());
+    await page.goto(path);
+    // The tool is on the first screen.
+    await expect(page.locator('#link-input')).toBeInViewport();
+    // A TikTok link on the Instagram page works too: one tool for all.
+    await paste(page, `xem nè ${TT_VIDEO_URL}`);
+    await expect(page.locator('.result .title')).toHaveText(videoResponse().title);
+    expect(bodies[0].url).toContain(TT_VIDEO_URL);
+    await expect(page.locator('.crumbs [aria-current="page"]')).toBeVisible();
+    await checkCsp();
+  });
+}

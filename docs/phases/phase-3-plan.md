@@ -187,6 +187,16 @@ video-downloader/
 - JSON-LD `BreadcrumbList` (Trang chủ › Tải video TikTok); breadcrumb hiện trên trang.
 - ✅ Test: trang 200 + meta riêng (E2); Playwright: dán link trên mỗi landing page → kết quả (API giả), 0 vi phạm CSP, giao diện tối đạt tương phản; Lighthouse ≥ 95.
 
+- *Khi làm (M19):*
+  - **Từ khoá** (gợi ý Google, `hl=vi&gl=vn`, 2026-11-25): "tải video tiktok" → *miễn phí, ko logo, không có logo hình mờ watermark, hd, sang mp3*; "tải video instagram" → *miễn phí, riêng tư, trên máy tính*, "tải reel instagram về máy", "tải ảnh instagram chất lượng cao"; "tải video facebook" → *1080p 2k 4k, về điện thoại hd, về máy miễn phí*, "tải reels facebook". Các trang đứng đầu "tải video tiktok không logo" là bài hướng dẫn của trang bán điện thoại và công cụ kiểu SnapTik / SSSTik.
+  - **Slug giữ như system-design §10**: `/tai-video-tiktok`, `/tai-video-instagram`, `/tai-video-facebook` (khớp đúng cụm từ được gợi ý đầu tiên).
+  - **Tiêu đề**: TikTok "Tải video TikTok không logo, chất lượng cao"; Instagram "Tải video, Reels và ảnh Instagram về điện thoại"; Facebook "Tải video Facebook về điện thoại, chất lượng cao".
+  - **Không hứa**: "HD/4K" (dùng "chất lượng cao"), "nhạc MP3 của video TikTok" (chỉ bài ảnh có nhạc nền riêng), Story Instagram (chưa thử, thường cần đăng nhập → ghi "thường không lấy được").
+  - Trang chủ có khu **"Tải theo nền tảng"** (làm luôn ở M19 thay vì M20, cùng lúc với trang đích); footer có cột "Tải video".
+  - Câu hỏi trên landing page là `<details class="qa">` có `id`; FAQ chung (M20) dùng cùng kiểu.
+  - Đếm chữ: TikTok 555, Instagram 508, Facebook 452; test giữ ≥ 300 chữ, ≥ 150 chữ không có ở trang chủ, hai trang chung < 80% từ vựng.
+  - Lighthouse: `/` và 3 trang đều 100/100/100/100, 30,7–31,8 KB.
+
 ### M20 — FAQ + liên kết nội bộ
 - `/cau-hoi-thuong-gap`: câu hỏi thật, nhóm theo chủ đề.
   - **Lưu & mở file**: vào Ảnh trên Android / iPhone, chuyển từ app Tệp sang Ảnh, mở ZIP.

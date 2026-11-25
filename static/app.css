@@ -396,7 +396,7 @@ noscript .alert { margin-top: 22px; }
 
 /* Legal pages: long text, tables that may scroll sideways on a phone */
 .legal .updated { margin: 6px 0 0; color: var(--muted); font-size: .875rem; }
-.legal code { font-size: .9em; padding: 1px 5px; border-radius: 6px; background: var(--blue-soft); }
+.guide code { font-size: .9em; padding: 1px 5px; border-radius: 6px; background: var(--blue-soft); overflow-wrap: anywhere; }
 .table-wrap { margin-top: 8px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
 .data-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .data-table th, .data-table td { padding: 10px 12px; text-align: left; vertical-align: top; border-top: 1px solid var(--line); }
@@ -415,6 +415,31 @@ noscript .alert { margin-top: 22px; }
 .contact-email .btn { overflow-wrap: anywhere; }
 .contact-kinds dt { margin-top: 16px; font-weight: 700; }
 .contact-kinds dd { margin: 4px 0 0; }
+
+/* Home: links to the platform pages */
+.platform-cards { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.platform-cards a {
+  display: flex; flex-direction: column; gap: 2px; min-height: 48px; padding: 14px 16px;
+  border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface);
+  color: var(--ink); text-decoration: none;
+}
+.platform-cards strong { color: var(--blue); font-size: 1.05rem; }
+.platform-cards span { color: var(--muted); font-size: .9rem; }
+@media (hover: hover) {
+  .platform-cards a:hover { border-color: var(--blue); }
+}
+@media (min-width: 640px) {
+  .platform-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Platform pages: same first screen as home, then that platform's guide */
+.landing-hero .landing-title { font-size: clamp(2.1rem, 9.5vw, 3rem); line-height: 1.05; }
+.not-affiliated { margin: 10px 0 0; color: var(--muted); font-size: .8rem; }
+.landing-guide { padding-top: 8px; }
+.qa { border-top: 1px solid var(--line); }
+.qa:last-of-type { border-bottom: 1px solid var(--line); }
+.qa summary { display: flex; align-items: center; min-height: 48px; padding: 6px 0; font-weight: 700; cursor: pointer; }
+.qa p { margin: 0 0 14px; }
 
 /* Error page */
 .oops { padding: 36px 0 8px; }
@@ -435,6 +460,7 @@ noscript .alert { margin-top: 22px; }
     gap: 72px; align-items: start; padding: 72px 0 16px;
   }
   .hero h1 { font-size: clamp(3.8rem, 5.6vw, 5.4rem); }
+  .landing-hero .landing-title { font-size: clamp(2.8rem, 4.2vw, 4rem); }
   .lede { font-size: 1.2rem; margin-top: 20px; }
   .hero-tool .slot { margin-top: 12px; }
   .steps-title { margin-top: 88px; }
