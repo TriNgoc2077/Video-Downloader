@@ -1,6 +1,6 @@
 # Phase 0 — Kiểm tra tính khả thi · Tóm tắt
 
-> Thời gian: 2026-11-23 → 2026-11-23 · Trạng thái: **Hoàn thành (local)** — phần VM Oracle dời sang đầu Phase 4
+> Thời gian: 2026-11-23 → 2026-11-23, bổ sung VM AWS 2026-11-27 (Phase 4 M22) · Trạng thái: **Hoàn thành (local + VM AWS)**; VM Oracle chạy lại khi có tài khoản
 > Công cụ: yt-dlp 2026.10.26, gallery-dl 1.32.21, ffmpeg 8.0.1 · Script: [`spikes/phase0/`](../../spikes/phase0/)
 
 ## 1. Mục tiêu
@@ -12,8 +12,9 @@ Xác nhận yt-dlp (và công cụ bổ sung nếu cần) lấy được nội d
 | Điều kiện | Đạt? | Ghi chú |
 |---|---|---|
 | Bảng kết quả 3 nền tảng — **local** (IP dân dụng VN) | ✅ | Mục 3 |
-| Bảng kết quả 3 nền tảng — **VM Oracle** (IP datacenter) | ⏳ | Chưa có tài khoản Oracle |
-| Kết luận đi tiếp / cần proxy / server nhà | ✅ một phần | **Đi tiếp** với local; kết luận về IP datacenter chờ VM |
+| Bảng kết quả 3 nền tảng — **VM AWS** (IP datacenter, Singapore) | ✅ | Mục 3.6 (2026-11-27) |
+| Bảng kết quả 3 nền tảng — **VM Oracle** (IP datacenter) | ⏳ | Chưa có tài khoản Oracle; chạy lại bằng cùng lệnh khi có (IP Oracle có uy tín khác IP AWS) |
+| Kết luận đi tiếp / cần proxy / server nhà | ✅ | **Đi tiếp trên IP datacenter**, không cần proxy cho 5/6 loại bài. Riêng **bài ảnh Facebook** bị đòi đăng nhập trên AWS (mục 3.6) |
 
 ## 3. Kết quả chi tiết (local)
 
@@ -60,6 +61,36 @@ Xác nhận yt-dlp (và công cụ bổ sung nếu cần) lấy được nội d
 
 Sau khi gộp các bước vào script, chạy lại toàn bộ (`extract.py` → `analyze.py`, nhãn `verify`): **6/6 mẫu lấy được nội dung, 6/6 URL CDN tải thử thành công (206)** — gồm TikTok video sau khi bỏ dấu ngoặc ở cookie.
 
+### 3.6 Trên VM AWS (2026-11-27, Phase 4 M22)
+
+EC2 `t4g.small` (arm64, Ubuntu 24.04), vùng `ap-southeast-1` (Singapore). Công cụ đúng bản ghim trong `tools-versions.txt` (yt-dlp 2026.10.26, gallery-dl 1.32.21, curl_cffi 0.17.0; cả ba có bản arm64). Lệnh: `extract.py --label aws` + `analyze.py --label aws`, sau đó **lặp lại mỗi mẫu 3 lần** cách nhau vài giây. Cùng ngày chạy lại ở máy nhà (`--label local-m22`) để so.
+
+| Mẫu | AWS (3 lần lặp) | Máy nhà cùng ngày | Ghi chú |
+|---|---|---|---|
+| TikTok video | ✅ 3/3 (14 định dạng) | ⚠️ lần đầu `403` ở bước tải trang, chạy lại thì được | IP nhà cũng không ổn định với TikTok |
+| TikTok ảnh | ✅ 3/3 gallery-dl, 30 file (29 ảnh + mp3) | ✅ | Lặp với link đã mở (`vt.tiktok.com` → `tiktok.com/@…/photo/…`) |
+| IG reel | ✅ 3/3 (12 định dạng) | ✅ | |
+| IG bài ảnh | ✅ 3/3 (6 ảnh, `--ignore-no-formats-error`) | ✅ | |
+| FB reel | ✅ 3/3 (11 định dạng) | ✅ | |
+| FB bài ảnh | ❌ **3/3 `AuthRequired`** ("You must be logged in to continue viewing images") | ✅ 1 ảnh | yt-dlp vẫn `Cannot parse data` như ở local; gallery-dl (đường dự phòng) bị đòi đăng nhập **chỉ trên IP datacenter** |
+
+Thời gian một lượt trên AWS: 1,2–2,2 s (máy nhà 1,6–3,5 s).
+
+**URL CDN có gắn IP không** (phân tích trên VM, tải 1 KB đầu **từ máy nhà**):
+
+| Mẫu | Từ máy nhà, không header | Kết luận |
+|---|---|---|
+| FB reel (`video-sin2-3.xx.fbcdn.net`) | ✅ 206 | Không gắn IP |
+| IG reel (`scontent-sin6-1.cdninstagram.com`) | ✅ 206 | Không gắn IP |
+| IG ảnh | ✅ 206 | Không gắn IP |
+| TikTok ảnh (`p16-common-sign.tiktokcdn.com`) | ✅ 206 | Không gắn IP |
+| TikTok video (`v16-webapp-prime.tiktok.com`) | ❌ 403 nếu chỉ có header · ✅ **206** khi gửi `Referer` + cookie `tt_chain_token` (đã bỏ ngoặc kép) mà VM nhận được | Không gắn IP, nhưng gắn với **cookie** của lượt trích xuất |
+
+Hệ quả:
+- Phương án **tải thẳng từ CDN** cho IG / FB (system-design §17) **khả thi**: trình duyệt tải được URL mà server lấy ra. TikTok video **vẫn phải stream qua server**: URL không gắn IP, nhưng cần cookie + `Referer` mà trình duyệt không gửi được sang tên miền khác, và CORS chỉ cho `tiktok.com`.
+- URL CDN lấy trên VM trỏ tới điểm CDN **ở Singapore** (`sin`), không phải ở Việt Nam (`fsgn`, `fhan` như ở máy nhà). Nếu tải thẳng từ CDN, người dùng ở Việt Nam sẽ tải từ Singapore.
+- Bài ảnh Facebook: trên host datacenter, người dùng sẽ thấy lỗi "riêng tư / cần đăng nhập" (`PRIVATE_OR_LOGIN_REQUIRED`) dù bài công khai. Cách xử lý chờ bạn quyết định (phase-4-plan, "Khi làm (M22)").
+
 ## 4. Phát hiện / bài học
 
 1. **yt-dlp chỉ chuyên video** — bài ảnh TikTok và FB cần **gallery-dl**; ảnh IG lấy được từ yt-dlp với `--ignore-no-formats-error` (danh sách `thumbnails`, phần tử cuối là ảnh gốc). gallery-dl không dùng được cho IG (401).
@@ -86,8 +117,9 @@ Sau khi gộp các bước vào script, chạy lại toàn bộ (`extract.py` �
 ## 6. Việc còn tồn đọng
 
 - [x] Xác nhận số ảnh thực tế của bài FB mẫu: đúng 1 ảnh.
-- [ ] **Chạy lại toàn bộ trên VM Oracle** (`python -I extract.py --label oracle` + `analyze.py --label oracle`) → kết luận về chặn IP datacenter. *Dời sang đầu Phase 4.*
-- [ ] Trên VM: trích xuất ở VM, tải URL CDN từ máy nhà → kiểm tra URL IG/FB có gắn IP không (quyết định khả năng "tải trực tiếp từ CDN"). *Dời sang Phase 4.*
+- [x] Chạy lại trên **VM AWS** (`--label aws`, 2026-11-27): mục 3.6.
+- [ ] Chạy lại trên **VM Oracle** (`--label oracle`) khi có tài khoản: IP Oracle có thể bị đối xử khác IP AWS.
+- [x] Trên VM: trích xuất ở VM, tải URL CDN từ máy nhà → **không URL nào gắn IP**; TikTok video cần cookie của lượt trích xuất (mục 3.6).
 - [ ] ~~Thêm mẫu (FB bài có video, IG trộn ảnh + video, IG story, `facebook.com/share/...`)~~ — không làm; xử lý khi gặp lỗi thực tế (D15).
 
 ## 7. Đầu vào cho Phase 1

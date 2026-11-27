@@ -1,6 +1,6 @@
 # Kế hoạch dự án — Web tải video Instagram / Facebook / TikTok
 
-> Trạng thái: **Phase 0 xong (local)**, phần VM dời sang Phase 4 ([tóm tắt](phases/phase-0-summary.md)) · **Phase 1 xong** ([tóm tắt](phases/phase-1-summary.md)) · **Phase 2 xong** (M10–M16b, [tóm tắt](phases/phase-2-summary.md), đã thử trên S24; iPhone thật hoãn) · **Phase 3 xong ở local** (M17–M21, [tóm tắt](phases/phase-3-summary.md); trang pháp lý chờ người có chuyên môn đọc lại) · **Phase 4: plan đã chốt, đang M22** ([phase-4-plan.md](phases/phase-4-plan.md))
+> Trạng thái: **Phase 0 xong (local + VM AWS)**, VM Oracle chạy lại khi có tài khoản ([tóm tắt](phases/phase-0-summary.md)) · **Phase 1 xong** ([tóm tắt](phases/phase-1-summary.md)) · **Phase 2 xong** (M10–M16b, [tóm tắt](phases/phase-2-summary.md), đã thử trên S24; iPhone thật hoãn) · **Phase 3 xong ở local** (M17–M21, [tóm tắt](phases/phase-3-summary.md); trang pháp lý chờ người có chuyên môn đọc lại) · **Phase 4: M22 xong** (IP AWS chạy được 5/6 loại bài, chỉ bài ảnh FB bị đòi đăng nhập), chờ chốt hướng đi trước M23 ([phase-4-plan.md](phases/phase-4-plan.md))
 > Cập nhật lần cuối: 2026-11-27
 > Chi tiết kỹ thuật: [system-design.md](system-design.md)
 

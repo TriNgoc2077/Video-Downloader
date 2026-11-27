@@ -545,7 +545,7 @@ flowchart LR
 **Phương án khi vượt** (đánh giá lại lúc cần, giá phải kiểm tra lại):
 
 1. **Thêm VPS trả phí có băng thông lớn kèm theo** (ví dụ các nhà cung cấp có gói ~20 TB/tháng giá rẻ) sau một load balancer — thiết kế stateless (§8) cho phép chạy nhiều instance mà không cần sửa code.
-2. **Chế độ tải trực tiếp từ CDN cho IG/FB** — Phase 0 xác nhận CDN `*.fbcdn.net` không cần header và trả `Access-Control-Allow-Origin: *` → trình duyệt có thể `fetch()` thẳng từ CDN rồi lưu file với tên đúng (Blob + `<a download>`), **không tốn băng thông server**. TikTok video không làm được (cần `Referer` + cookie, CORS chỉ cho tiktok.com). Đánh đổi: Blob nằm trong RAM điện thoại → chỉ áp dụng cho file < ~200 MB; lớn hơn thì quay về stream qua server. Điều kiện tiên quyết: URL CDN **không gắn IP** của nơi trích xuất **[P0-VM]**. Nếu đạt, đây là đòn bẩy lớn nhất: IG + FB có thể chiếm phần lớn lưu lượng.
+2. **Chế độ tải trực tiếp từ CDN cho IG/FB** — Phase 0 xác nhận CDN `*.fbcdn.net` không cần header và trả `Access-Control-Allow-Origin: *` → trình duyệt có thể `fetch()` thẳng từ CDN rồi lưu file với tên đúng (Blob + `<a download>`), **không tốn băng thông server**. TikTok video không làm được (cần `Referer` + cookie, CORS chỉ cho tiktok.com). Đánh đổi: Blob nằm trong RAM điện thoại → chỉ áp dụng cho file < ~200 MB; lớn hơn thì quay về stream qua server. Điều kiện tiên quyết: URL CDN **không gắn IP** của nơi trích xuất. **Đã đạt trên VM AWS** (2026-11-27, phase-0-summary §3.6): URL IG / FB lấy trên VM tải được từ máy nhà (URL TikTok video cũng không gắn IP, nhưng cần cookie + `Referer`, nên vẫn không tải thẳng từ trình duyệt được). Đây là đòn bẩy lớn nhất: IG + FB có thể chiếm phần lớn lưu lượng. Lưu ý: URL trỏ tới điểm CDN gần **máy chủ** (Singapore), không gần người dùng.
 3. **Cache dùng chung** (Redis) khi có nhiều instance, để không phân tích lại cùng một link.
 4. **Sidecar yt-dlp thường trực** để giảm CPU/RAM cho bước phân tích.
 
@@ -553,7 +553,7 @@ flowchart LR
 
 | Rủi ro | Mức | Giảm thiểu |
 |---|---|---|
-| IP datacenter bị IG/FB chặn | **Cao** | Phase 0 kiểm tra; proxy dân dụng chỉ cho bước phân tích; server nhà |
+| IP datacenter bị IG/FB chặn | **Trung bình** (trên AWS 2026-11-27: chỉ bài ảnh FB bị đòi đăng nhập, phase-0-summary §3.6) | Canary mỗi giờ (Phase 4); proxy dân dụng chỉ cho bước phân tích; server nhà; chạy lại kiểm tra khi đổi host |
 | Nền tảng đổi API, yt-dlp hỏng | Cao | Tự cập nhật + canary + rollback; nightly khi cần gấp |
 | Vượt băng thông free | Trung bình | Theo dõi chỉ số; §17 |
 | Khiếu nại bản quyền / DMCA | Trung bình | Trang chính sách + email nhận yêu cầu; chặn URL theo danh sách gỡ |

@@ -112,6 +112,16 @@ Rẻ nhất mà trả lời câu hỏi lớn nhất, nên làm trước mọi th
 - **Kết quả M22 quyết định phạm vi canary**: nền tảng nào bị chặn trên AWS thì canary ở host này không kiểm được nền tảng đó (ghi rõ trong summary; E7/E8 thử trên các nền tảng còn chạy). Nếu bị chặn nặng, mình dừng lại bàn với bạn trước khi đi tiếp: proxy dân dụng (`EXTRACT_PROXY_URL` đã có) hay chờ Oracle.
 - Lưu ý: IP AWS và IP Oracle có "uy tín" khác nhau. Cột AWS **không thay** cột Oracle; khi chuyển sang Oracle thì chạy lại M22 (một lệnh).
 
+- *Khi làm (M22, 2026-11-27):* chi tiết ở [phase-0-summary.md](phase-0-summary.md) §3.6.
+  - VM: swap 2 GB, `python3-venv`, `ffmpeg` 6.1.1 (Ubuntu). yt-dlp / gallery-dl / curl_cffi bản ghim **cài được trên arm64** (có wheel sẵn, không phải build).
+  - **5/6 mẫu chạy được trên IP AWS**, ổn định qua 3 lần lặp: TikTok video + ảnh, IG reel + bài ảnh, FB reel. Thời gian 1,2–2,2 s một lượt (nhanh hơn máy nhà).
+  - **Bài ảnh Facebook bị đòi đăng nhập** (`AuthRequired` từ gallery-dl, 3/3), ở máy nhà thì được. Trên host này, người dùng dán bài ảnh FB công khai sẽ thấy lỗi "chỉ tải được bài công khai", gây hiểu nhầm.
+  - **Không URL CDN nào gắn IP** (tải được từ máy nhà). TikTok video cần thêm `Referer` + cookie của lượt trích xuất (lần thử đầu gửi cookie chưa bỏ ngoặc kép nên ra 403, sửa lại thì 206). Phương án "tải thẳng từ CDN" cho IG / FB khả thi (system-design §17, để dành khi cần giảm băng thông); TikTok video vẫn stream qua server (cookie + CORS).
+  - Máy nhà cùng ngày: TikTok video `403` ở lần đầu, chạy lại thì được. IP datacenter không kém IP nhà với TikTok.
+  - **Phạm vi canary trên host này**: TikTok video, TikTok ảnh, IG reel, IG bài ảnh, FB reel. **Không** có bài ảnh FB (biết là trượt).
+  - **Kết luận: đi tiếp M23**, không cần proxy dân dụng. Việc còn chờ bạn quyết: xử lý bài ảnh FB (bàn khi báo kết quả M22).
+  - Thao tác VM: SSH từ máy nhà thỉnh thoảng bị treo lúc kết nối (vài lần trong buổi). Thử lại là được. Đây là lý do thêm để deploy kiểu "VM tự kéo bản mới" (D27), không phụ thuộc SSH.
+
 ### M23 — Docker image
 - `Dockerfile` hai stage:
   - **build**: `rust:1.97-slim-trixie`, `cargo build --release --locked`. Cache dependency (dựng crate trước, mã nguồn sau) để build lại nhanh.

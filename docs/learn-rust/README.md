@@ -2,7 +2,7 @@
 
 Mỗi milestone có một bài ghi chú, giải thích **các khái niệm Rust xuất hiện lần đầu** trong code của milestone đó — bằng ví dụ lấy từ chính dự án. Từ Phase 2 có thêm mục ngắn **"Kiến thức web"** cho các khái niệm web quan trọng (CSP, service worker, Web Share…), không giải thích JS/HTML cơ bản.
 
-Bài ghi chú nằm theo thư mục của từng phase: `phase-1/`, `phase-2/`, … Số milestone đánh tiếp nối qua các phase (Phase 1: M1–M9, Phase 2: M10–M16, Phase 3: M17–M21).
+Bài ghi chú nằm theo thư mục của từng phase: `phase-1/`, `phase-2/`, … Số milestone đánh tiếp nối qua các phase (Phase 1: M1–M9, Phase 2: M10–M16, Phase 3: M17–M21, Phase 4: M22–M28).
 
 ## Phase 1 — Backend lõi ([`phase-1/`](phase-1/))
 
@@ -44,6 +44,14 @@ Viết dần theo [plan Phase 3](../phases/phase-3-plan.md).
 | [M19 — Landing page theo nền tảng](phase-3/m19-landing-page.md) | M19 | askama `include` (dùng chung biến), `extends` hai tầng + block mở mới, gom trường vào struct, struct update `..Self::new()`, viết tắt tên trường, mượn `&mut` một trường, `replace_range` · Web: nghiên cứu từ khoá bằng gợi ý tìm kiếm, hứa đúng điều đã kiểm, nội dung mỏng / trùng lặp |
 | [M20 — FAQ và liên kết nội bộ](phase-3/m20-faq.md) | M20 | `match` nhiều mẫu `A \| B`, `Option::map` + `format!` (đối số vị trí + biến trong chuỗi), test chéo Rust ↔ JS bằng `include_str!` + slice theo byte · Web: `<details id>` chia sẻ được, mở theo `#…` + `hashchange`, dấu `+/−` khi `summary` là flex, không dùng `FAQPage`, liên kết nội bộ / trang mồ côi |
 | [M21 — Kiểm tra tổng](phase-3/m21-kiem-tra-tong.md) | M21 | (không Rust mới) ba lớp kiểm, bash `${VAR:+…}`, `curl -w '%{http_code}'`, chờ điều kiện thay vì `sleep` mù, bỏ mã màu ANSI khi `grep` log · Web: "sẵn sàng index" ≠ "đã được index", CrUX vs Lighthouse |
+
+## Phase 4 — Deploy + vận hành ([`phase-4/`](phase-4/))
+
+Viết dần theo [plan Phase 4](../phases/phase-4-plan.md). Phase này gần như không có Rust mới: mỗi bài giải thích **quy trình vận hành (DevOps)** của milestone đó (vì sao làm, các bước, cách tự làm lại, cách kiểm).
+
+| Bài | Milestone | Khái niệm chính |
+|---|---|---|
+| [M22 — Chạy lại Phase 0 trên VM](phase-4/m22-thu-tren-vm.md) | M22 | Thí nghiệm rẻ nhất trước, swap, công cụ đúng bản ghim, lặp lại để bắt chặn "thỉnh thoảng" · Vận hành: ASN / uy tín IP datacenter, wheel arm64, Security Group, `refused` vs `timed out` |
 
 ## Cách đọc
 
