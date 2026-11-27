@@ -1,7 +1,7 @@
 # Kế hoạch dự án — Web tải video Instagram / Facebook / TikTok
 
-> Trạng thái: **Phase 0 xong (local)**, phần VM dời sang Phase 4 ([tóm tắt](phases/phase-0-summary.md)) · **Phase 1 xong** ([tóm tắt](phases/phase-1-summary.md)) · **Phase 2 xong** (M10–M16b, [tóm tắt](phases/phase-2-summary.md), đã thử trên S24; iPhone thật hoãn) · **Phase 3 xong ở local** (M17–M21, [tóm tắt](phases/phase-3-summary.md); trang pháp lý chờ người có chuyên môn đọc lại)
-> Cập nhật lần cuối: 2026-11-25
+> Trạng thái: **Phase 0 xong (local)**, phần VM dời sang Phase 4 ([tóm tắt](phases/phase-0-summary.md)) · **Phase 1 xong** ([tóm tắt](phases/phase-1-summary.md)) · **Phase 2 xong** (M10–M16b, [tóm tắt](phases/phase-2-summary.md), đã thử trên S24; iPhone thật hoãn) · **Phase 3 xong ở local** (M17–M21, [tóm tắt](phases/phase-3-summary.md); trang pháp lý chờ người có chuyên môn đọc lại) · **Phase 4: plan đã chốt, đang M22** ([phase-4-plan.md](phases/phase-4-plan.md))
+> Cập nhật lần cuối: 2026-11-27
 > Chi tiết kỹ thuật: [system-design.md](system-design.md)
 
 ## 1. Mục tiêu
@@ -41,6 +41,10 @@
 | D22 | Màu thương hiệu: **tím + xanh dương**, pha màu sáng làm điểm nhấn; chế độ tối tự động | Thiết kế chi tiết cùng plugin frontend design |
 | D23 | Preview kết quả: **chỉ thumbnail + thời lượng**, không phát video | Không tốn lượt tải / băng thông |
 | D24 | Test Phase 2: Playwright (Chromium + WebKit giả lập iPhone) với API giả; thử tay / debug bằng Claude in Chrome; máy thật: **Samsung S24 Ultra** (Android 17) qua cloudflared tunnel | **Chưa có iPhone** → thử tay iOS hoãn |
+| D25 | **AWS EC2 t4g.small (Singapore) là host tạm** cho Phase 4A; D3 (Oracle) vẫn là đích lâu dài, chuyển trước khi credit AWS hết (01/2027) (chốt 2026-11-27) | Elastic IP `47.128.187.66`; sổ tay chuyển host ở M27 |
+| D26 | Phase 4 chia **4A** (chạy thật, `noindex`) và **4B** (lên công khai khi có email, pháp lý, Telegram, host lâu dài) | [phase-4-plan.md](phases/phase-4-plan.md) §1 |
+| D27 | Deploy: **VM tự kéo bản mới** từ GHCR, canary trên cổng phụ rồi mới đổi bản; cảnh báo tạm qua **GitHub issue** | Thay cho "CI SSH vào VM" ở system-design §15 (vẽ lại ở M26) |
+| D28 | Phase 4 **không** dùng Cloudflare, **chưa** có analytics; CI chạy theo nhánh `master` | |
 
 ### Chưa chốt
 
@@ -80,7 +84,7 @@ Trang chủ, trang kết quả (preview, chọn chất lượng, carousel, **"T�
 ✅ Xong khi: mọi trang **sẵn sàng index** (meta, canonical, OG, sitemap, robots đúng; Lighthouse ≥ 95 mọi trang) và nội dung pháp lý khớp với cách hệ thống chạy. *Index + Search Console + Core Web Vitals thật chuyển sang cuối Phase 4 (cần trang chạy trên tên miền).*
 
 ### Phase 4 — Deploy + vận hành
-**Chạy lại Phase 0 trên VM** (chặn IP datacenter? URL CDN có gắn IP?) → điều chỉnh nếu cần. Docker (arm64) trên Oracle VM + Caddy + tên miền, CI/CD GitHub Actions, tự rebuild khi yt-dlp có bản mới, canary mỗi giờ, analytics không cookie. Từ Phase 3: CDN (Cloudflare) cache HTML, xoay vòng log giữ tối đa 7 ngày, bật chuyển tiếp `contact@pastego.site`.
+**Chạy lại Phase 0 trên VM** (chặn IP datacenter? URL CDN có gắn IP?) → điều chỉnh nếu cần. Docker (arm64) trên Oracle VM + Caddy + tên miền, CI/CD GitHub Actions, tự rebuild khi yt-dlp có bản mới, canary mỗi giờ, analytics không cookie. Từ Phase 3: CDN (Cloudflare) cache HTML, xoay vòng log giữ tối đa 7 ngày, bật chuyển tiếp `contact@pastego.site`. Kế hoạch chi tiết: [phase-4-plan.md](phases/phase-4-plan.md).
 
 ✅ Xong khi: chạy ổn định 1 tuần; canary phát hiện được lỗi khi cố tình làm hỏng; rollback tự động hoạt động. Thêm (chuyển từ Phase 3): trang được Google index, Search Console không lỗi, Core Web Vitals xanh (hoặc "chưa đủ dữ liệu" khi lượt truy cập còn ít).
 
