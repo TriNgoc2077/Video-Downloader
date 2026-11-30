@@ -7,7 +7,7 @@ use std::time::Duration;
 use pastego::error::{AppError, ErrorCode};
 use pastego::platform::{self, HttpRedirects, REDIRECT_TIMEOUT, Redirects, UrlKind};
 use url::Url;
-use wiremock::matchers::{method, path};
+use wiremock::matchers::{header, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 fn client() -> HttpRedirects {
@@ -42,6 +42,36 @@ async fn returns_location_without_following_it() {
 
     let next = client()
         .next_location(&url(&server, "/short"))
+        .await
+        .unwrap();
+    assert_eq!(next.unwrap().as_str(), target);
+}
+
+/// Facebook answers `400` to a browser `User-Agent` that comes without the
+/// `Sec-Fetch-*` headers every real browser sends (seen 2026-11-30 on
+/// `facebook.com/share/…` and `fb.watch`). The mock only redirects when the
+/// headers of a top-level navigation are present.
+#[tokio::test]
+async fn sends_the_headers_of_a_browser_navigation() {
+    let server = MockServer::start().await;
+    let target = format!("{}/target", server.uri());
+    Mock::given(method("GET"))
+        .and(path("/share/r/1A"))
+        .and(header("Sec-Fetch-Mode", "navigate"))
+        .and(header("Sec-Fetch-Dest", "document"))
+        .and(header("Sec-Fetch-Site", "none"))
+        .respond_with(ResponseTemplate::new(302).insert_header("Location", target.as_str()))
+        .expect(1)
+        .mount(&server)
+        .await;
+    // Anything else gets what Facebook gives it.
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(400))
+        .mount(&server)
+        .await;
+
+    let next = client()
+        .next_location(&url(&server, "/share/r/1A"))
         .await
         .unwrap();
     assert_eq!(next.unwrap().as_str(), target);
@@ -180,4 +210,24 @@ async fn live_tiktok_short_link() {
     assert_eq!(link.url().host_str(), Some("www.tiktok.com"));
     assert_eq!(link.kind(), UrlKind::Photo);
     assert!(link.url().query().is_none(), "tracking params left: {link}");
+}
+
+/// Real Facebook share links (`/share/r/`, `/share/v/`). Run with
+/// `cargo test -- --ignored`. The samples may be deleted; replace them with any
+/// public reel's "Copy link" if they are.
+#[tokio::test]
+#[ignore = "needs Internet"]
+async fn live_facebook_share_links() {
+    let http = HttpRedirects::new(REDIRECT_TIMEOUT).unwrap();
+    for share in [
+        "https://www.facebook.com/share/r/1A66yVdjTo/",
+        "https://www.facebook.com/share/v/1E7ReC8XVc/",
+    ] {
+        let link = platform::resolve(share, &http)
+            .await
+            .unwrap_or_else(|e| panic!("{share}: {e:?}"));
+        assert_eq!(link.url().host_str(), Some("www.facebook.com"), "{share}");
+        assert_eq!(link.kind(), UrlKind::Video, "{share} -> {link}");
+        assert!(link.url().query().is_none(), "tracking params left: {link}");
+    }
 }

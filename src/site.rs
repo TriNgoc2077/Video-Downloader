@@ -95,7 +95,7 @@ pub const PAGES: &[Page] = &[
         title: "Tải video Facebook về điện thoại, chất lượng cao | PasteGo",
         description: "Dán link Facebook để tải video và Reels về điện thoại với chất lượng cao nhất mà bài gốc có. Miễn phí, không cần đăng nhập, chỉ bài công khai.",
         indexable: true,
-        updated: "2026-11-25",
+        updated: "2026-11-30",
         footer: Some(FooterGroup::Platforms),
     },
     Page {
@@ -113,7 +113,7 @@ pub const PAGES: &[Page] = &[
         title: "Câu hỏi thường gặp: lưu video, lỗi, chất lượng | PasteGo",
         description: "Video tải về nằm ở đâu, chuyển từ Tệp sang Ảnh trên iPhone, mở file ZIP, vì sao bài riêng tư không tải được, các nhãn chất lượng có nghĩa là gì.",
         indexable: true,
-        updated: "2026-11-25",
+        updated: "2026-11-30",
         footer: Some(FooterGroup::Help),
     },
     Page {

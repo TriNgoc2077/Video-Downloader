@@ -60,7 +60,7 @@ impl ErrorCode {
                 "Không tìm thấy link Instagram, Facebook hoặc TikTok trong nội dung đã dán."
             }
             Self::UnsupportedPlatform => "Hiện chỉ hỗ trợ Instagram, Facebook và TikTok.",
-            Self::PrivateOrLoginRequired => "Nội dung riêng tư hoặc cần đăng nhập, không thể tải.",
+            Self::PrivateOrLoginRequired => "Không tải được bài viết này.",
             Self::NotFound => "Không tìm thấy nội dung. Bài viết có thể đã bị xoá.",
             Self::RateLimited => "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.",
             Self::TooManyDownloads => {

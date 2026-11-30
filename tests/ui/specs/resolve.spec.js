@@ -25,12 +25,22 @@ test('text without any platform name is refused without a request', async ({ pag
 
 test('server errors show the API message and a hint', async ({ page }) => {
   await openHome(page, () =>
-    apiError(403, 'PRIVATE_OR_LOGIN_REQUIRED', 'Nội dung riêng tư hoặc cần đăng nhập, không thể tải.'),
+    apiError(403, 'PRIVATE_OR_LOGIN_REQUIRED', 'Không tải được bài viết này.'),
   );
   await paste(page, 'https://www.instagram.com/p/abc/');
-  await expect(page.locator('.alert-title')).toHaveText('Nội dung riêng tư hoặc cần đăng nhập, không thể tải.');
+  await expect(page.locator('.alert-title')).toHaveText('Không tải được bài viết này.');
   await expect(page.locator('.alert-hint')).toHaveText(/công khai/);
+  await expect(page.locator('.alert-hint')).not.toHaveText(/ứng dụng Facebook/);
   await expect(page.locator('.alert-action')).toBeHidden();
+});
+
+test('a Facebook post that needs a login points to saving in the Facebook app', async ({ page }) => {
+  await openHome(page, () =>
+    apiError(403, 'PRIVATE_OR_LOGIN_REQUIRED', 'Không tải được bài viết này.'),
+  );
+  await paste(page, 'xem nè https://www.facebook.com/share/p/1J9TSjjJUA/');
+  await expect(page.locator('.alert-title')).toHaveText('Không tải được bài viết này.');
+  await expect(page.locator('.alert-hint')).toHaveText(/công khai\. Với bài ảnh Facebook, bạn có thể lưu ảnh ngay trong ứng dụng Facebook\./);
 });
 
 test('429 counts down from Retry-After and blocks the button meanwhile', async ({ page }) => {

@@ -141,9 +141,9 @@ yt-dlp --ignore-config --no-cache-dir -J --no-warnings
 | `instagram.com/reel/…`, `/p/…`, `/tv/…` | yt-dlp `--ignore-no-formats-error` | Bài ảnh: lấy `thumbnails[-1]` của từng entry làm ảnh gốc; gallery-dl bị 401 |
 | `facebook.com/reel/…`, `/watch`, `/videos/…`, `fb.watch` | yt-dlp | |
 | `facebook.com/…/posts/…`, `/photo…` | yt-dlp → **fallback gallery-dl** khi `Cannot parse data` / không có video / **đòi đăng nhập** | Bài viết có thể chứa video hoặc ảnh. M9: FB thỉnh thoảng (2/~10 lượt) trả yt-dlp `only available for registered users` cho bài **công khai**; các lượt khác `Cannot parse data` → gallery-dl lấy được |
-| `facebook.com/share/…` | (mở redirect trước) | **[P0-VM]** cần thêm mẫu |
+| `facebook.com/share/r/…`, `/share/v/…`, `/share/p/…` | (mở redirect trước) | Đã thử 6 link thật (2026-11-30): ra `/reel/…`, `/<user>/videos/…`, `/groups/…/permalink/…`, `story.php?…` |
 
-Mở link rút gọn: `reqwest` với redirect policy giới hạn (≤ 5 bước), **mỗi bước phải nằm trong whitelist domain** (chống SSRF qua redirect).
+Mở link rút gọn: `reqwest` với redirect policy giới hạn (≤ 5 bước), **mỗi bước phải nằm trong whitelist domain** (chống SSRF qua redirect). Request gửi `User-Agent` của Chrome **kèm** `Sec-Fetch-Mode: navigate`, `Sec-Fetch-Dest: document`, `Sec-Fetch-Site: none`: thiếu các header này, Facebook trả `400` cho `facebook.com/share/…` và `fb.watch` (2026-11-30).
 
 ## 5. Luồng xử lý
 
@@ -445,7 +445,7 @@ Slug tiếng Việt đã chốt ở Phase 3 (M19) theo gợi ý tìm kiếm củ
 | `INVALID_URL` | 400 | Không phải URL hợp lệ | Link không hợp lệ |
 | `NO_LINK_FOUND` | 400 | Văn bản dán (có khoảng trắng) không chứa link IG/FB/TikTok nào (Phase 2) | Không tìm thấy link Instagram, Facebook hoặc TikTok trong nội dung đã dán |
 | `UNSUPPORTED_PLATFORM` | 400 | Không thuộc IG/FB/TikTok | Hiện chỉ hỗ trợ Instagram, Facebook, TikTok |
-| `PRIVATE_OR_LOGIN_REQUIRED` | 403 | Nội dung private / cần đăng nhập | Nội dung riêng tư, không thể tải |
+| `PRIVATE_OR_LOGIN_REQUIRED` | 403 | Nội dung private / cần đăng nhập (kể cả bài công khai mà nền tảng đòi đăng nhập với IP máy chủ, ví dụ bài ảnh FB trên AWS) | Không tải được bài viết này (gợi ý: có thể riêng tư; với Facebook, lưu ảnh trong app Facebook) |
 | `NOT_FOUND` | 404 | Bài bị xoá / sai link | Không tìm thấy bài viết |
 | `RATE_LIMITED` | 429 | Vượt giới hạn `/api/resolve` (kèm `Retry-After` = số giây tới lượt kế tiếp, ≥ 1) | Thử lại sau ít phút |
 | `TOO_MANY_DOWNLOADS` | 429 | Quá `MAX_STREAMS_PER_IP` lượt tải cùng lúc (kèm `Retry-After: 10`) | Đang tải nhiều file cùng lúc, chờ file trước xong |

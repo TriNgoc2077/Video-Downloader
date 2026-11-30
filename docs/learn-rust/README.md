@@ -51,7 +51,7 @@ Viết dần theo [plan Phase 4](../phases/phase-4-plan.md). Phase này gần nh
 
 | Bài | Milestone | Khái niệm chính |
 |---|---|---|
-| [M22 — Chạy lại Phase 0 trên VM](phase-4/m22-thu-tren-vm.md) | M22 | Thí nghiệm rẻ nhất trước, swap, công cụ đúng bản ghim, lặp lại để bắt chặn "thỉnh thoảng" · Vận hành: ASN / uy tín IP datacenter, wheel arm64, Security Group, `refused` vs `timed out` |
+| [M22 — Chạy lại Phase 0 trên VM](phase-4/m22-thu-tren-vm.md) | M22 | Thí nghiệm rẻ nhất trước, swap, công cụ đúng bản ghim, lặp lại để bắt chặn "thỉnh thoảng" · Vận hành: ASN / uy tín IP datacenter, wheel arm64, Security Group, `refused` vs `timed out` · Sau M22: `default_headers`, `HeaderName::from_static`, `collect` thành `HeaderMap` · Web: `Sec-Fetch-*`, dấu vân tay client không khớp |
 
 ## Cách đọc
 

@@ -77,8 +77,50 @@ Cách phân biệt nhanh khi kết nối lỗi:
 - **`Connection refused`**: gói tin **tới được** máy nhưng không có chương trình nào nghe ở cổng đó. Ví dụ cổng 80 lúc chưa cài Caddy: Security Group đã mở.
 - **`Connection timed out`**: gói tin bị **bỏ** dọc đường, thường do tường lửa. Ví dụ cổng 8080: Security Group chặn, đúng ý muốn.
 
+## 5. Sau M22: lỗi link share Facebook (2026-11-30)
+
+> Code: [`src/platform.rs`](../../../src/platform.rs) (`NAVIGATION_HEADERS`, `HttpRedirects::new`), [`tests/platform_test.rs`](../../../tests/platform_test.rs) (`sends_the_headers_of_a_browser_navigation`, `live_facebook_share_links`)
+
+Bạn gửi 6 link `facebook.com/share/…`, cả 6 báo "Không tìm thấy nội dung" sau 0,3 giây. Cách tìm ra nguyên nhân:
+
+1. **0,3 giây là quá nhanh để yt-dlp chạy** → lỗi nằm ở bước trước: mở link rút gọn.
+2. Gọi thử bằng `curl` với **đúng** `User-Agent` của app: `400`. Với `User-Agent: Mozilla/5.0` trần: `302` (chuyển hướng bình thường). Vậy Facebook phản ứng với **cách client tự giới thiệu**, không phải với IP.
+3. Thử thêm **từng header một** của trình duyệt: chỉ `Sec-Fetch-Mode` hoặc `Sec-Fetch-Site` là đủ để hết `400`.
+
+### Kiến thức web: `Sec-Fetch-*` và "dấu vân tay" không khớp
+Trình duyệt hiện đại tự gắn các header `Sec-Fetch-*` vào mọi request để server biết request đến từ đâu: người dùng mở trang (`Mode: navigate`, `Dest: document`), script gọi `fetch()` (`Mode: cors`), ảnh nhúng (`Dest: image`)… Trang web **không** tự đặt được các header này, nên server tin chúng.
+
+App nói "tôi là Chrome" (qua `User-Agent`) mà không có header nào Chrome luôn gửi. Hai tín hiệu mâu thuẫn là dấu hiệu bot rõ nhất, nên Facebook chặn. Một client tự nhận là `Mozilla/5.0` trần thì không mâu thuẫn gì, nên được cho qua. Bài học: **giả làm trình duyệt thì phải giả cho trọn**, hoặc đừng giả.
+
+### Rust: header mặc định cho mọi request
+```rust
+const NAVIGATION_HEADERS: [(&str, &str); 3] = [
+    ("sec-fetch-mode", "navigate"),
+    ("sec-fetch-dest", "document"),
+    ("sec-fetch-site", "none"),
+];
+
+let headers: HeaderMap = NAVIGATION_HEADERS
+    .iter()
+    .map(|&(name, value)| (HeaderName::from_static(name), HeaderValue::from_static(value)))
+    .collect();
+let client = reqwest::Client::builder()
+    .default_headers(headers)   // gắn vào mọi request của client này
+    // …
+```
+- Mảng `const` có kiểu `[(&str, &str); 3]`: độ dài là một phần của kiểu, sai số phần tử là lỗi biên dịch.
+- `|&(name, value)|`: closure nhận `&(&str, &str)` (vì `.iter()` cho tham chiếu), mẫu `&(…)` bóc tham chiếu ra luôn.
+- `HeaderName::from_static` đòi tên **chữ thường** và `'static`: chuỗi hằng thoả cả hai, nên không cần xử lý lỗi. Viết `"Sec-Fetch-Mode"` thì chương trình panic lúc chạy.
+- `.collect()` thành `HeaderMap` được vì `HeaderMap` cài `FromIterator<(HeaderName, HeaderValue)>`: kiểu đích quyết định `collect` làm gì.
+
+### Bài học về test
+Test Phase 1 dùng bộ chuyển hướng **giả** trả `301` cho mọi request, nên không bao giờ thấy Facebook chặn. Giờ có hai lớp:
+- Test wiremock **chỉ** chuyển hướng khi có đủ 3 header, còn lại trả `400` như Facebook. Nếu sau này ai xoá header, test đỏ.
+- Test thật `live_facebook_share_links` (`cargo test -- --ignored`) gọi Facebook thật. Canary ở M26 cũng sẽ có một link share, vì nền tảng có thể đổi luật bất cứ lúc nào.
+
 ## Tự kiểm tra
 
 1. Vì sao thí nghiệm phải dùng đúng phiên bản yt-dlp như ở máy nhà?
 2. Kết quả "URL FB tải được từ máy nhà" cho phép làm gì? URL TikTok video cũng không gắn IP, vì sao vẫn không áp được?
 3. Cổng 443 trả `Connection refused`, cổng 8080 bị `timed out`. Mỗi trường hợp nói gì về Security Group?
+4. Vì sao app tự nhận là Chrome mà thiếu `Sec-Fetch-*` lại bị chặn, còn `User-Agent: Mozilla/5.0` trần thì không?

@@ -46,6 +46,7 @@ window.addEventListener('hashchange', openLinkedAnswer);
   // Cheap local check so obvious junk does not cost a rate-limit token.
   // The real search for the link is done by the server (one source of truth).
   const PLATFORM_HINT = /(instagram\.com|instagr\.am|facebook\.com|fb\.com|fb\.watch|tiktok\.com)/i;
+  const FACEBOOK_LINK = /(facebook\.com|fb\.com|fb\.watch)/i;
 
   /** The FAQ answer behind each error (ids in templates/faq.html; tests/faq_test.rs checks them). */
   const FAQ = '/cau-hoi-thuong-gap#';
@@ -203,9 +204,13 @@ window.addEventListener('hashchange', openLinkedAnswer);
       case 'UNSUPPORTED_PLATFORM':
         showAlert({ title, hint: T.hintPlatform, more });
         return;
-      case 'PRIVATE_OR_LOGIN_REQUIRED':
-        showAlert({ title, hint: T.hintPrivate, more });
+      case 'PRIVATE_OR_LOGIN_REQUIRED': {
+        // Facebook also asks a server to log in for some public posts (photo
+        // posts, seen on a datacenter IP): point to the app's own save button.
+        const hint = FACEBOOK_LINK.test(text) ? `${T.hintPrivate} ${T.hintPrivateFacebook}` : T.hintPrivate;
+        showAlert({ title, hint, more });
         return;
+      }
       case 'NOT_FOUND':
         showAlert({ title, more });
         return;

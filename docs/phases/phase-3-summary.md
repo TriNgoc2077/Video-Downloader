@@ -1,6 +1,6 @@
 # Phase 3 — Trang pháp lý + nền tảng SEO · Tóm tắt
 
-> Trạng thái: **xong ở máy local (M17–M21, 2026-11-25)**. Chạy liền các bước theo yêu cầu của bạn, không dừng giữa milestone. Còn lại (ngoài code): người có chuyên môn đọc lại trang pháp lý, bật email `contact@pastego.site` (§7). · Plan: [phase-3-plan.md](phase-3-plan.md) (quyết định lúc làm ở mục *"Khi làm"* của từng milestone) · Ghi chú học: [learn-rust/phase-3/](../learn-rust/README.md)
+> Trạng thái: **xong ở máy local (M17–M21, 2026-11-25)**. Chạy liền các bước theo yêu cầu của bạn, không dừng giữa milestone. Còn lại (ngoài code): người có chuyên môn đọc lại trang pháp lý (§7). Email `contact@pastego.site` đã nhận được thư (2026-11-30). · Plan: [phase-3-plan.md](phase-3-plan.md) (quyết định lúc làm ở mục *"Khi làm"* của từng milestone) · Ghi chú học: [learn-rust/phase-3/](../learn-rust/README.md)
 
 ## 1. Mục tiêu
 
@@ -106,7 +106,7 @@ Chi tiết ở *"Khi làm"* của từng milestone; ADR mới là ADR-18 đến 
 - [ ] Không đặt `LOG_CLIENT_IP` trên server.
 - [ ] `TAKEDOWN_FILE` trỏ tới một file trên volume (giữ qua các lần deploy); ghi quy trình gỡ vào sổ vận hành: nhận email → kiểm → `scripts/takedown-key.sh <link>` → thêm dòng → trả lời.
 - [ ] Nếu đặt Cloudflare (CDN / proxy) trước server: **cập nhật trang Quyền riêng tư** (Cloudflare thấy IP người dùng), đặt `TRUSTED_PROXIES` đúng, và cache HTML theo `ETag`.
-- [ ] Email `contact@pastego.site` nhận được thư (gửi thử).
+- [x] Email `contact@pastego.site` nhận được thư (gửi thử, 2026-11-30).
 - [ ] Gửi `https://pastego.site/sitemap.xml` trong Google Search Console.
 - [ ] Kiểm ảnh xem trước khi chia sẻ link (Facebook Sharing Debugger, gửi thử qua Zalo / Messenger).
 - [ ] Rich Results Test trên URL thật: `WebApplication` sẽ bị báo **thiếu `aggregateRating` / `review`**. Đó là cảnh báo, chấp nhận; **không** thêm đánh giá bịa.

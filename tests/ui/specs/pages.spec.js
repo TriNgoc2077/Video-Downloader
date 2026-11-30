@@ -88,7 +88,7 @@ for (const path of ['/tai-video-tiktok', '/tai-video-instagram', '/tai-video-fac
 
 test('an error links to its FAQ answer, which opens by itself', async ({ page }) => {
   const { checkCsp } = await openHome(page, () =>
-    apiError(403, 'PRIVATE_OR_LOGIN_REQUIRED', 'Nội dung riêng tư hoặc cần đăng nhập, không thể tải.'),
+    apiError(403, 'PRIVATE_OR_LOGIN_REQUIRED', 'Không tải được bài viết này.'),
   );
   await paste(page, TT_VIDEO_URL);
   const more = page.locator('#status .alert-more a');
@@ -97,7 +97,7 @@ test('an error links to its FAQ answer, which opens by itself', async ({ page })
   await more.click();
   await expect(page).toHaveURL(/\/cau-hoi-thuong-gap#bai-rieng-tu$/);
   await expect(page.locator('#bai-rieng-tu')).toHaveAttribute('open', '');
-  await expect(page.locator('#bai-rieng-tu p')).toBeVisible();
+  await expect(page.locator('#bai-rieng-tu p').first()).toBeVisible();
   // Other answers stay closed.
   await expect(page.locator('#link-het-han')).not.toHaveAttribute('open', '');
   await checkCsp();

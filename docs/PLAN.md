@@ -1,6 +1,6 @@
 # Kế hoạch dự án — Web tải video Instagram / Facebook / TikTok
 
-> Trạng thái: **Phase 0 xong (local + VM AWS)**, VM Oracle chạy lại khi có tài khoản ([tóm tắt](phases/phase-0-summary.md)) · **Phase 1 xong** ([tóm tắt](phases/phase-1-summary.md)) · **Phase 2 xong** (M10–M16b, [tóm tắt](phases/phase-2-summary.md), đã thử trên S24; iPhone thật hoãn) · **Phase 3 xong ở local** (M17–M21, [tóm tắt](phases/phase-3-summary.md); trang pháp lý chờ người có chuyên môn đọc lại) · **Phase 4: M22 xong** (IP AWS chạy được 5/6 loại bài, chỉ bài ảnh FB bị đòi đăng nhập), chờ chốt hướng đi trước M23 ([phase-4-plan.md](phases/phase-4-plan.md))
+> Trạng thái: **Phase 0 xong (local + VM AWS)**, VM Oracle chạy lại khi có tài khoản ([tóm tắt](phases/phase-0-summary.md)) · **Phase 1 xong** ([tóm tắt](phases/phase-1-summary.md)) · **Phase 2 xong** (M10–M16b, [tóm tắt](phases/phase-2-summary.md), đã thử trên S24; iPhone thật hoãn) · **Phase 3 xong ở local** (M17–M21, [tóm tắt](phases/phase-3-summary.md); trang pháp lý chờ người có chuyên môn đọc lại) · **Phase 4: M22 xong** (IP AWS chạy được 5/6 loại bài, chỉ bài ảnh FB bị đòi đăng nhập), sửa link share Facebook + câu báo lỗi (2026-11-30); bàn pháp lý trước M23 ([phase-4-plan.md](phases/phase-4-plan.md))
 > Cập nhật lần cuối: 2026-11-27
 > Chi tiết kỹ thuật: [system-design.md](system-design.md)
 
@@ -25,7 +25,7 @@
 | D6 | HTML render phía server (SSR), không SPA | SEO + tốc độ trên mobile |
 | D7 | Có **PWA** + trang hướng dẫn cài PWA trên web | Android: Share Target; iOS: Add to Home Screen |
 | D8 | Rebuild image **tự động** khi yt-dlp có bản mới, có canary + rollback | Xem system-design §15 |
-| D9 | Email liên hệ / DMCA: **`contact@pastego.site`** (chốt 2026-11-25, thay Gmail ban đầu) | Chuyển tiếp về hộp thư cá nhân; bạn bật trước khi chạy công khai |
+| D9 | Email liên hệ / DMCA: **`contact@pastego.site`** (chốt 2026-11-25, thay Gmail ban đầu) | Hộp thư ở nhà cung cấp tên miền; **đã nhận thư thử** (2026-11-30) |
 | D10 | Tài liệu dự án ở `docs/`; **mỗi phase xong có 1 bản tóm tắt** trong `docs/phases/` | Theo [template](phases/TEMPLATE.md) |
 | D11 | Tên thương hiệu: **PasteGo**, tên miền **`pastego.site`** (chốt 2026-11-25) | Canonical dùng tên miền gốc, `www` chuyển về gốc (Phase 4) |
 | D12 | Giấy phép mã nguồn: **MIT** | Xem [LICENSE](../LICENSE) |
@@ -84,7 +84,7 @@ Trang chủ, trang kết quả (preview, chọn chất lượng, carousel, **"T�
 ✅ Xong khi: mọi trang **sẵn sàng index** (meta, canonical, OG, sitemap, robots đúng; Lighthouse ≥ 95 mọi trang) và nội dung pháp lý khớp với cách hệ thống chạy. *Index + Search Console + Core Web Vitals thật chuyển sang cuối Phase 4 (cần trang chạy trên tên miền).*
 
 ### Phase 4 — Deploy + vận hành
-**Chạy lại Phase 0 trên VM** (chặn IP datacenter? URL CDN có gắn IP?) → điều chỉnh nếu cần. Docker (arm64) trên Oracle VM + Caddy + tên miền, CI/CD GitHub Actions, tự rebuild khi yt-dlp có bản mới, canary mỗi giờ, analytics không cookie. Từ Phase 3: CDN (Cloudflare) cache HTML, xoay vòng log giữ tối đa 7 ngày, bật chuyển tiếp `contact@pastego.site`. Kế hoạch chi tiết: [phase-4-plan.md](phases/phase-4-plan.md).
+**Chạy lại Phase 0 trên VM** (chặn IP datacenter? URL CDN có gắn IP?) → điều chỉnh nếu cần. Docker (arm64) trên Oracle VM + Caddy + tên miền, CI/CD GitHub Actions, tự rebuild khi yt-dlp có bản mới, canary mỗi giờ, analytics không cookie. Từ Phase 3: CDN (Cloudflare) cache HTML, xoay vòng log giữ tối đa 7 ngày. Kế hoạch chi tiết: [phase-4-plan.md](phases/phase-4-plan.md).
 
 ✅ Xong khi: chạy ổn định 1 tuần; canary phát hiện được lỗi khi cố tình làm hỏng; rollback tự động hoạt động. Thêm (chuyển từ Phase 3): trang được Google index, Search Console không lỗi, Core Web Vitals xanh (hoặc "chưa đủ dữ liệu" khi lượt truy cập còn ít).
 

@@ -11,13 +11,12 @@
 Phase 4 chia làm hai phần:
 
 - **4A — Chạy và tự vận hành (làm ngay, M22–M27).** Trang chạy thật trên tên miền nhưng **chưa mời Google vào** (`X-Robots-Tag: noindex`, không gửi sitemap). Dùng để thử thật, chạy 1 tuần, cố tình làm hỏng để thử canary + rollback.
-- **4B — Cổng "lên công khai" (làm sau, M28).** Chờ 4 việc bạn đã dời: chuyển tiếp email `contact@`, người có chuyên môn đọc lại trang pháp lý, Telegram bot, và máy chủ lâu dài (Oracle, hoặc quyết định khác trước khi credit AWS hết hạn 01/2027). Sau đó mới bỏ `noindex`, gửi sitemap, đo Core Web Vitals.
+- **4B — Cổng "lên công khai" (làm sau, M28).** Chờ các việc bạn đã dời: người có chuyên môn đọc lại trang pháp lý, Telegram bot, và máy chủ lâu dài (Oracle, hoặc quyết định khác trước khi credit AWS hết hạn 01/2027). Sau đó mới bỏ `noindex`, gửi sitemap, đo Core Web Vitals.
 
 **Vì sao phải có cổng 4B**
 
 - DNS đã trỏ về máy. Khi Caddy xin chứng chỉ, tên miền xuất hiện trong nhật ký chứng chỉ công khai (Certificate Transparency), bot sẽ tự tìm tới dù không ai gửi link. `noindex` giữ cho trang không lên Google trước khi pháp lý và email sẵn sàng.
 - Câu hỏi pháp lý số 2 (máy chủ ở nước ngoài, Luật 91 Điều 20) áp cho AWS Singapore y như cho Oracle.
-- `contact@pastego.site` chưa nhận thư: trang Bản quyền hứa nhận yêu cầu gỡ qua địa chỉ này.
 
 **Thay đổi so với PLAN.md** (sẽ ghi vào PLAN.md khi bạn chốt)
 
@@ -121,6 +120,15 @@ Rẻ nhất mà trả lời câu hỏi lớn nhất, nên làm trước mọi th
   - **Phạm vi canary trên host này**: TikTok video, TikTok ảnh, IG reel, IG bài ảnh, FB reel. **Không** có bài ảnh FB (biết là trượt).
   - **Kết luận: đi tiếp M23**, không cần proxy dân dụng. Việc còn chờ bạn quyết: xử lý bài ảnh FB (bàn khi báo kết quả M22).
   - Thao tác VM: SSH từ máy nhà thỉnh thoảng bị treo lúc kết nối (vài lần trong buổi). Thử lại là được. Đây là lý do thêm để deploy kiểu "VM tự kéo bản mới" (D27), không phụ thuộc SSH.
+
+- *Sau M22 (2026-11-30): link share Facebook + câu báo lỗi.* Bạn gửi thêm 4 link video và 2 link ảnh FB dạng `facebook.com/share/…`.
+  - **Lỗi tìm được**: cả 6 link báo "Không tìm thấy nội dung" sau 0,3 s. Bước mở link rút gọn gửi `User-Agent` của Chrome nhưng thiếu `Sec-Fetch-*`; Facebook coi đó là bot và trả `400` (app hiểu thành `NOT_FOUND`). Lỗi làm hỏng **mọi** link `/share/r/`, `/share/v/`, `/share/p/` và `fb.watch`, ở cả máy nhà lẫn AWS. Test Phase 1 không bắt được vì dùng bộ chuyển hướng giả.
+  - **Sửa**: `HttpRedirects` gửi thêm `Sec-Fetch-Mode: navigate`, `Sec-Fetch-Dest: document`, `Sec-Fetch-Site: none` (như trình duyệt khi người dùng dán link vào thanh địa chỉ). TikTok rút gọn vẫn chạy. Test: wiremock chỉ chuyển hướng khi có đủ 3 header; test thật `live_facebook_share_links` (`--ignored`).
+  - **Kết quả**: 4/4 video chạy trọn trên app thật ở máy nhà (SD, HD, HD ghép 1080p–1440p, `Range`). Trên AWS: link share mở được (với header mới), yt-dlp lấy được 9–11 định dạng, tải từ CDN `206`. Ảnh: 1/2 ở máy nhà (bài `story.php` không tìm thấy), 0/2 trên AWS (đòi đăng nhập). Bạn chốt: ảnh FB **không cần** tải được.
+  - **Câu báo lỗi** `PRIVATE_OR_LOGIN_REQUIRED`: tiêu đề "Không tải được bài viết này." (app không phân biệt được bài riêng tư thật với bài công khai mà Facebook đòi đăng nhập trên IP máy chủ). Gợi ý: "Bài có thể ở chế độ riêng tư hoặc chỉ xem được khi đăng nhập. PasteGo chỉ tải được bài công khai."; với link Facebook thêm "Với bài ảnh Facebook, bạn có thể lưu ảnh ngay trong ứng dụng Facebook." FAQ `#bai-rieng-tu` và trang `/tai-video-facebook` (mục ảnh) viết lại theo.
+  - **Canary (M26)** phải có ít nhất một link `facebook.com/share/…`, để lần sau Facebook đổi cách mở link là biết ngay.
+  - Lúc chạy lại bộ mẫu Phase 0 ở máy nhà: TikTok video `403` ở 2/3 lượt, **cả bản cũ lẫn bản mới** (link đầy đủ, không qua bước mở link rút gọn). IP nhà chập chờn với TikTok, không liên quan tới sửa đổi này; trên AWS ngày 27 thì 3/3.
+  - Email `contact@pastego.site`: hộp thư thật ở nhà cung cấp tên miền, bạn đã nhận được thư gửi thử (**xong**). Telegram: để sau; cảnh báo vẫn qua GitHub issue (M26).
 
 ### M23 — Docker image
 - `Dockerfile` hai stage:
@@ -235,7 +243,7 @@ Cần bạn đồng ý **push lần đầu** lên repo công khai (§9 câu 5).
 - [ ] *(Tuỳ chọn)* UptimeRobot gọi `https://pastego.site/healthz` mỗi 5 phút.
 
 **Trước 4B (đã dời, không chặn 4A)**
-- [ ] Chuyển tiếp `contact@pastego.site` + gửi thử.
+- [x] `contact@pastego.site` nhận được thư (bạn gửi thử, 2026-11-30).
 - [ ] Người có chuyên môn đọc lại trang pháp lý (3 câu hỏi ở phase-3-summary §7).
 - [ ] Telegram bot (token + chat id).
 - [ ] Tài khoản Oracle, hoặc quyết định host lâu dài.

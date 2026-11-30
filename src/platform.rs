@@ -17,7 +17,7 @@ use std::fmt;
 use std::future::Future;
 use std::time::Duration;
 
-use reqwest::header::LOCATION;
+use reqwest::header::{HeaderMap, HeaderName, HeaderValue, LOCATION};
 use reqwest::redirect::Policy;
 use serde::{Deserialize, Serialize};
 use url::{Host, Url};
@@ -40,6 +40,18 @@ pub const REDIRECT_TIMEOUT: Duration = Duration::from_secs(5);
 /// Sent when opening short links; some platforms answer differently to unknown clients.
 pub(crate) const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 \
                           (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
+
+/// The `Sec-Fetch-*` headers a browser sends when the user opens a link
+/// (a top-level navigation typed or pasted into the address bar).
+///
+/// Facebook answers `400` to a browser `User-Agent` without them, on
+/// `facebook.com/share/…` and `fb.watch` alike (2026-11-30). A real browser
+/// always sends them, so the mismatch looks like a bot. TikTok does not care.
+const NAVIGATION_HEADERS: [(&str, &str); 3] = [
+    ("sec-fetch-mode", "navigate"),
+    ("sec-fetch-dest", "document"),
+    ("sec-fetch-site", "none"),
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -430,10 +442,20 @@ pub struct HttpRedirects {
 
 impl HttpRedirects {
     pub fn new(timeout: Duration) -> Result<Self, reqwest::Error> {
+        let headers: HeaderMap = NAVIGATION_HEADERS
+            .iter()
+            .map(|&(name, value)| {
+                (
+                    HeaderName::from_static(name),
+                    HeaderValue::from_static(value),
+                )
+            })
+            .collect();
         let client = reqwest::Client::builder()
             .redirect(Policy::none()) // we follow redirects ourselves, one checked hop at a time
             .timeout(timeout)
             .user_agent(USER_AGENT)
+            .default_headers(headers)
             .build()?;
         Ok(Self { client })
     }
