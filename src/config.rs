@@ -57,6 +57,9 @@ pub struct Config {
     pub token_key: Option<TokenKey>,
     /// The key before the last change; still accepted when opening tokens.
     pub token_key_previous: Option<TokenKey>,
+    /// Private mode (`crate::access`): only browsers unlocked with this key
+    /// get any answer. `None` = open to everyone (development).
+    pub access_key: Option<String>,
 }
 
 impl Default for Config {
@@ -88,6 +91,7 @@ impl Default for Config {
             takedown_file: None,
             token_key: None,
             token_key_previous: None,
+            access_key: None,
         }
     }
 }
@@ -177,6 +181,7 @@ impl Config {
             takedown_file: non_empty(lookup("TAKEDOWN_FILE")).map(PathBuf::from),
             token_key: parse_secret(&lookup, "TOKEN_KEY")?,
             token_key_previous: parse_secret(&lookup, "TOKEN_KEY_PREVIOUS")?,
+            access_key: parse_access_key(lookup("ACCESS_KEY"))?,
         })
     }
 }
@@ -282,6 +287,32 @@ fn parse_secret(
                 reason: e.to_string(),
             }),
     }
+}
+
+/// `ACCESS_KEY`: empty = not set. Otherwise at least
+/// [`MIN_KEY_LEN`](crate::access::MIN_KEY_LEN) characters, only letters,
+/// digits, `-` and `_`, so it goes into `/unlock?key=…` as it is (`openssl
+/// rand -hex 32` makes one). The error never shows the value.
+fn parse_access_key(raw: Option<String>) -> Result<Option<String>, ConfigError> {
+    let Some(raw) = non_empty(raw) else {
+        return Ok(None);
+    };
+    let key = raw.trim();
+    let reason = if key.len() < crate::access::MIN_KEY_LEN {
+        format!("must be at least {} characters", crate::access::MIN_KEY_LEN)
+    } else if !key
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    {
+        "only letters, digits, '-' and '_' (use: openssl rand -hex 32)".to_string()
+    } else {
+        return Ok(Some(key.to_owned()));
+    };
+    Err(ConfigError {
+        key: "ACCESS_KEY",
+        value: "<hidden>".to_string(),
+        reason,
+    })
 }
 
 /// Parse a comma-separated list, e.g. `"127.0.0.1, 10.0.0.2"`.

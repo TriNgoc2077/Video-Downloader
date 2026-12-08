@@ -9,6 +9,7 @@
 2. Render Dashboard → **New → Blueprint** → chọn repo `Video-Downloader`. Render đọc `render.yaml`:
    - web service `pastego`, Docker, gói **free**, vùng **Singapore**, health check `/healthz`;
    - `TOKEN_KEY` do Render tự sinh (32 byte, base64); **không** đổi nó tuỳ tiện (link tải đang mở sẽ hỏng);
+   - hỏi `ACCESS_KEY` (D30): tạo bằng `openssl rand -hex 32`, dán vào; **giữ ở trình quản lý mật khẩu**;
    - hỏi `PUBLIC_BASE_URL`: điền `https://pastego.onrender.com` (đúng tên Render cấp; có thể khác nếu tên đã có người dùng).
 3. Chờ build xong (lần đầu ~5–10 phút: biên dịch Rust trên máy build của Render).
 4. Kiểm tra:
@@ -16,6 +17,8 @@
    curl -s https://pastego.onrender.com/readyz   # {"status":"ready","tools":{...:"ok"}}
    ```
    Rồi mở trang trên S24, dán 1 link mỗi nền tảng (TikTok / Instagram / Facebook), tải thử.
+
+5. **Mở khoá từng thiết bị** (một lần): mở `https://<site>/unlock?key=<ACCESS_KEY>` trên S24 (và máy tính nếu muốn). Trang chuyển về `/`, từ giờ dùng bình thường (cookie sống 1 năm). Thiết bị chưa mở khoá chỉ thấy `Not Found`.
 
 Sau đó mỗi lần push `master` Render tự build + deploy lại.
 
@@ -49,5 +52,10 @@ Render free ngủ sau **15 phút** không có request, lần mở sau chờ ~1 p
 - **IP datacenter** (Render, Singapore): nền tảng có thể chặn / đòi đăng nhập. Bị chặn thì có `EXTRACT_PROXY_URL` (chỉ bước phân tích đi qua proxy).
 - **Rate limit**: app không biết IP thật sau proxy của Render (không có trong `TRUSTED_PROXIES`), nên mọi request coi như chung một IP: 10 lượt phân tích / phút, 3 lượt tải cùng lúc. Dùng một mình thì đủ.
 - **Image nặng ~1 GB** (ffmpeg của Debian kéo nhiều thư viện). Chưa ảnh hưởng; tối ưu sau nếu build chậm.
-- **Trang vẫn công khai** (chưa có khoá truy cập): ai có URL là dùng được. Bàn lại sau khi deploy.
+- **Khoá truy cập (D30)**: không có cookie thì mọi đường dẫn trả `404`, trừ `/healthz`, `/readyz`.
+  - *Thêm service đã có sẵn*: Render → `pastego` → **Environment** → thêm `ACCESS_KEY` → Save (Render tự deploy lại) → mở link `/unlock` như bước 5.
+  - *Thu hồi* (mất máy, lộ link): đổi `ACCESS_KEY` → mọi cookie cũ hết hiệu lực → mở khoá lại các máy còn dùng.
+  - *Lỡ xoá dữ liệu trình duyệt / cài lại PWA*: mở lại link `/unlock` trong Chrome, rồi mới cài PWA.
+  - Link `/unlock` có khoá nằm trong URL: có thể hiện trong log HTTP của Render (chỉ bạn xem được) và lịch sử trình duyệt. Đừng gửi link qua kênh người khác đọc được.
+  - Bỏ `ACCESS_KEY` = trang lại mở cho mọi người.
 - **Không có volume**: `TAKEDOWN_FILE` chưa dùng.

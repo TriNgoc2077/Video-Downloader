@@ -31,6 +31,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if config.log_client_ip {
         tracing::warn!("LOG_CLIENT_IP is on: logs contain real client IPs (debugging only)");
     }
+    if config.access_key.is_some() {
+        tracing::info!("private mode: open /unlock?key=<ACCESS_KEY> once per device");
+    } else if !cfg!(debug_assertions) {
+        tracing::warn!("ACCESS_KEY is not set: the site answers everyone");
+    }
     let addr = config.bind_addr;
     let state = AppState::new(config)?;
     // Checks yt-dlp / gallery-dl / ffmpeg now and every minute (for `/readyz`).
