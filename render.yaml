@@ -1,0 +1,24 @@
+# Render Blueprint: one free Docker web service, built from ./Dockerfile.
+# Dashboard → New → Blueprint → pick this repo. Values marked `sync: false`
+# are asked for once in the dashboard (they are not stored in git).
+services:
+  - type: web
+    runtime: docker
+    name: pastego
+    plan: free
+    region: singapore
+    branch: master
+    dockerfilePath: ./Dockerfile
+    # /healthz only says "the process answers": cheap enough for Render's
+    # checks and the UptimeRobot ping that keeps the free instance awake.
+    healthCheckPath: /healthz
+    envVars:
+      # Download-link key: 32 random bytes, base64 (generated once by Render).
+      - key: TOKEN_KEY
+        generateValue: true
+      # The address the site is reached at, e.g. https://pastego.onrender.com
+      # (or https://pastego.site once the domain points here).
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: CONTACT_EMAIL
+        value: contact@pastego.site

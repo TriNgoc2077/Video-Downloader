@@ -1,0 +1,10 @@
+target
+.venv
+.git
+.env
+.env.*
+docs
+spikes
+tests
+scripts
+*.md

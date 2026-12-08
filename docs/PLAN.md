@@ -1,6 +1,6 @@
 # Kế hoạch dự án — Web tải video Instagram / Facebook / TikTok
 
-> Trạng thái: **Phase 0 xong (local + VM AWS)**, VM Oracle chạy lại khi có tài khoản ([tóm tắt](phases/phase-0-summary.md)) · **Phase 1 xong** ([tóm tắt](phases/phase-1-summary.md)) · **Phase 2 xong** (M10–M16b, [tóm tắt](phases/phase-2-summary.md), đã thử trên S24; iPhone thật hoãn) · **Phase 3 xong ở local** (M17–M21, [tóm tắt](phases/phase-3-summary.md); trang pháp lý chờ người có chuyên môn đọc lại) · **Phase 4: M22 xong** (IP AWS chạy được 5/6 loại bài, chỉ bài ảnh FB bị đòi đăng nhập), sửa link share Facebook + câu báo lỗi (2026-11-30); bàn pháp lý trước M23 ([phase-4-plan.md](phases/phase-4-plan.md))
+> Trạng thái: **Phase 0 xong (local + VM AWS)**, VM Oracle chạy lại khi có tài khoản ([tóm tắt](phases/phase-0-summary.md)) · **Phase 1 xong** ([tóm tắt](phases/phase-1-summary.md)) · **Phase 2 xong** (M10–M16b, [tóm tắt](phases/phase-2-summary.md), đã thử trên S24; iPhone thật hoãn) · **Phase 3 xong ở local** (M17–M21, [tóm tắt](phases/phase-3-summary.md); trang pháp lý chờ người có chuyên môn đọc lại) · **Phase 4: M22 xong** (IP AWS chạy được 5/6 loại bài, chỉ bài ảnh FB bị đòi đăng nhập), sửa link share Facebook + câu báo lỗi (2026-11-30); bàn pháp lý xong → **chỉ dùng cá nhân, deploy lên Render free** (2026-12-08, D29) ([phase-4-plan.md](phases/phase-4-plan.md))
 > Cập nhật lần cuối: 2026-11-27
 > Chi tiết kỹ thuật: [system-design.md](system-design.md)
 
@@ -45,6 +45,7 @@
 | D26 | Phase 4 chia **4A** (chạy thật, `noindex`) và **4B** (lên công khai khi có email, pháp lý, Telegram, host lâu dài) | [phase-4-plan.md](phases/phase-4-plan.md) §1 |
 | D27 | Deploy: **VM tự kéo bản mới** từ GHCR, canary trên cổng phụ rồi mới đổi bản; cảnh báo tạm qua **GitHub issue** | Thay cho "CI SSH vào VM" ở system-design §15 (vẽ lại ở M26) |
 | D28 | Phase 4 **không** dùng Cloudflare, **chưa** có analytics; CI chạy theo nhánh `master` | |
+| D29 | **Không lên công khai**: chỉ deploy cho bạn dùng, trên **Render free** (Docker, Singapore), UptimeRobot ping `/healthz` để không ngủ. AWS đã dọn. Thay D25; 4B và phần lớn M24–M28 tạm dừng (chốt 2026-12-08) | Lý do: vấn đề pháp lý (xử lý IP, chuyển dữ liệu ra nước ngoài, điều khoản nền tảng) không đáng gánh cho một trang miễn phí. Sổ tay: [deploy-render.md](ops/deploy-render.md) |
 
 ### Chưa chốt
 

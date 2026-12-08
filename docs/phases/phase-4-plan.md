@@ -2,7 +2,8 @@
 
 > Trạng thái: **Đã chốt 2026-11-27**, đang làm M22 · Cách làm: (A) từng milestone + ghi chú ([docs/learn-rust/phase-4/](../learn-rust/)), commit thẳng `master` (D16, D17); **dừng sau M22** để quyết định hướng đi (§9 câu 1)
 > Dựa trên: [system-design.md](../system-design.md) v0.5 (§13, §15, §16, §17, §18), [phase-0-summary.md](phase-0-summary.md) §6, [phase-3-summary.md](phase-3-summary.md) §6–§8
-> Máy chủ hiện có: **AWS EC2 t4g.small** (arm64, 2 vCPU, 1,8 GiB RAM, 24 GB, Ubuntu 24.04, `ap-southeast-1a`), IP `47.128.187.66`, `ssh pastego`. DNS `pastego.site` và `www` đã trỏ về IP này (NS: vclouddns)
+> **Đổi hướng 2026-12-08 (D29):** chỉ dùng cá nhân, deploy lên **Render free** bằng `Dockerfile` + `render.yaml` (phần cốt lõi của M23), giữ thức bằng UptimeRobot. AWS đã dọn. Phần còn lại của plan này (CI/GHCR, Caddy, canary, 4B) **tạm dừng**, sẽ bàn lại sau. Sổ tay: [deploy-render.md](../ops/deploy-render.md).
+> *(Cũ)* Máy chủ: **AWS EC2 t4g.small** (arm64, 2 vCPU, 1,8 GiB RAM, 24 GB, Ubuntu 24.04, `ap-southeast-1a`), IP `47.128.187.66`, `ssh pastego`. DNS `pastego.site` và `www` đã trỏ về IP này (NS: vclouddns)
 
 ## 1. Mục tiêu và phạm vi
 
