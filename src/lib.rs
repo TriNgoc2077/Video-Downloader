@@ -3,6 +3,7 @@
 //! `main.rs` only starts the process; everything else lives here so that
 //! integration tests (in `tests/`) can build the exact same app.
 
+pub mod access;
 pub mod assets;
 pub mod cache;
 pub mod config;
@@ -29,6 +30,7 @@ use axum::middleware::{from_fn, from_fn_with_state};
 use axum::routing::{get, post};
 use tower_http::compression::CompressionLayer;
 
+use crate::access::AccessGate;
 use crate::cache::{MediaCache, ShortLinkCache};
 use crate::config::Config;
 use crate::extractor::SharedExtractor;
@@ -65,6 +67,8 @@ pub struct AppState {
     pub seo: Arc<SeoFiles>,
     /// Posts removed after a copyright request.
     pub takedowns: Arc<Takedowns>,
+    /// Private mode: who may get an answer at all.
+    pub access: Arc<AccessGate>,
 }
 
 impl AppState {
@@ -88,6 +92,7 @@ impl AppState {
                 Some(file) => Takedowns::from_file(file),
                 None => Takedowns::none(),
             }),
+            access: Arc::new(AccessGate::new(config.access_key.as_deref())),
             tokens: Arc::new(Tokens::from_config(&config)),
             redirects: HttpRedirects::new(REDIRECT_TIMEOUT)?,
             cache: MediaCache::new(),
@@ -108,8 +113,9 @@ pub const MAX_RESOLVE_BODY: usize = 16 * 1024;
 
 /// Build the router with all routes. Used by `main` and by tests.
 ///
-/// Layers wrap from the outside in: `identify` (who is the client?) runs
-/// first for every request, then the per-route limits, then the handler.
+/// Layers wrap from the outside in: `access::gate` (private mode: is this
+/// an unlocked browser?) runs first, then `identify` (who is the client?),
+/// then the per-route limits, then the handler.
 ///
 /// Compression (gzip/br) wraps **only** the pages and `/static` files. It
 /// must never wrap `/dl` or `/zip`: compressing a stream breaks `Range` and
@@ -148,5 +154,7 @@ pub fn build_app(state: AppState) -> Router {
         .merge(downloads)
         .fallback(routes::not_found)
         .layer(from_fn_with_state(state.clone(), limits::identify))
+        // Outermost: a turned-away request touches nothing else.
+        .layer(from_fn_with_state(state.clone(), access::gate))
         .with_state(state)
 }

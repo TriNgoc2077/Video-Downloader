@@ -266,7 +266,10 @@ async fn manifest_describes_an_installable_app_with_a_share_target() {
 #[tokio::test]
 async fn pages_link_the_manifest_and_apple_icon() {
     let html = text(get("/", &[]).await).await;
-    assert!(html.contains(r#"<link rel="manifest" href="/manifest.webmanifest">"#));
+    // `use-credentials`: in private mode the manifest needs the access cookie.
+    assert!(html.contains(
+        r#"<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">"#
+    ));
     let apple = between(&html, r#"<link rel="apple-touch-icon" href=""#, r#"""#).to_owned();
     assert_eq!(get(&apple, &[]).await.status(), StatusCode::OK);
 }

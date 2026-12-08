@@ -20,5 +20,9 @@ services:
       # (or https://pastego.site once the domain points here).
       - key: PUBLIC_BASE_URL
         sync: false
+      # Private mode (src/access.rs): `openssl rand -hex 32`, pasted once in
+      # the dashboard. Then open https://<site>/unlock?key=<it> on each device.
+      - key: ACCESS_KEY
+        sync: false
       - key: CONTACT_EMAIL
         value: contact@pastego.site

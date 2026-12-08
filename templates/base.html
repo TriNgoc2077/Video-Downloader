@@ -30,7 +30,7 @@
 <meta name="theme-color" content="#110e26" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="{{ layout.icon_url }}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{{ layout.apple_icon_url }}">
-<link rel="manifest" href="/manifest.webmanifest">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
 <meta name="apple-mobile-web-app-title" content="PasteGo">
 {#- Both blocks are inserted byte for byte: the CSP header allows exactly this text (by its sha256). #}
 <script>{{ layout.theme_js|safe }}</script>
