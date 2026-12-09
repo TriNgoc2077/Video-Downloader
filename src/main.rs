@@ -44,6 +44,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             tracing::warn!(file = %file.display(), "YOUTUBE_COOKIES_FILE does not exist: YouTube links will fail");
         }
     }
+    if let Some(client) = &config.youtube_player_client {
+        tracing::info!(client = %client, "YouTube player client set");
+    }
     let addr = config.bind_addr;
     let state = AppState::new(config)?;
     // Checks yt-dlp / gallery-dl / ffmpeg now and every minute (for `/readyz`).

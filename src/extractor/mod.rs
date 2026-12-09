@@ -321,7 +321,8 @@ impl Router<YtDlp, GalleryDl> {
                 runner.clone(),
                 limits,
             )
-            .with_youtube_cookies(config.youtube_cookies_file.clone()),
+            .with_youtube_cookies(config.youtube_cookies_file.clone())
+            .with_youtube_player_client(config.youtube_player_client.clone()),
             GalleryDl::new(config.gallerydl_path.clone(), proxy, runner, limits),
         )
     }

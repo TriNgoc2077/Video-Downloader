@@ -24,6 +24,8 @@ pub struct YtDlp {
     limits: Limits,
     /// `YOUTUBE_COOKIES_FILE`: a spare account's cookies, YouTube links only.
     youtube_cookies: Option<PathBuf>,
+    /// `YOUTUBE_PLAYER_CLIENT`, already checked by the config.
+    youtube_player_client: Option<String>,
 }
 
 impl YtDlp {
@@ -39,12 +41,19 @@ impl YtDlp {
             runner,
             limits,
             youtube_cookies: None,
+            youtube_player_client: None,
         }
     }
 
     /// Send these cookies to YouTube (and only YouTube). `None` = no cookies.
     pub fn with_youtube_cookies(mut self, file: Option<PathBuf>) -> Self {
         self.youtube_cookies = file;
+        self
+    }
+
+    /// Ask yt-dlp for these YouTube clients (`visionos`…). `None` = its default.
+    pub fn with_youtube_player_client(mut self, client: Option<String>) -> Self {
+        self.youtube_player_client = client;
         self
     }
 }
@@ -59,12 +68,18 @@ pub fn uses_cookies(url: &NormalizedUrl) -> bool {
     url.platform() == Platform::YouTube
 }
 
+/// Settings that change yt-dlp's command line, besides the link.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct RunOptions<'a> {
+    pub proxy: Option<&'a str>,
+    /// Only passed for YouTube links (see [`uses_cookies`]).
+    pub cookies: Option<&'a Path>,
+    /// Only used for YouTube links.
+    pub youtube_player_client: Option<&'a str>,
+}
+
 /// The exact command line (system-design §4).
-pub fn command_args(
-    url: &NormalizedUrl,
-    proxy: Option<&str>,
-    cookies: Option<&Path>,
-) -> Vec<String> {
+pub fn command_args(url: &NormalizedUrl, opts: RunOptions<'_>) -> Vec<String> {
     let mut list = args(["--ignore-config"]); // ignore any yt-dlp config file on the machine
     if url.platform() == Platform::YouTube {
         // YouTube: keep the player JavaScript and its solved challenges
@@ -89,10 +104,14 @@ pub fn command_args(
         // "No video formats found" instead of returning the photos.
         list.push("--ignore-no-formats-error".into());
     }
-    if let Some(proxy) = proxy {
+    if let Some(proxy) = opts.proxy {
         list.extend(args(["--proxy", proxy]));
     }
-    if let Some(cookies) = cookies {
+    if let (Platform::YouTube, Some(client)) = (url.platform(), opts.youtube_player_client) {
+        list.push("--extractor-args".into());
+        list.push(format!("youtube:player_client={client}"));
+    }
+    if let Some(cookies) = opts.cookies {
         list.push("--cookies".into());
         list.push(cookies.to_string_lossy().into_owned());
     }
@@ -116,8 +135,11 @@ impl Extractor for YtDlp {
                 &self.program,
                 &command_args(
                     url,
-                    self.proxy.as_deref(),
-                    cookies.as_ref().map(CookieCopy::path),
+                    RunOptions {
+                        proxy: self.proxy.as_deref(),
+                        cookies: cookies.as_ref().map(CookieCopy::path),
+                        youtube_player_client: self.youtube_player_client.as_deref(),
+                    },
                 ),
             )
             .await?;
@@ -255,7 +277,7 @@ mod tests {
     #[test]
     fn command_line_for_instagram() {
         let url = normalize("https://www.instagram.com/p/ABC/").unwrap();
-        let list = command_args(&url, None, None);
+        let list = command_args(&url, RunOptions::default());
         assert!(list.contains(&"--ignore-no-formats-error".to_string()));
         assert_eq!(
             list[list.len() - 2..],
@@ -266,7 +288,13 @@ mod tests {
     #[test]
     fn command_line_for_tiktok_with_proxy() {
         let url = normalize("https://www.tiktok.com/@u/video/1").unwrap();
-        let list = command_args(&url, Some("http://proxy:3128"), None);
+        let list = command_args(
+            &url,
+            RunOptions {
+                proxy: Some("http://proxy:3128"),
+                ..Default::default()
+            },
+        );
         assert!(!list.contains(&"--ignore-no-formats-error".to_string()));
         let at = list.iter().position(|a| a == "--proxy").unwrap();
         assert_eq!(list[at + 1], "http://proxy:3128");
@@ -276,7 +304,13 @@ mod tests {
     #[test]
     fn cookies_go_before_the_url() {
         let url = normalize("https://youtube.com/shorts/iUhKSn4tEgk").unwrap();
-        let list = command_args(&url, None, Some(Path::new("/tmp/c.txt")));
+        let list = command_args(
+            &url,
+            RunOptions {
+                cookies: Some(Path::new("/tmp/c.txt")),
+                ..Default::default()
+            },
+        );
         let at = list.iter().position(|a| a == "--cookies").unwrap();
         assert_eq!(list[at + 1], "/tmp/c.txt");
         assert!(at < list.iter().position(|a| a == "--").unwrap());
@@ -285,15 +319,31 @@ mod tests {
     #[test]
     fn only_youtube_keeps_a_cache() {
         let yt = normalize("https://youtube.com/shorts/iUhKSn4tEgk").unwrap();
-        let list = command_args(&yt, None, None);
+        let list = command_args(&yt, RunOptions::default());
         assert!(!list.contains(&"--no-cache-dir".to_string()));
         let at = list.iter().position(|a| a == "--cache-dir").unwrap();
         assert_eq!(list[at + 1], youtube_cache_dir().to_string_lossy());
 
         let tt = normalize("https://www.tiktok.com/@u/video/1").unwrap();
-        let list = command_args(&tt, None, None);
+        let list = command_args(&tt, RunOptions::default());
         assert!(list.contains(&"--no-cache-dir".to_string()));
         assert!(!list.contains(&"--cache-dir".to_string()));
+    }
+
+    #[test]
+    fn player_client_only_for_youtube() {
+        let opts = RunOptions {
+            youtube_player_client: Some("visionos"),
+            ..Default::default()
+        };
+        let yt = normalize("https://youtube.com/shorts/iUhKSn4tEgk").unwrap();
+        let list = command_args(&yt, opts);
+        let at = list.iter().position(|a| a == "--extractor-args").unwrap();
+        assert_eq!(list[at + 1], "youtube:player_client=visionos");
+        assert!(at < list.iter().position(|a| a == "--").unwrap());
+
+        let tt = normalize("https://www.tiktok.com/@u/video/1").unwrap();
+        assert!(!command_args(&tt, opts).contains(&"--extractor-args".to_string()));
     }
 
     #[test]

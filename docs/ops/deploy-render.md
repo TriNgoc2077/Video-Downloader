@@ -97,4 +97,6 @@ YouTube chặn IP datacenter của Render bằng câu "Sign in to confirm you're
 
 **Thời gian (đo 2026-12-09, máy free):** có cookies thì một link YouTube mới mất **20–45 s** để phân tích (Deno giải thử thách JavaScript trên CPU rất yếu). Vì vậy `EXTRACT_TIMEOUT_SECS=90`, `RESOLVE_TIMEOUT_SECS=100` (trong `render.yaml`), trang chờ 105 s và hiện "Video YouTube có thể mất tới 1 phút…". yt-dlp giữ cache cho YouTube ở `/tmp/pastego-ytdlp-cache` (JavaScript player + kết quả giải), nên link sau nhanh hơn. Deploy lại thì cache mất, link đầu tiên lại chậm. Tải 1080p: 16 MB ~10 s, 35 MB ~43 s.
 
+**`YOUTUBE_PLAYER_CLIENT`** (thử 2026-12-09): Deno giải thử thách chiếm ~19 s trong ~40 s ở 0,1 CPU. Client `visionos` không cần giải: ~14,5 s, vẫn có 1080p/720p H.264. Đặt biến này = `visionos` trên Render. Nếu YouTube đổi cách và link lỗi, **xoá biến** (về client mặc định của yt-dlp, ~35 s) trước khi sửa gì khác. Cache `--cache-dir` không giúp nhiều (35,8 s → 34,8 s) vì phần nặng là CPU.
+
 **Cách app dùng file:** mỗi lượt phân tích YouTube chép file sang `/tmp` (quyền `600`), đưa `--cookies <bản chép>` cho yt-dlp, xong thì xoá. Lý do: yt-dlp ghi lại cookies khi kết thúc, mà Secret File chỉ đọc được, và hai lượt chạy cùng lúc không được ghi chồng lên nhau. Bước tải từ `googlevideo.com` không cần cookies (link đã ký sẵn). Bỏ chế độ: xoá biến `YOUTUBE_COOKIES_FILE`.

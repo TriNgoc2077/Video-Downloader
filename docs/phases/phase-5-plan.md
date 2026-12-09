@@ -100,3 +100,6 @@ Link mẫu bạn gửi (2026-12-09):
 **Thử với cookies thật (2026-12-09):** log `YouTube cookies on`, hết bị chặn, nhưng bị cắt ở 20 s (`TIMEOUT`). Tạm đặt `EXTRACT_TIMEOUT_SECS=90`, `RESOLVE_TIMEOUT_SECS=100` trên Render → phân tích được: link 1 hơn 45 s, link 2 22,6 s. Tải cả 4 file (1080p/720p × 2) đủ dung lượng, đúng MP4: 16,3 MB / 10 s, 9,1 MB / 3,3 s, 35 MB / 43 s, 16,5 MB / 7,5 s.
 
 **Sửa tiếp (bạn chốt):** YouTube dùng `--cache-dir /tmp/pastego-ytdlp-cache` thay cho `--no-cache-dir` (các nền tảng khác giữ nguyên), giao diện chờ 105 s (trước 40 s, thấp hơn thời gian thật) và hiện "Video YouTube có thể mất tới 1 phút…", 2 biến timeout ghi vào `render.yaml`.
+
+**Đo sau khi có cache (2026-12-09):** 35,8 s và 34,8 s, cache gần như không giúp. Tái hiện trong container: 0,1 CPU 37–42 s, 0,5 CPU 7–8 s. Trong ~40 s: Python nạp yt-dlp ~5 s, **Deno giải thử thách ~19 s**, m3u8 ~3 s. Client `visionos` không cần giải: 14,5 s ở 0,1 CPU, có 1080p/720p H.264 + tiếng. Link `visionos` tải theo khúc 10 MB vẫn nhanh (7–15 MB/s), tải cả file bị bóp ~0,5 MB/s (hình đã đi theo khúc nên không sao; tiếng 2–3 MB có thể chậm thêm vài giây).
+→ Biến `YOUTUBE_PLAYER_CLIENT` (kiểm ký tự: chỉ tên client, không chèn thêm extractor-args được). Bạn chốt: thử `visionos` trên Render, không được thì giữ mức ~35 s.

@@ -35,6 +35,10 @@ pub struct Config {
     /// Cookies (Netscape format) of a spare YouTube account, for when YouTube
     /// asks the server to "sign in to confirm you're not a bot". YouTube only.
     pub youtube_cookies_file: Option<PathBuf>,
+    /// yt-dlp's YouTube `player_client` list, e.g. `visionos` (no JavaScript
+    /// challenge to solve: 14 s instead of 40 s on Render's free CPU).
+    /// `None` = yt-dlp's default clients.
+    pub youtube_player_client: Option<String>,
 
     // Limits
     pub max_filesize_mb: u64,
@@ -80,6 +84,7 @@ impl Default for Config {
             ffmpeg_max_concurrency: 4,
             extract_proxy_url: None,
             youtube_cookies_file: None,
+            youtube_player_client: None,
             max_filesize_mb: 500,
             max_duration_secs: 3600,
             max_zip_mb: 1000,
@@ -149,6 +154,7 @@ impl Config {
             )?,
             extract_proxy_url: lookup("EXTRACT_PROXY_URL").filter(|v| !v.is_empty()),
             youtube_cookies_file: non_empty(lookup("YOUTUBE_COOKIES_FILE")).map(PathBuf::from),
+            youtube_player_client: parse_player_client(lookup("YOUTUBE_PLAYER_CLIENT"))?,
             max_filesize_mb: parse_or(&lookup, "MAX_FILESIZE_MB", d.max_filesize_mb)?,
             max_duration_secs: parse_or(&lookup, "MAX_DURATION_SECS", d.max_duration_secs)?,
             max_zip_mb: parse_or(&lookup, "MAX_ZIP_MB", d.max_zip_mb)?,
@@ -298,6 +304,27 @@ fn parse_secret(
 /// [`MIN_KEY_LEN`](crate::access::MIN_KEY_LEN) characters, only letters,
 /// digits, `-` and `_`, so it goes into `/unlock?key=…` as it is (`openssl
 /// rand -hex 32` makes one). The error never shows the value.
+/// `YOUTUBE_PLAYER_CLIENT`: client names for yt-dlp, comma-separated
+/// (`visionos`, `tv,web_safari`…). Only the characters such names use, so the
+/// value cannot smuggle more extractor arguments in (`;` or `:`).
+fn parse_player_client(raw: Option<String>) -> Result<Option<String>, ConfigError> {
+    let Some(raw) = non_empty(raw) else {
+        return Ok(None);
+    };
+    let value = raw.trim();
+    if value
+        .bytes()
+        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b',' | b'-'))
+    {
+        return Ok(Some(value.to_owned()));
+    }
+    Err(ConfigError {
+        key: "YOUTUBE_PLAYER_CLIENT",
+        value: value.to_owned(),
+        reason: "only client names: a-z, 0-9, '_', '-', separated by ','".to_string(),
+    })
+}
+
 fn parse_access_key(raw: Option<String>) -> Result<Option<String>, ConfigError> {
     let Some(raw) = non_empty(raw) else {
         return Ok(None);
@@ -360,6 +387,26 @@ mod tests {
         assert_eq!(cfg.max_streams_per_ip, 3);
         assert!(cfg.extract_proxy_url.is_none());
         assert!(cfg.youtube_cookies_file.is_none());
+    }
+
+    #[test]
+    fn youtube_player_client_is_checked() {
+        let cfg = Config::from_lookup(env(&[("YOUTUBE_PLAYER_CLIENT", " visionos ")])).unwrap();
+        assert_eq!(cfg.youtube_player_client.as_deref(), Some("visionos"));
+        let cfg = Config::from_lookup(env(&[("YOUTUBE_PLAYER_CLIENT", "tv,web_safari")])).unwrap();
+        assert_eq!(cfg.youtube_player_client.as_deref(), Some("tv,web_safari"));
+        assert!(
+            Config::from_lookup(env(&[("YOUTUBE_PLAYER_CLIENT", "")]))
+                .unwrap()
+                .youtube_player_client
+                .is_none()
+        );
+        for bad in ["visionos;player_skip=js", "a:b", "tv web", "TV"] {
+            assert!(
+                Config::from_lookup(env(&[("YOUTUBE_PLAYER_CLIENT", bad)])).is_err(),
+                "{bad:?} must be refused"
+            );
+        }
     }
 
     #[test]
