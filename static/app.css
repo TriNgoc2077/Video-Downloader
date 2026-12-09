@@ -234,11 +234,21 @@ h1, h2, h3 { text-wrap: balance; }
 .slot textarea {
   display: block; width: 100%; min-height: 5.2rem; max-height: 14rem; resize: none;
   border: 0; background: transparent; color: var(--ink);
-  font: inherit; font-size: 1.05rem; padding: 12px 12px 6px;
+  font: inherit; font-size: 1.05rem; padding: 12px 48px 6px 12px;
 }
 .slot textarea::placeholder { color: var(--muted); opacity: 1; }
 .slot textarea:focus { outline: none; }
 .slot-actions { display: flex; gap: 8px; padding: 6px; }
+/* ✕ in the top-right corner of the box (M32): 44 px tap area, small glyph. */
+.clear-btn {
+  position: absolute; top: 6px; right: 6px;
+  width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px;
+  display: grid; place-items: center;
+  background: transparent; color: var(--muted); cursor: pointer;
+}
+.clear-btn[hidden] { display: none; }
+.clear-btn svg { width: 26px; height: 26px; padding: 4px; border-radius: 999px; background: var(--blue-soft); }
+.clear-btn:hover, .clear-btn:focus-visible { color: var(--ink); }
 
 /* Buttons */
 .btn {

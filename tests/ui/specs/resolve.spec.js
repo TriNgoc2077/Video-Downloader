@@ -127,3 +127,50 @@ test('other platforms get no waiting note', async ({ page }) => {
   await expect(page.locator('.result .title')).toBeVisible();
   await expect(page.locator('.status-note')).toHaveCount(0);
 });
+
+// M32: one tap empties the box for the next link.
+test('clear button empties the box and the result', async ({ page }) => {
+  await openHome(page);
+  const clear = page.locator('#clear-btn');
+  await expect(clear).toBeHidden();
+  await paste(page, TT_VIDEO_URL);
+  await expect(page.locator('.result .title')).toBeVisible();
+  await expect(clear).toBeVisible();
+
+  await clear.click();
+  await expect(page.locator('#link-input')).toHaveValue('');
+  await expect(page.locator('#link-input')).toBeFocused();
+  await expect(page.locator('#result')).toBeEmpty();
+  await expect(page.locator('#status')).toBeEmpty();
+  await expect(page.locator('#tip')).toBeVisible();
+  await expect(clear).toBeHidden();
+
+  await page.locator('#link-input').fill('x');
+  await expect(clear).toBeVisible();
+});
+
+test('clear button cancels an analysis in progress', async ({ page }) => {
+  await openHome(page, async () => {
+    await new Promise((r) => setTimeout(r, 1500));
+    return { json: videoResponse() };
+  });
+  await paste(page, TT_VIDEO_URL);
+  await expect(page.locator('#go-btn')).toHaveClass(/is-busy/);
+  await page.locator('#clear-btn').click();
+  await expect(page.locator('#go-btn')).not.toHaveClass(/is-busy/);
+  await expect(page.locator('#go-btn .btn-label')).toHaveText('Lấy video');
+  await expect(page.locator('.skel')).toHaveCount(0);
+  await page.waitForTimeout(1800);
+  await expect(page.locator('#result')).toBeEmpty();
+});
+
+test('clear button keeps the 429 countdown', async ({ page }) => {
+  await openHome(page, () =>
+    apiError(429, 'RATE_LIMITED', 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.', { 'Retry-After': '3' }),
+  );
+  await paste(page, TT_VIDEO_URL);
+  await expect(page.locator('#go-btn')).toBeDisabled();
+  await page.locator('#clear-btn').click();
+  await expect(page.locator('#go-btn')).toBeDisabled();
+  await expect(page.locator('#go-btn')).toBeEnabled({ timeout: 5000 });
+});

@@ -7,6 +7,10 @@
           <label class="sr-only" for="link-input">Link hoặc tin nhắn có link</label>
           {#- No `name`: without JavaScript nothing pasted ends up in a URL. #}
           <textarea id="link-input" rows="2" maxlength="4000" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="{{ tool.placeholder }}">{{ tool.prefill }}</textarea>
+          {#- Shown by app.js while the box has text (M32). #}
+          <button class="clear-btn" id="clear-btn" type="button" aria-label="Xoá nội dung" title="Xoá nội dung" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+          </button>
           <div class="slot-actions">
             <button class="btn btn-quiet" id="paste-btn" type="button">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5H5v15h14V5h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>

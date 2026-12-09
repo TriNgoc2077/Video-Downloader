@@ -35,6 +35,7 @@ window.addEventListener('hashchange', openLinkedAnswer);
   const goBtn = $('go-btn');
   const goLabel = goBtn.querySelector('.btn-label');
   const pasteBtn = $('paste-btn');
+  const clearBtn = $('clear-btn');
   const statusBox = $('status');
   const resultBox = $('result');
   const tip = $('tip');
@@ -85,6 +86,32 @@ window.addEventListener('hashchange', openLinkedAnswer);
   };
   input.addEventListener('input', grow);
 
+  // ✕ shows while there is something to clear (M32).
+  const syncClear = () => {
+    clearBtn.hidden = input.value === '';
+  };
+  input.addEventListener('input', syncClear);
+  syncClear();
+
+  // One tap: empty box, no answer, ready for the next paste. A rate-limit
+  // countdown keeps running (the button stays locked until it ends).
+  clearBtn.addEventListener('click', () => {
+    if (inflight) {
+      const stale = inflight;
+      inflight = null; // its late answer is ignored
+      stale.abort();
+      setBusy(false);
+    }
+    current = null;
+    input.value = '';
+    grow();
+    syncClear();
+    statusBox.replaceChildren();
+    resultBox.replaceChildren();
+    tip.hidden = false;
+    input.focus();
+  });
+
   // Enter submits; Shift+Enter keeps a new line (messages can have several).
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
@@ -97,6 +124,7 @@ window.addEventListener('hashchange', openLinkedAnswer);
   input.addEventListener('paste', () => {
     setTimeout(() => {
       grow();
+      syncClear();
       if (PLATFORM_HINT.test(input.value)) form.requestSubmit();
     }, 0);
   });
@@ -116,6 +144,7 @@ window.addEventListener('hashchange', openLinkedAnswer);
         }
         input.value = text;
         grow();
+        syncClear();
         form.requestSubmit();
       } catch {
         showAlert({ title: T.pasteDenied });

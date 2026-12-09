@@ -10,10 +10,10 @@
 | 1 | **M29 — Cập nhật yt-dlp / gallery-dl bằng Dependabot** | xong 2026-12-09 (PR #1 đầu tiên: yt-dlp 2026.12.6, gallery-dl 1.32.22, tools-check ✅) |
 | 2 | **M30 — YouTube Shorts** (video ≤ 3 phút). Nếu IP Render bị chặn thì làm chế độ cookies (tài khoản phụ), proxy là phương án cuối | xong 2026-12-09. Render: bị chặn IP → cookies tài khoản phụ (D33, §3b), chạy được, ~35 s mỗi link |
 | 3 | **M31 — X** (Threads bỏ: không công cụ nào hỗ trợ, bạn không dùng) | xong 2026-12-09 (§4). Trên Render: bài thường tải được, bài bị đánh dấu nhạy cảm thì không (cần đăng nhập, không làm cookies) |
-| 4 | **M32 — Nút xoá ô nhập** | thiết kế §5, chờ duyệt |
-| 5 | **M33 — Trang riêng YouTube và X** (tiếng Việt) | thiết kế §5, chờ duyệt |
-| 6 | **M34 — Khung song ngữ + chữ ngắn** (nút `EN \| VI`) | thiết kế §5, chờ duyệt |
-| 7 | **M35 — Bản tiếng Anh của nội dung dài** (trang nền tảng, FAQ, hướng dẫn cài) | thiết kế §5, chờ duyệt |
+| 4 | **M32 — Nút xoá ô nhập** | xong 2026-12-09 |
+| 5 | **M33 — Trang riêng YouTube và X** (tiếng Việt) | thiết kế §5 đã chốt |
+| 6 | **M34 — Khung song ngữ + chữ ngắn** (nút `EN \| VI`) | thiết kế §5 đã chốt |
+| 7 | **M35 — Bản tiếng Anh của nội dung dài** (trang nền tảng, FAQ, hướng dẫn cài) | thiết kế §5 đã chốt |
 
 Link mẫu bạn gửi (2026-12-09):
 - YouTube: `https://youtube.com/shorts/iUhKSn4tEgk?si=abcdEFGHijklMNOP`, `https://youtube.com/shorts/WPpEtqrUGjI?si=qrstUVWXyz012345`
@@ -251,7 +251,7 @@ Ràng buộc chung: mọi chữ hiển thị trong JS lấy từ `pg-text`; khô
 
 Cần để ý khi review (chưa test nào nói tới): (1) bấm ✕ trong lúc đang đếm ngược sau `RATE_LIMITED` không được mở khoá nút Lấy video sớm; (2) `/lang/en` mở từ trang `/share?text=…` không mang tin nhắn sang URL mới (`next` chỉ giữ đường dẫn, bỏ query); (3) cookie `pg_lang` có giá trị lạ → coi như không có cookie; (4) ETag bản Việt gửi kèm khi đã đổi sang tiếng Anh → không được trả `304`; (5) trang lỗi tải (`/dl/…` hết hạn) mở trong trình duyệt hiện đúng ngôn ngữ.
 
-- [ ] **M32 — Nút xoá** (`templates/_tool.html`, `static/app.css`, `static/app.js`, `tests/ui/specs/resolve.spec.js`)
+- [x] **M32 — Nút xoá** (`templates/_tool.html`, `static/app.css`, `static/app.js`, `tests/ui/specs/resolve.spec.js`)
   - Playwright: `clear button empties the box and the result` — ẩn khi trống; hiện sau khi gõ; bấm → `input` rỗng, `#result` rỗng, `#status` rỗng, `#tip` hiện, `input` được focus, nút ẩn lại. `clear button cancels an analysis in progress` — route `/api/resolve` treo, bấm ✕ → không còn skeleton, nút Lấy video về nhãn cũ. `clear keeps the countdown` (điểm 1).
   - Code: nút `#clear-btn` trong `.slot`, hàm `clearBox()` trong `app.js` (abort `inflight`, `setBusy(false)` nếu đang bận, `current = null`, xoá `#status` / `#result`, hiện `#tip`, `focus()`), `syncClear()` gọi ở `input`, sau Dán, lúc khởi động.
 - [ ] **M33 — Trang YouTube, X** (`src/site.rs`, `src/routes/pages.rs`, `src/routes/mod.rs`, `templates/landing/{youtube,x}.html`, các trang landing khác, `templates/home.html`, `templates/base.html`, `tests/landing_test.rs`)
