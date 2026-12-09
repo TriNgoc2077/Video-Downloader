@@ -209,7 +209,8 @@ Link mẫu bạn gửi (2026-12-09):
 
 **Chọn ngôn ngữ cho mỗi request** (`src/i18n.rs`, `enum Lang { Vi, En }`):
 1. Cookie **`pg_lang`** = `vi` hoặc `en` → theo cookie.
-2. Không có cookie → `Accept-Language`: thẻ ngôn ngữ đầu tiên bắt đầu bằng `vi` → tiếng Việt, **còn lại → tiếng Anh**.
+2. Không có cookie → `Accept-Language`: thẻ ngôn ngữ đầu tiên bắt đầu bằng `vi` → tiếng Việt; có thẻ khác → **tiếng Anh**.
+3. Không có header hoặc header rỗng → **tiếng Việt** (như hiện nay). Test Rust không gửi header nên vẫn chạy với tiếng Việt; Playwright đã đặt `locale: 'vi-VN'`. Test tiếng Anh đặt cookie hoặc header rõ ràng.
 
 **Nút chuyển**: chữ `EN | VI` trên header, cạnh nút sáng / tối, ngôn ngữ đang dùng in đậm. Đây là link thường tới **`/lang/en?next=<đường dẫn hiện tại>`** (hoặc `/lang/vi`): server đặt cookie `pg_lang` (1 năm, `Path=/`, `SameSite=Lax`, `HttpOnly`, `Secure` như cookie khoá truy cập) rồi trả `303` về `next`. Chạy được cả khi không có JavaScript. `next` chỉ nhận đường dẫn trong trang (bắt đầu bằng `/`, không phải `//`, không có `\`), sai thì về `/`. Route này vẫn nằm sau khoá truy cập D30 như mọi route khác. Giữ nguyên `#…` thì không cần.
 
@@ -230,7 +231,7 @@ Link mẫu bạn gửi (2026-12-09):
 
 **Template nội dung dài trong M34**: trang chủ, hướng dẫn cài, FAQ, 5 trang nền tảng **vẫn chỉ có bản tiếng Việt** cho tới M35; ở M34 bản tiếng Anh tạm dùng nội dung tiếng Việt với khung (header, ô nhập, thông báo, footer) tiếng Anh. Tức là sau M34 đã dùng được hằng ngày bằng tiếng Anh, M35 làm phần chữ dài.
 
-**Test**: Rust: chọn ngôn ngữ (cookie, `Accept-Language` `vi-VN`, `en-US,vi;q=0.8`, rỗng, cookie lạ), `/lang/*` đặt cookie + chặn `next` ra ngoài (`//evil.com`, `https://…`, `/\evil.com`), mỗi trang render đủ hai bản và bản tiếng Anh có `lang="en"`, câu lỗi API theo cookie, `Vary`. Playwright: bấm `EN` → chữ trên trang đổi, vẫn ở trang cũ, ô nhập / thông báo lỗi tiếng Anh; bấm `VI` trở lại.
+**Test**: Rust: chọn ngôn ngữ (cookie, `Accept-Language` `vi-VN`, `en-US,vi;q=0.8`, không có, rỗng, cookie lạ); giới hạn độ dài + không trùng của tiêu đề / mô tả chạy cho **từng ngôn ngữ** (`seo_test.rs`); `static/*.js` không có chữ tiếng Việt ngoài comment (hiện đúng như vậy: mọi chữ hiển thị lấy từ `pg-text`), `/lang/*` đặt cookie + chặn `next` ra ngoài (`//evil.com`, `https://…`, `/\evil.com`), mỗi trang render đủ hai bản và bản tiếng Anh có `lang="en"`, câu lỗi API theo cookie, `Vary`. Playwright: bấm `EN` → chữ trên trang đổi, vẫn ở trang cũ, ô nhập / thông báo lỗi tiếng Anh; bấm `VI` trở lại.
 
 ### 5.6 M35 — Nội dung dài tiếng Anh
 
