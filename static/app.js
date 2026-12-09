@@ -47,6 +47,7 @@ window.addEventListener('hashchange', openLinkedAnswer);
   // The real search for the link is done by the server (one source of truth).
   const PLATFORM_HINT = /(instagram\.com|instagr\.am|facebook\.com|fb\.com|fb\.watch|tiktok\.com|youtube\.com|youtu\.be)/i;
   const FACEBOOK_LINK = /(facebook\.com|fb\.com|fb\.watch)/i;
+  const YOUTUBE_LINK = /(youtube\.com|youtu\.be)/i;
 
   /** The FAQ answer behind each error (ids in templates/faq.html; tests/faq_test.rs checks them). */
   const FAQ = '/cau-hoi-thuong-gap#';
@@ -215,8 +216,9 @@ window.addEventListener('hashchange', openLinkedAnswer);
         showAlert({ title, more });
         return;
       case 'TOO_LONG':
-        // Retrying would give the same answer.
-        showAlert({ title, hint: T.hintTooLong });
+        // Retrying would give the same answer. The 3-minute advice is YouTube's;
+        // other platforms only hit the global limit (an hour by default).
+        showAlert({ title, hint: YOUTUBE_LINK.test(text) ? T.hintTooLong : undefined });
         return;
       case 'CONTENT_REMOVED':
         // A copyright takedown: retrying would not help.
