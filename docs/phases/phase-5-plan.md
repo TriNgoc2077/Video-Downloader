@@ -1,6 +1,6 @@
 # Phase 5 — Mở rộng cho dùng cá nhân · Kế hoạch
 
-> Trạng thái: **Lộ trình chốt 2026-12-09**, M29 + M30 xong, M31 (X) xong ở local, chờ thử trên Render · Cách làm: (A) từng milestone + ghi chú ([docs/learn-rust/phase-5/](../learn-rust/phase-5/)), commit thẳng `master` (D16, D17). Mỗi bước bàn + chốt riêng trước khi làm.
+> Trạng thái: **Lộ trình chốt 2026-12-09**, M29, M30, M31 (X) xong; tiếp theo: tiếng Anh + tiếng Việt · Cách làm: (A) từng milestone + ghi chú ([docs/learn-rust/phase-5/](../learn-rust/phase-5/)), commit thẳng `master` (D16, D17). Mỗi bước bàn + chốt riêng trước khi làm.
 > Bối cảnh: trang chỉ cho bạn (và có thể bạn bè, người thân) dùng, chạy trên Render free, khoá bằng link bí mật (D29, D30).
 
 ## 1. Lộ trình
@@ -9,7 +9,7 @@
 |---|---|---|
 | 1 | **M29 — Cập nhật yt-dlp / gallery-dl bằng Dependabot** | xong 2026-12-09 (PR #1 đầu tiên: yt-dlp 2026.12.6, gallery-dl 1.32.22, tools-check ✅) |
 | 2 | **M30 — YouTube Shorts** (video ≤ 3 phút). Nếu IP Render bị chặn thì làm chế độ cookies (tài khoản phụ), proxy là phương án cuối | xong 2026-12-09. Render: bị chặn IP → cookies tài khoản phụ (D33, §3b), chạy được, ~35 s mỗi link |
-| 3 | **M31 — X** (Threads bỏ: không công cụ nào hỗ trợ, bạn không dùng) | xong ở local 2026-12-09 (§4), chờ thử trên Render |
+| 3 | **M31 — X** (Threads bỏ: không công cụ nào hỗ trợ, bạn không dùng) | xong 2026-12-09 (§4). Trên Render: bài thường tải được, bài bị đánh dấu nhạy cảm thì không (cần đăng nhập, không làm cookies) |
 | 4 | Tiếng Anh **và** tiếng Việt, có nút chuyển (bạn thích tiếng Anh; bạn bè, người thân có thể dùng) | chưa bàn chi tiết |
 
 Link mẫu bạn gửi (2026-12-09):
@@ -154,6 +154,13 @@ Link mẫu bạn gửi (2026-12-09):
 - **Bạn chốt: A + B, không được thì thôi, không làm cookies (C).**
   - **A**: với X, yt-dlp `NoMedia` + gallery-dl `NotFound` → `LoginRequired` ("Không tải được bài viết này"), kèm gợi ý `hintPrivateX` ("bài bị đánh dấu nội dung nhạy cảm chỉ xem được khi đăng nhập"). Bài chỉ có chữ thì gallery-dl trả `NoMedia`, nên vẫn là `NOT_FOUND`.
   - **B**: yt-dlp không thấy video thì chạy lại một lần với `--extractor-args twitter:api=syndication` (cổng X dùng cho tweet nhúng). Chỉ khi lần hai thành công mới thay kết quả; nếu không, lỗi đầu vẫn là lý do.
+
+- **Kết quả trên Render (`b273aca`, 2026-12-09):**
+  - **A chạy đúng**: link 2 → `PRIVATE_OR_LOGIN_REQUIRED` sau 12,9 s. Giao diện hiện "Không tải được bài viết này" và gợi ý riêng cho X.
+  - **B không giúp được**: log `X: syndication endpoint failed too … No video could be found in this tweet`. Cổng nhúng cũng giấu video của bài nhạy cảm.
+  - Link 1 vẫn chạy (4,3 s, 720p / 540p / 240p).
+  - Đã xoá `RUST_LOG` trên Render.
+  - Theo bạn chốt: **dừng ở đây, không làm cookies X**. Bài nhạy cảm trên X không tải được.
 
 ### 4.4 Cần để ý khi thử trên Render
 
