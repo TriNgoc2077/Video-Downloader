@@ -244,3 +244,23 @@ Link mẫu bạn gửi (2026-12-09):
 - Tên struct / module cụ thể, cách chia file template (`templates/en/…` hay hậu tố `.en.html`).
 - Giao diện chi tiết của nút ✕ và `EN | VI` (theo kiểu nút sẵn có, cả sáng lẫn tối).
 - Câu chữ tiếng Anh cụ thể.
+
+### 5.8 Các bước (bạn chốt thiết kế 2026-12-09)
+
+Ràng buộc chung: mọi chữ hiển thị trong JS lấy từ `pg-text`; không `style=""` (CSP); link mẫu có `?si=` / `?a=` là token giả; mỗi milestone một commit + ghi chú `docs/learn-rust/phase-5/m3x-….md` + một dòng trong `docs/learn-rust/README.md`; `cargo test`, `cargo clippy --all-targets -- -D warnings` và Playwright xanh trước mỗi commit; push chỉ khi bạn đồng ý.
+
+Cần để ý khi review (chưa test nào nói tới): (1) bấm ✕ trong lúc đang đếm ngược sau `RATE_LIMITED` không được mở khoá nút Lấy video sớm; (2) `/lang/en` mở từ trang `/share?text=…` không mang tin nhắn sang URL mới (`next` chỉ giữ đường dẫn, bỏ query); (3) cookie `pg_lang` có giá trị lạ → coi như không có cookie; (4) ETag bản Việt gửi kèm khi đã đổi sang tiếng Anh → không được trả `304`; (5) trang lỗi tải (`/dl/…` hết hạn) mở trong trình duyệt hiện đúng ngôn ngữ.
+
+- [ ] **M32 — Nút xoá** (`templates/_tool.html`, `static/app.css`, `static/app.js`, `tests/ui/specs/resolve.spec.js`)
+  - Playwright: `clear button empties the box and the result` — ẩn khi trống; hiện sau khi gõ; bấm → `input` rỗng, `#result` rỗng, `#status` rỗng, `#tip` hiện, `input` được focus, nút ẩn lại. `clear button cancels an analysis in progress` — route `/api/resolve` treo, bấm ✕ → không còn skeleton, nút Lấy video về nhãn cũ. `clear keeps the countdown` (điểm 1).
+  - Code: nút `#clear-btn` trong `.slot`, hàm `clearBox()` trong `app.js` (abort `inflight`, `setBusy(false)` nếu đang bận, `current = null`, xoá `#status` / `#result`, hiện `#tip`, `focus()`), `syncClear()` gọi ở `input`, sau Dán, lúc khởi động.
+- [ ] **M33 — Trang YouTube, X** (`src/site.rs`, `src/routes/pages.rs`, `src/routes/mod.rs`, `templates/landing/{youtube,x}.html`, các trang landing khác, `templates/home.html`, `templates/base.html`, `tests/landing_test.rs`)
+  - Hằng `site::YOUTUBE = "/tai-video-youtube"`, `site::X = "/tai-video-x"`, hai mục `Page` nhóm `Platforms`; struct `YouTubePage`, `XPage`; nhánh trong `render_site_page`.
+  - Test: mỗi trang trả 200, có `<h1>` riêng, ô nhập với ví dụ đúng nền tảng, nằm trong footer của mọi trang và trong sitemap; mục "Tải từ nền tảng khác" của mỗi trang nền tảng liệt kê đủ 4 trang kia.
+- [ ] **M34 — Khung song ngữ** (`src/i18n.rs` mới, `src/site.rs`, `src/error.rs`, `src/routes/{pages,api,download,mod}.rs`, `src/page_cache.rs`, mọi template, `static/app.js`, `tests/i18n_test.rs` mới, `tests/seo_test.rs`, `tests/ui/specs/lang.spec.js` mới)
+  - `pub enum Lang { Vi, En }`, `Lang::from_headers(&HeaderMap) -> Lang` (cookie `pg_lang` → `Accept-Language` → `Vi`), `Lang::code() -> &'static str`, `Lang::text() -> &'static Text`; `GET /lang/{vi|en}?next=` → `303` + `Set-Cookie: pg_lang=…; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`; `safe_next(&str) -> &str`.
+  - `Page` có `name` / `title` / `description` kiểu `Tr` (`vi`, `en`); `ErrorCode::user_message(self, Lang)`; `PageCache` khoá `(path, Lang)`; `Vary: Cookie, Accept-Language` + `Content-Language` trên trang và JSON lỗi.
+  - Test: các trường hợp chọn ngôn ngữ + điểm 3; `next` (`/tai-video-x` giữ, `//evil.com`, `https://evil.com`, `/\evil.com`, rỗng → `/`; điểm 2); mỗi trang có `lang="en"` khi cookie `en`; điểm 4; câu lỗi API tiếng Anh với cookie `en`; điểm 5; độ dài / không trùng tiêu đề theo từng ngôn ngữ. Playwright: bấm `EN` → `html[lang=en]`, nút "Paste", vẫn ở trang cũ; lỗi "no link" tiếng Anh; bấm `VI` trở lại.
+- [ ] **M35 — Nội dung dài tiếng Anh** (`templates/en/…`: trang chủ, hướng dẫn cài, FAQ, 5 trang nền tảng)
+  - Test: trang tiếng Anh không có chữ có dấu tiếng Việt trong `<main>` (trừ ví dụ tin nhắn); mọi `id` FAQ mà `app.js` / trang lỗi trỏ tới có ở cả hai bản.
+- [ ] **Cuối**: D35 trong `docs/PLAN.md` (sửa D20, dòng trạng thái), comment `locales/` trong `_tool.html`; hỏi bạn rồi push; thử trên Render bằng Claude in Chrome.
