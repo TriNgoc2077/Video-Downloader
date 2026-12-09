@@ -185,6 +185,9 @@ const ERROR_PATTERNS: &[(ExtractErrorKind, &[&str])] = &[
             "cannot parse data",
             "no video formats found",
             "no media found",
+            // yt-dlp on an X post with photos only (or only text): gallery-dl
+            // gets the photos (yt_dlp/extractor/twitter.py, 2026.12.06).
+            "no video could be found",
         ],
     ),
     (
@@ -198,6 +201,10 @@ const ERROR_PATTERNS: &[(ExtractErrorKind, &[&str])] = &[
             "logged in",
             "401 unauthorized",
             "private",
+            // X (yt-dlp twitter.py): "NSFW tweet requires authentication",
+            // "You are not authorized to view this protected tweet".
+            "requires authentication",
+            "not authorized to view",
         ],
     ),
     // HTTP codes are matched with their words ("error 403", "403 forbidden"),
@@ -212,6 +219,11 @@ const ERROR_PATTERNS: &[(ExtractErrorKind, &[&str])] = &[
             // Not "login required": the video is public, the server is refused.
             "sign in to confirm",
             "not a bot",
+            // X: yt-dlp's "Could not retrieve guest token" (X refused a
+            // logged-out visitor, e.g. from a datacenter IP). Not just
+            // "guest token": gallery-dl always prints
+            // "[twitter][info] Requesting guest token".
+            "could not retrieve guest token",
             "error 403",
             "403 forbidden",
             "error 429",
@@ -237,6 +249,9 @@ const ERROR_PATTERNS: &[(ExtractErrorKind, &[&str])] = &[
             "does not exist",
             "not found",
             "has been removed",
+            // X shows a "tombstone" for deleted posts / suspended accounts:
+            // yt-dlp says "Twitter API says: This Post was deleted…".
+            "twitter api says",
         ],
     ),
     (ExtractErrorKind::Timeout, &["timed out", "timeout"]),
@@ -286,6 +301,9 @@ pub fn route(url: &NormalizedUrl) -> Route {
         (Platform::Facebook, UrlKind::Video) => Route::YtDlp,
         (Platform::Facebook, _) => Route::YtDlpThenGalleryDl,
         (Platform::YouTube, _) => Route::YtDlp,
+        // yt-dlp gives several sizes of a video; posts with photos only go to
+        // gallery-dl (M31). A post with photos *and* a video: only the video.
+        (Platform::X, _) => Route::YtDlpThenGalleryDl,
     }
 }
 
@@ -351,7 +369,7 @@ where
                         if e.kind == ExtractErrorKind::LoginRequired {
                             e
                         } else {
-                            after_failed_fallback(g)
+                            after_failed_fallback(g, url.platform())
                         }
                     })
                 }
@@ -361,15 +379,17 @@ where
     }
 }
 
-/// Both tools failed on a Facebook post (system-design §14): report
-/// `NotFound`, except for failures that clearly say something else.
+/// Both tools failed on a post (system-design §14): report `NotFound`,
+/// except for failures that clearly say something else.
 /// Facebook answers a deleted or mistyped post with "500 Internal Server
-/// Error", which on its own would look like a block.
-fn after_failed_fallback(e: ExtractError) -> ExtractError {
+/// Error", which on its own would look like a block. X does not, so a block
+/// stays a block there.
+fn after_failed_fallback(e: ExtractError, platform: Platform) -> ExtractError {
     match e.kind {
         ExtractErrorKind::LoginRequired
         | ExtractErrorKind::Timeout
         | ExtractErrorKind::TooLarge => e,
+        ExtractErrorKind::Blocked if platform == Platform::X => e,
         _ => ExtractError::new(
             ExtractErrorKind::NotFound,
             format!("both tools failed: {e}"),
@@ -450,6 +470,32 @@ mod tests {
                 "ERROR: [youtube] iUhKSn4tEgk: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication.",
                 Blocked,
             ),
+            // X: messages from yt-dlp's twitter.py (not seen live yet, M31).
+            (
+                "ERROR: [twitter] 2130244242207645826: No video could be found in this tweet",
+                NoMedia,
+            ),
+            (
+                "ERROR: [twitter] 2130244242207645826: NSFW tweet requires authentication. Use --cookies-from-browser or --cookies for the authentication.",
+                LoginRequired,
+            ),
+            (
+                "ERROR: [twitter] 2130244242207645826: You are not authorized to view this protected tweet. Use --cookies-from-browser or --cookies for the authentication.",
+                LoginRequired,
+            ),
+            (
+                "ERROR: [twitter] 2130244242207645826: Twitter API says: This Post was deleted by the Post author",
+                NotFound,
+            ),
+            (
+                "ERROR: [twitter] 2130244242207645826: Could not retrieve guest token",
+                Blocked,
+            ),
+            (
+                // gallery-dl's normal progress line on every X post.
+                "[twitter][info] Requesting guest token\n",
+                Other,
+            ),
             ("ERROR: [facebook] 1: Read timed out.", Timeout),
             ("ERROR: something nobody has seen before", Other),
             ("", Other),
@@ -476,6 +522,7 @@ mod tests {
                 "https://www.facebook.com/photo?fbid=1",
                 Route::YtDlpThenGalleryDl,
             ),
+            ("https://x.com/u/status/1", Route::YtDlpThenGalleryDl),
         ];
         for (input, expected) in cases {
             assert_eq!(route(&normalize(input).unwrap()), expected, "for {input}");
@@ -527,6 +574,30 @@ mod tests {
             FakeExtractor::failing(Blocked),
         );
         assert_eq!(router.extract(&url).await.unwrap_err().kind, LoginRequired);
+    }
+
+    #[tokio::test]
+    async fn x_photo_post_falls_back_and_a_block_stays_a_block() {
+        let url = normalize("https://x.com/u/status/1").unwrap();
+        let router = Router::new(
+            FakeExtractor::failing(NoMedia),
+            FakeExtractor::ok(fake::sample_info(Platform::X)),
+        );
+        assert!(router.extract(&url).await.is_ok());
+        assert_eq!(router.gallerydl.calls(), 1);
+
+        let router = Router::new(
+            FakeExtractor::failing(NoMedia),
+            FakeExtractor::failing(Blocked),
+        );
+        assert_eq!(router.extract(&url).await.unwrap_err().kind, Blocked);
+
+        // A post with only text (or a link): nothing from either tool.
+        let router = Router::new(
+            FakeExtractor::failing(NoMedia),
+            FakeExtractor::failing(NoMedia),
+        );
+        assert_eq!(router.extract(&url).await.unwrap_err().kind, NotFound);
     }
 
     #[tokio::test]

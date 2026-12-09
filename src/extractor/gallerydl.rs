@@ -1,5 +1,5 @@
-//! gallery-dl: TikTok photo slideshows and Facebook photo posts
-//! (yt-dlp does not handle them, Phase 0).
+//! gallery-dl: TikTok photo slideshows, Facebook photo posts (yt-dlp does
+//! not handle them, Phase 0) and X posts with photos only (M31).
 //!
 //! `gallery-dl -j` prints a JSON list of "messages":
 //!
@@ -94,16 +94,60 @@ struct Meta {
     title: Option<String>,
     desc: Option<String>,
     post_text: Option<String>,
-    user: Option<String>,
+    /// X: the post's text.
+    content: Option<String>,
+    /// A name on most sites; on X an object (`{"name": "someone", …}`).
+    user: Option<Value>,
     username: Option<String>,
+    /// X: the post's author, an object like `user`.
+    author: Option<Value>,
+    /// X: the post id (X files have no `id`).
+    tweet_id: Option<Value>,
 }
 
 impl Meta {
     fn id_string(&self) -> Option<String> {
-        match self.id.as_ref()? {
-            Value::String(s) => Some(s.clone()),
-            other => Some(other.to_string()),
-        }
+        self.id
+            .as_ref()
+            .or(self.tweet_id.as_ref())
+            .and_then(value_string)
+    }
+
+    fn text(&self) -> Option<String> {
+        post_title(
+            self.desc
+                .as_deref()
+                .or(self.post_text.as_deref())
+                .or(self.content.as_deref()),
+            self.title.as_deref(),
+        )
+    }
+
+    fn author_name(&self) -> Option<String> {
+        self.username
+            .clone()
+            .or_else(|| self.author.as_ref().and_then(name_of))
+            .or_else(|| self.user.as_ref().and_then(name_of))
+    }
+}
+
+/// `"abc"` → abc, `123` → 123.
+fn value_string(value: &Value) -> Option<String> {
+    match value {
+        Value::String(s) => Some(s.clone()),
+        Value::Number(n) => Some(n.to_string()),
+        _ => None,
+    }
+}
+
+/// A user given as a plain name, or as an object with a `name`.
+fn name_of(user: &Value) -> Option<String> {
+    match user {
+        Value::Object(fields) => fields
+            .get("name")
+            .and_then(Value::as_str)
+            .map(str::to_string),
+        other => value_string(other),
     }
 }
 
@@ -151,12 +195,6 @@ pub fn parse(json: &[u8], platform: Platform, _limits: &Limits) -> Result<MediaI
 
     let first = &files[0].1;
     let info_meta = post.as_ref().unwrap_or(first);
-    let text = |m: &Meta| {
-        post_title(
-            m.desc.as_deref().or(m.post_text.as_deref()),
-            m.title.as_deref(),
-        )
-    };
     let headers = match platform {
         Platform::TikTok => vec![("Referer".to_string(), TIKTOK_REFERER.to_string())],
         _ => Vec::new(),
@@ -174,12 +212,8 @@ pub fn parse(json: &[u8], platform: Platform, _limits: &Limits) -> Result<MediaI
             .id_string()
             .or_else(|| first.id_string())
             .unwrap_or_default(),
-        title: text(info_meta).or_else(|| text(first)),
-        author: info_meta
-            .username
-            .clone()
-            .or_else(|| info_meta.user.clone())
-            .or_else(|| first.username.clone().or_else(|| first.user.clone())),
+        title: info_meta.text().or_else(|| first.text()),
+        author: info_meta.author_name().or_else(|| first.author_name()),
         duration: None,
         items,
     })

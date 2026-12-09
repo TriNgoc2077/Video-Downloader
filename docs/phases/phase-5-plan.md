@@ -1,6 +1,6 @@
 # Phase 5 — Mở rộng cho dùng cá nhân · Kế hoạch
 
-> Trạng thái: **Lộ trình chốt 2026-12-09**, đang làm M29 · Cách làm: (A) từng milestone + ghi chú ([docs/learn-rust/phase-5/](../learn-rust/phase-5/)), commit thẳng `master` (D16, D17). Mỗi bước bàn + chốt riêng trước khi làm.
+> Trạng thái: **Lộ trình chốt 2026-12-09**, M29 + M30 xong, M31 (X) xong ở local, chờ thử trên Render · Cách làm: (A) từng milestone + ghi chú ([docs/learn-rust/phase-5/](../learn-rust/phase-5/)), commit thẳng `master` (D16, D17). Mỗi bước bàn + chốt riêng trước khi làm.
 > Bối cảnh: trang chỉ cho bạn (và có thể bạn bè, người thân) dùng, chạy trên Render free, khoá bằng link bí mật (D29, D30).
 
 ## 1. Lộ trình
@@ -8,8 +8,8 @@
 | Thứ tự | Việc | Trạng thái |
 |---|---|---|
 | 1 | **M29 — Cập nhật yt-dlp / gallery-dl bằng Dependabot** | xong 2026-12-09 (PR #1 đầu tiên: yt-dlp 2026.12.6, gallery-dl 1.32.22, tools-check ✅) |
-| 2 | **M30 — YouTube Shorts** (video ≤ 3 phút). Nếu IP Render bị chặn thì làm chế độ cookies (tài khoản phụ), proxy là phương án cuối | xong ở local 2026-12-09. Render: bị chặn IP → cookies (D33, §3b), chờ bạn upload cookies |
-| 3 | X và Threads (bạn ít dùng; Threads làm theo tài liệu, có lỗi xử lý sau) | chưa bàn chi tiết |
+| 2 | **M30 — YouTube Shorts** (video ≤ 3 phút). Nếu IP Render bị chặn thì làm chế độ cookies (tài khoản phụ), proxy là phương án cuối | xong 2026-12-09. Render: bị chặn IP → cookies tài khoản phụ (D33, §3b), chạy được, ~35 s mỗi link |
+| 3 | **M31 — X** (Threads bỏ: không công cụ nào hỗ trợ, bạn không dùng) | xong ở local 2026-12-09 (§4), chờ thử trên Render |
 | 4 | Tiếng Anh **và** tiếng Việt, có nút chuyển (bạn thích tiếng Anh; bạn bè, người thân có thể dùng) | chưa bàn chi tiết |
 
 Link mẫu bạn gửi (2026-12-09):
@@ -105,3 +105,48 @@ Link mẫu bạn gửi (2026-12-09):
 → Biến `YOUTUBE_PLAYER_CLIENT` (kiểm ký tự: chỉ tên client, không chèn thêm extractor-args được). Bạn chốt: thử `visionos` trên Render, không được thì giữ mức ~35 s.
 
 **Kết quả `visionos` trên Render (2026-12-09):** cả 2 link `NOT_FOUND` sau 7–11 s. Lý do (mã yt-dlp `_video.py`): khi đã đăng nhập bằng cookies, client không có `SUPPORTS_COOKIES` bị bỏ qua, `visionos` là một trong số đó. Đã xoá biến trên Render, quay về client mặc định: dán link Shorts trên giao diện → kết quả sau **38 s**, dòng "Video YouTube có thể mất tới 1 phút…" hiện lúc chờ, có 1080p (16,3 MB) và 720p (9,1 MB). Bạn chấp nhận mức ~35 s. Cách nhanh hơn còn lại: gói Render trả phí (~0,5 CPU → ~8 s) hoặc host khác mạnh hơn.
+
+## 4. M31 — X (Twitter) (D34) · Threads bỏ
+
+### 4.1 Đã kiểm (2026-12-09)
+
+- **yt-dlp 2026.12.06** có extractor `twitter` (và `twitter:spaces`, `twitter:broadcast`, `twitter:amplify`, `twitter:card`… không dùng). **gallery-dl 1.32.22** có `TwitterTweetExtractor` (lấy cả ảnh lẫn video).
+- **Threads: không công cụ nào hỗ trợ** (các dòng "threads" của gallery-dl là chủ đề diễn đàn: 4chan, vipergirls…).
+- **Mạng ở máy nhà chặn X và Threads**: `x.com`, `api.x.com`, `video.twimg.com`, `www.threads.com` bị cắt ngay ở TLS Client Hello (`Connection reset by peer`, DNS vẫn ra IP), YouTube / Instagram bình thường → lọc theo tên miền (SNI). **Không thử tải thật ở máy này được.**
+
+### 4.2 Bạn chốt (2026-12-09)
+
+- **Threads: không làm** (bạn không dùng; không công cụ nào hỗ trợ). Link Threads báo "chưa hỗ trợ".
+- **Thử: cách (b)**: viết code theo mã nguồn yt-dlp / gallery-dl, test bằng fixture tự dựng, rồi thử thẳng trên Render.
+- 6 điểm theo đề xuất:
+
+| # | Câu hỏi | Chốt |
+|---|---|---|
+| 1 | Host | `x.com`, `www.x.com`, `mobile.x.com`, `twitter.com`, `www.twitter.com`, `mobile.twitter.com`. **Không** nhận `t.co` (thêm sau nếu gặp) |
+| 2 | Chuẩn hoá | `/<user>/status/<id>`, `/i/web/status/<id>` (id 1–20 chữ số, bỏ đuôi `/video/1`, `/photo/2`) → **`https://x.com/i/status/<id>`**, bỏ hết query (`s`, `t`, `a`…). Link hồ sơ, tìm kiếm… → `UNSUPPORTED_PLATFORM` |
+| 3 | Công cụ | **yt-dlp trước, gallery-dl khi yt-dlp báo không có video** (`YtDlpThenGalleryDl`). Bài có cả ảnh lẫn video: chỉ lấy video |
+| 4 | Giới hạn | Không có giới hạn riêng; dùng giới hạn chung (500 MB, 1 giờ). Chỉ lấy file MP4, bỏ HLS |
+| 5 | Bài cần đăng nhập | `LOGIN_REQUIRED`. Cookies chỉ khi IP Render bị chặn (cùng cách D33, tài khoản phụ) |
+| 6 | Ảnh | Bản gốc (`name=orig`) |
+
+### 4.3 Đã làm
+
+- [x] **Nhận link** (`src/platform.rs`): `Platform::X`, 6 host, `x_post_id`, trả sớm như YouTube. Test: link mẫu có `?a=…&s=19`, `twitter.com` có `?s=20&t=…`, `mobile.`, `/video/1`, `/photo/2#m`, `/i/web/status/`, `/` ở cuối; từ chối hồ sơ, tìm kiếm, id có chữ, id 21 chữ số, `t.co`, `x.com.evil.com`. yt-dlp và gallery-dl đều nhận `x.com/i/status/<id>` (đã chạy: extractor `twitter` / `TwitterTweetExtractor` nhận, rồi bị mạng cắt); `--use-extractors …,twitter` từ chối `/i/spaces/`, `/i/broadcasts/`.
+- [x] **Chọn công cụ và câu lỗi** (`src/extractor/mod.rs`), lấy từ mã nguồn `yt_dlp/extractor/twitter.py` (**chưa thấy chạy thật**):
+  - "No video could be found in this tweet" → `NoMedia` → chuyển sang gallery-dl.
+  - "NSFW tweet requires authentication", "not authorized to view this protected tweet" → `LoginRequired`.
+  - "Twitter API says: …" (bài đã xoá, tài khoản bị khoá) → `NotFound`.
+  - "Could not retrieve guest token" → `Blocked`. Phải khớp **cả câu**: gallery-dl lần nào cũng in `[twitter][info] Requesting guest token`. Nếu chỉ khớp "guest token" thì bài không có ảnh/video bị báo "đang chặn" (advisor tìm ra khi rà lại).
+  - Cả hai công cụ đều lỗi: với Facebook thì thành `NotFound` (Facebook trả 500 cho bài đã xoá); với X thì **giữ `Blocked`**, vì X bị chặn thì nên nói là bị chặn.
+- [x] **yt-dlp** (`ytdlp.rs`): link X chạy với `--use-extractors twitter` **riêng**, các nền tảng khác giữ danh sách cũ. Lý do: bài X không có video mà có link sang trang khác thì yt-dlp đi theo link đó (`url_result(expanded_url)` trong mã). Ví dụ tweet có link YouTube sẽ trả về video YouTube mà không qua giới hạn 3 phút. Chỉ có `twitter` thì yt-dlp báo "No suitable extractor" ngay (đã chạy thử với link YouTube) → `Unsupported` → gallery-dl. Lớp thứ hai: kết quả có `extractor_key` khác `Twitter` cũng bị bỏ. Id của bài là `display_id`, tức id của bài chứ không phải id của video, để danh sách gỡ bỏ dùng đúng id trên link.
+- [x] **gallery-dl** (`gallerydl.rs`): trên X, `user` và `author` là **object** (`{"name": …}`), không phải chuỗi. Struct cũ khai báo `user: Option<String>` nên serde báo lỗi, và mọi file của bài bị bỏ âm thầm. Đã đổi sang `Value`, đọc thêm `content` (chữ của bài) và `tweet_id`.
+- [x] **Tải**: `twimg.com` vào danh sách CDN (`video.twimg.com`, `pbs.twimg.com`). CSP `img-src` tự lấy theo danh sách này. Danh sách gỡ bỏ nhận `x:<id>` (hoặc `twitter:<id>`).
+- [x] **Chữ giao diện**: báo lỗi, gợi ý, trang chủ, FAQ (FAQ còn sót từ M30, chưa có YouTube). `app.js` nhận `x.com` / `twitter.com` trong bước kiểm nhanh. Trang pháp lý / SEO giữ nguyên, như M30.
+- [x] **Test**: fixture `tests/fixtures/x_video.ytdlp.json`, `x_photos.gdl.json` **tự dựng theo mã nguồn** (4 file MP4 + HLS; 2 ảnh `name=orig`). `cargo test`, clippy, Playwright (137) xanh.
+- [ ] **Thử trên Render**: sau khi push và Render deploy xong, mình dán 2 link mẫu trên pastego.site bằng Claude in Chrome, đọc Logs Render, tải thử một file. Ảnh xem trước từ `pbs.twimg.com` sẽ hỏng **trong trình duyệt ở máy nhà** (mạng chặn), không phải lỗi. Sau đó bạn thử trên S24, nếu được thì thêm một link bài chỉ có ảnh.
+
+### 4.4 Cần để ý khi thử trên Render
+
+- Khả năng cao nhất: X không cho khách (guest) xem từ IP datacenter → `UPSTREAM_BLOCKED` ("guest token" hoặc 403/429). Khi đó làm cookies tài khoản phụ (`X_COOKIES_FILE`, như D33). Lưu ý X hay khoá tài khoản bị nghi là bot.
+- `video.twimg.com` có thể đòi `Referer` / `User-Agent` khi tải: hiện chỉ giữ `User-Agent` từ yt-dlp.
+- Bài GIF của X là MP4 không tiếng, nhưng giao diện vẫn coi là có tiếng (chỉ ảnh hưởng nhãn).

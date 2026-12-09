@@ -47,7 +47,7 @@ window.addEventListener('hashchange', openLinkedAnswer);
   const RESOLVE_TIMEOUT_MS = 105_000;
   // Cheap local check so obvious junk does not cost a rate-limit token.
   // The real search for the link is done by the server (one source of truth).
-  const PLATFORM_HINT = /(instagram\.com|instagr\.am|facebook\.com|fb\.com|fb\.watch|tiktok\.com|youtube\.com|youtu\.be)/i;
+  const PLATFORM_HINT = /(instagram\.com|instagr\.am|facebook\.com|fb\.com|fb\.watch|tiktok\.com|youtube\.com|youtu\.be|\bx\.com|twitter\.com)/i;
   const FACEBOOK_LINK = /(facebook\.com|fb\.com|fb\.watch)/i;
   const YOUTUBE_LINK = /(youtube\.com|youtu\.be)/i;
 

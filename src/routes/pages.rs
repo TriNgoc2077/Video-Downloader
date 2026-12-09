@@ -446,7 +446,7 @@ pub async fn share(RawQuery(query): RawQuery) -> Response {
         }
         Err(_) => {
             tool.notice = Some(
-                "Không tìm thấy link Instagram, Facebook, TikTok hoặc YouTube trong nội dung được chia sẻ.",
+                "Không tìm thấy link Instagram, Facebook, TikTok, YouTube hoặc X trong nội dung được chia sẻ.",
             );
         }
     }

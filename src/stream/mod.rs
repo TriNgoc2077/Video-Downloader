@@ -42,6 +42,7 @@ pub const CDN_DOMAINS: &[&str] = &[
     "ibyteimg.com",
     "googlevideo.com", // YouTube video + sound (rr1---sn-….googlevideo.com)
     "ytimg.com",       // YouTube thumbnails (i.ytimg.com)
+    "twimg.com",       // X: video.twimg.com (videos), pbs.twimg.com (photos, thumbnails)
 ];
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -263,6 +264,8 @@ mod tests {
             "https://p16-common-sign.tiktokcdn.com/x.jpeg",
             "https://rr3---sn-8pxuuxa-i5ozr.googlevideo.com/videoplayback?id=1",
             "https://i.ytimg.com/vi/iUhKSn4tEgk/maxresdefault.jpg",
+            "https://video.twimg.com/ext_tw_video/1/pu/vid/avc1/720x1280/a.mp4",
+            "https://pbs.twimg.com/media/AbCdEf?format=jpg&name=orig",
         ];
         let refused = [
             "http://video.fna.fbcdn.net/x.mp4",   // not https
@@ -272,6 +275,7 @@ mod tests {
             "https://127.0.0.1/x.mp4",            // IP
             "https://example.com/x.mp4",
             "https://googlevideo.com.evil.com/x.mp4", // look-alike
+            "https://eviltwimg.com/x.mp4",            // look-alike
         ];
         for url in ok {
             assert!(policy.allows(&Url::parse(url).unwrap()), "{url}");

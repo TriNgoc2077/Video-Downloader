@@ -17,6 +17,10 @@ use crate::platform::{NormalizedUrl, Platform};
 pub const ALLOWED_EXTRACTORS: &str =
     "Instagram,instagram:story,facebook,facebook:reel,FacebookRedirectURL,TikTok,vm.tiktok,youtube";
 
+/// X links get only X's extractor: a post with no video but a link makes
+/// yt-dlp follow the link, and it must not land on YouTube / TikTok… (M31).
+pub const X_EXTRACTORS: &str = "twitter";
+
 pub struct YtDlp {
     program: PathBuf,
     proxy: Option<String>,
@@ -95,7 +99,11 @@ pub fn command_args(url: &NormalizedUrl, opts: RunOptions<'_>) -> Vec<String> {
         "-J", // print everything as one JSON document, download nothing
         "--no-warnings",
         "--use-extractors",
-        ALLOWED_EXTRACTORS,
+        if url.platform() == Platform::X {
+            X_EXTRACTORS
+        } else {
+            ALLOWED_EXTRACTORS
+        },
         "--socket-timeout",
         "10",
     ]));
@@ -201,10 +209,25 @@ impl Drop for CookieCopy {
     }
 }
 
+/// yt-dlp's `extractor_key` for X posts.
+const X_EXTRACTOR_KEY: &str = "Twitter";
+
 /// Parse yt-dlp's `-J` output and choose the formats to offer.
 pub fn parse(json: &[u8], platform: Platform, limits: &Limits) -> Result<MediaInfo, ExtractError> {
     let raw: RawInfo = serde_json::from_slice(json)
         .map_err(|e| ExtractError::new(ExtractErrorKind::Other, format!("bad yt-dlp JSON: {e}")))?;
+    // An X post with no video but a link to another site makes yt-dlp follow
+    // that link (a YouTube video in a tweet comes back as YouTube, without
+    // the 3-minute limit). Only the post's own media counts.
+    if platform == Platform::X
+        && let Some(key) = raw.extractor_key.as_deref()
+        && key != X_EXTRACTOR_KEY
+    {
+        return Err(ExtractError::new(
+            ExtractErrorKind::Unsupported,
+            format!("X post links to another site ({key})"),
+        ));
+    }
     select::from_ytdlp(raw, platform, limits)
 }
 
@@ -220,6 +243,10 @@ pub struct RawInfo {
     #[serde(rename = "_type")]
     pub kind: Option<String>,
     pub id: Option<String>,
+    /// X: the post id (`id` is the video's own id there).
+    pub display_id: Option<String>,
+    /// Which yt-dlp extractor made this (`"Twitter"`, `"Youtube"`…).
+    pub extractor_key: Option<String>,
     pub title: Option<String>,
     pub description: Option<String>,
     pub uploader: Option<String>,
@@ -282,6 +309,20 @@ mod tests {
         assert_eq!(
             list[list.len() - 2..],
             ["--", "https://www.instagram.com/p/ABC"]
+        );
+    }
+
+    #[test]
+    fn x_links_get_only_the_x_extractor() {
+        let extractors = |input| {
+            let list = command_args(&normalize(input).unwrap(), RunOptions::default());
+            let at = list.iter().position(|a| a == "--use-extractors").unwrap();
+            list[at + 1].clone()
+        };
+        assert_eq!(extractors("https://x.com/u/status/1"), "twitter");
+        assert_eq!(
+            extractors("https://www.tiktok.com/@u/video/1"),
+            ALLOWED_EXTRACTORS
         );
     }
 

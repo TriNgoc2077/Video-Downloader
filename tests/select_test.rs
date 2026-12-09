@@ -1,4 +1,6 @@
-//! Format selection on the 6 Phase 0 samples (cleaned copies in tests/fixtures/).
+//! Format selection on the 6 Phase 0 samples (cleaned copies in tests/fixtures/),
+//! YouTube (M30) and X (M31). The X fixtures are built by hand from yt-dlp /
+//! gallery-dl source code: X could not be reached from the dev machine.
 //! Expected results: phase-0-summary §3 and system-design §9.
 
 use pastego::extractor::{ExtractErrorKind, Limits, gallerydl, ytdlp};
@@ -285,4 +287,54 @@ fn broken_json_is_an_error_not_a_panic() {
     assert_eq!(err.kind, ExtractErrorKind::Other);
     let err = ytdlp::parse(b"{}", Platform::TikTok, &Limits::default()).unwrap_err();
     assert_eq!(err.kind, ExtractErrorKind::NoMedia);
+}
+
+#[test]
+fn x_video_offers_mp4_sizes_largest_first() {
+    let info = from_ytdlp("x_video.ytdlp.json", Platform::X);
+    assert_eq!(
+        info.id, "2130244242207645826",
+        "the post id, not the video's"
+    );
+    assert_eq!(info.items.len(), 1);
+    let item = &info.items[0];
+    assert_eq!(item.kind, MediaKind::Video);
+    // HLS (m3u8) is skipped; the 4 MP4 files, at most 3 offered.
+    assert_eq!(labels(&item.formats), ["1080p", "720p", "480p"]);
+    assert_safe_defaults(&info);
+    for format in &item.formats {
+        assert!(direct(format).url.as_str().ends_with(".mp4"));
+        assert!(format.has_audio);
+    }
+    let thumb = item.thumbnail.as_ref().unwrap();
+    assert!(thumb.url.as_str().contains("name=orig"));
+}
+
+#[test]
+fn x_post_linking_elsewhere_is_not_taken() {
+    // A post with no video but a YouTube link: yt-dlp follows the link.
+    let mut json: serde_json::Value =
+        serde_json::from_slice(&fixture("x_video.ytdlp.json")).unwrap();
+    json["extractor_key"] = "Youtube".into();
+    let bytes = serde_json::to_vec(&json).unwrap();
+    let err = ytdlp::parse(&bytes, Platform::X, &Limits::default()).unwrap_err();
+    assert_eq!(err.kind, ExtractErrorKind::Unsupported);
+    // Other platforms do not check it.
+    assert!(ytdlp::parse(&bytes, Platform::Facebook, &Limits::default()).is_ok());
+}
+
+#[test]
+fn x_photo_post_gives_original_images() {
+    let info = from_gallerydl("x_photos.gdl.json", Platform::X);
+    assert_eq!(info.id, "2130244242207645826");
+    assert_eq!(info.author.as_deref(), Some("sample_user"));
+    assert_eq!(info.title.as_deref(), Some("Sample post text"));
+    assert_eq!(info.items.len(), 2);
+    for item in &info.items {
+        assert_eq!(item.kind, MediaKind::Image);
+        let format = &item.formats[0];
+        assert_eq!(format.ext, "jpg");
+        assert!(direct(format).url.as_str().ends_with("name=orig"));
+    }
+    assert_eq!(info.items[1].formats[0].resolution, Some(1536));
 }

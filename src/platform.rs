@@ -61,6 +61,8 @@ pub enum Platform {
     TikTok,
     /// Short videos only (≤ 3 minutes, M30).
     YouTube,
+    /// X (Twitter): one post's videos and photos (M31).
+    X,
 }
 
 /// What a link points to, guessed from its path. Used to choose an extractor.
@@ -106,6 +108,12 @@ const ALLOWED_HOSTS: &[(&str, Platform)] = &[
     ("www.youtube.com", Platform::YouTube),
     ("m.youtube.com", Platform::YouTube),
     ("youtu.be", Platform::YouTube),
+    ("x.com", Platform::X),
+    ("www.x.com", Platform::X),
+    ("mobile.x.com", Platform::X),
+    ("twitter.com", Platform::X),
+    ("www.twitter.com", Platform::X),
+    ("mobile.twitter.com", Platform::X),
 ];
 
 /// Query parameters worth keeping; everything else (`igsh`, `_r`, `_t`,
@@ -300,6 +308,20 @@ fn normalize_url(mut url: Url) -> Result<NormalizedUrl, AppError> {
         });
     }
 
+    // X: `x.com/<user>/status/ID`, `twitter.com/…/status/ID/video/1`… all
+    // become `x.com/i/status/ID` (no username: a renamed account keeps the
+    // same cache key; no query: `?s=19&t=…` are share tokens).
+    if platform == Platform::X {
+        let id = x_post_id(&url).ok_or_else(|| unsupported(format!("no X post id in {url}")))?;
+        let url = Url::parse(&format!("https://x.com/i/status/{id}"))
+            .map_err(|e| invalid(format!("X id {id:?}: {e}")))?;
+        return Ok(NormalizedUrl {
+            url,
+            platform,
+            kind: UrlKind::Post,
+        });
+    }
+
     // From here on we only modify the URL; it is already known to be safe.
     // Changing http -> https is always allowed by the url crate, so the result is ignored.
     let _ = url.set_scheme("https");
@@ -343,6 +365,24 @@ fn youtube_video_id(url: &Url, host: &str) -> Option<String> {
     valid.then_some(id)
 }
 
+/// The numeric id of an X post (`/<user>/status/ID`, `/i/web/status/ID`),
+/// or `None` for profiles, searches, lists…
+fn x_post_id(url: &Url) -> Option<String> {
+    let segments: Vec<&str> = url
+        .path_segments()
+        .map(|parts| parts.filter(|s| !s.is_empty()).collect())
+        .unwrap_or_default();
+    let id = match segments.as_slice() {
+        ["i", "web", "status", id, ..] | [_, "status", id, ..] => *id,
+        _ => return None,
+    };
+    let valid = (1..=X_ID_MAX_LEN).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit());
+    valid.then(|| id.to_string())
+}
+
+/// X post ids are 64-bit numbers: at most 20 digits.
+const X_ID_MAX_LEN: usize = 20;
+
 /// YouTube video ids are 11 characters of `A–Z a–z 0–9 - _`.
 const YOUTUBE_ID_LEN: usize = 11;
 
@@ -359,6 +399,7 @@ fn canonical_host<'a>(platform: Platform, host: &'a str, path: &str) -> &'a str 
         (Platform::Facebook, _) => "www.facebook.com",
         (Platform::Instagram, _) => "www.instagram.com",
         (Platform::YouTube, _) => "www.youtube.com",
+        (Platform::X, _) => "x.com",
     }
 }
 
@@ -367,7 +408,7 @@ fn clean_query(url: &mut Url, platform: Platform) {
     let kept_names: &[&str] = match platform {
         Platform::Facebook => FACEBOOK_KEPT_PARAMS,
         Platform::YouTube => &["v"],
-        Platform::Instagram | Platform::TikTok => &[],
+        Platform::Instagram | Platform::TikTok | Platform::X => &[],
     };
     let kept: Vec<(String, String)> = url
         .query_pairs()
@@ -420,6 +461,7 @@ fn classify(url: &Url, platform: Platform) -> UrlKind {
         },
         // Only reached through `normalize_url`, which returns YouTube early.
         Platform::YouTube => UrlKind::Video,
+        Platform::X => UrlKind::Post,
         Platform::Facebook => match segments.as_slice() {
             _ if host == "fb.watch" => UrlKind::ShortLink,
             ["share", ..] => UrlKind::ShortLink,
@@ -571,7 +613,7 @@ mod tests {
     use std::collections::HashMap;
     use std::sync::Mutex;
 
-    use Platform::{Facebook, Instagram, TikTok, YouTube};
+    use Platform::{Facebook, Instagram, TikTok, X, YouTube};
     use UrlKind::{Photo, Post, ShortLink, Unknown, Video};
 
     /// What `normalize` should produce for one input.
@@ -583,6 +625,7 @@ mod tests {
     use Expect::Ok as Accepted;
 
     const YT_WATCH: &str = "https://www.youtube.com/watch?v=iUhKSn4tEgk";
+    const X_POST: &str = "https://x.com/i/status/2130244242207645826";
 
     #[test]
     fn normalize_table() {
@@ -788,6 +831,55 @@ mod tests {
             ),
             (
                 "https://music.youtube.com/watch?v=iUhKSn4tEgk",
+                Rejected(ErrorCode::UnsupportedPlatform),
+            ),
+            // --- X (M31): every post link becomes x.com/i/status/<id> ---
+            (
+                "https://x.com/ishtwts/status/2130244242207645826?a=FakeShareToken0001x&s=19",
+                Accepted(X_POST, X, Post),
+            ),
+            (
+                "https://twitter.com/someone/status/2130244242207645826?s=20&t=abcDEF",
+                Accepted(X_POST, X, Post),
+            ),
+            (
+                "https://mobile.twitter.com/someone/status/2130244242207645826/video/1",
+                Accepted(X_POST, X, Post),
+            ),
+            (
+                "http://www.x.com/someone/status/2130244242207645826/photo/2#m",
+                Accepted(X_POST, X, Post),
+            ),
+            (
+                "x.com/i/web/status/2130244242207645826",
+                Accepted(X_POST, X, Post),
+            ),
+            (
+                "https://x.com/i/status/2130244242207645826/",
+                Accepted(X_POST, X, Post),
+            ),
+            (
+                "https://x.com/someone",
+                Rejected(ErrorCode::UnsupportedPlatform),
+            ),
+            (
+                "https://x.com/search?q=cats",
+                Rejected(ErrorCode::UnsupportedPlatform),
+            ),
+            (
+                "https://x.com/someone/status/12ab",
+                Rejected(ErrorCode::UnsupportedPlatform),
+            ),
+            (
+                "https://x.com/someone/status/123456789012345678901",
+                Rejected(ErrorCode::UnsupportedPlatform),
+            ),
+            (
+                "https://t.co/AbCdEf123",
+                Rejected(ErrorCode::UnsupportedPlatform),
+            ),
+            (
+                "https://x.com.evil.com/someone/status/1",
                 Rejected(ErrorCode::UnsupportedPlatform),
             ),
             // --- Wrong domain / look-alikes ---

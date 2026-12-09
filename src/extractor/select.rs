@@ -63,7 +63,12 @@ pub fn from_ytdlp(
     check_duration(info.duration, limits)?;
     let title = post_title(info.description.as_deref(), info.title.as_deref());
     let author = info.uploader.clone().or_else(|| info.channel.clone());
-    let id = info.id.clone().unwrap_or_default();
+    // X: the post id, as in the link (a one-video post's `id` is the video's).
+    let id = match platform {
+        Platform::X => info.display_id.clone().or_else(|| info.id.clone()),
+        _ => info.id.clone(),
+    }
+    .unwrap_or_default();
     let duration = info.duration;
     let parent_headers = info.http_headers.clone();
 

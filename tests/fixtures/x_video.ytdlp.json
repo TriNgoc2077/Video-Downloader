@@ -1,0 +1,110 @@
+{
+ "_type": "video",
+ "id": "2130244100000000001",
+ "display_id": "2130244242207645826",
+ "extractor_key": "Twitter",
+ "title": "Sample Author - Sample title",
+ "description": "Sample description https://t.co/fake",
+ "uploader": "Sample Author",
+ "duration": 42.5,
+ "thumbnail": "https://pbs.twimg.com/ext_tw_video_thumb/2130244100000000001/pu/img/fake.jpg?name=orig",
+ "thumbnails": [
+  {
+   "id": "thumb",
+   "url": "https://pbs.twimg.com/ext_tw_video_thumb/2130244100000000001/pu/img/fake.jpg?name=thumb",
+   "width": 150,
+   "height": 150
+  },
+  {
+   "id": "orig",
+   "url": "https://pbs.twimg.com/ext_tw_video_thumb/2130244100000000001/pu/img/fake.jpg?name=orig",
+   "width": 1080,
+   "height": 1920
+  }
+ ],
+ "formats": [
+  {
+   "format_id": "hls-800",
+   "ext": "mp4",
+   "protocol": "m3u8_native",
+   "vcodec": "avc1.640028",
+   "acodec": "none",
+   "width": 480,
+   "height": 852,
+   "tbr": 800,
+   "url": "https://video.twimg.com/fake/hls-800.m3u8"
+  },
+  {
+   "format_id": "hls-2000",
+   "ext": "mp4",
+   "protocol": "m3u8_native",
+   "vcodec": "avc1.640028",
+   "acodec": "none",
+   "width": 720,
+   "height": 1280,
+   "tbr": 2000,
+   "url": "https://video.twimg.com/fake/hls-2000.m3u8"
+  },
+  {
+   "format_id": "hls-8000",
+   "ext": "mp4",
+   "protocol": "m3u8_native",
+   "vcodec": "avc1.640028",
+   "acodec": "none",
+   "width": 1080,
+   "height": 1920,
+   "tbr": 8000,
+   "url": "https://video.twimg.com/fake/hls-8000.m3u8"
+  },
+  {
+   "format_id": "hls-audio-128000-Audio",
+   "ext": "mp4",
+   "protocol": "m3u8_native",
+   "vcodec": "none",
+   "acodec": "mp4a.40.2",
+   "tbr": 128,
+   "url": "https://video.twimg.com/fake/hls-audio.m3u8"
+  },
+  {
+   "format_id": "http-256",
+   "ext": "mp4",
+   "protocol": "https",
+   "width": 320,
+   "height": 568,
+   "tbr": 256,
+   "url": "https://video.twimg.com/ext_tw_video/2130244100000000001/pu/vid/avc1/320x568/fake256.mp4"
+  },
+  {
+   "format_id": "http-832",
+   "ext": "mp4",
+   "protocol": "https",
+   "width": 480,
+   "height": 852,
+   "tbr": 832,
+   "url": "https://video.twimg.com/ext_tw_video/2130244100000000001/pu/vid/avc1/480x852/fake832.mp4"
+  },
+  {
+   "format_id": "http-2176",
+   "ext": "mp4",
+   "protocol": "https",
+   "width": 720,
+   "height": 1280,
+   "tbr": 2176,
+   "url": "https://video.twimg.com/ext_tw_video/2130244100000000001/pu/vid/avc1/720x1280/fake2176.mp4"
+  },
+  {
+   "format_id": "http-10368",
+   "ext": "mp4",
+   "protocol": "https",
+   "width": 1080,
+   "height": 1920,
+   "tbr": 10368,
+   "url": "https://video.twimg.com/ext_tw_video/2130244100000000001/pu/vid/avc1/1080x1920/fake10368.mp4"
+  }
+ ],
+ "http_headers": {
+  "User-Agent": "Mozilla/5.0 (fake)",
+  "Accept": "*/*",
+  "Sec-Fetch-Mode": "navigate"
+ }
+}
