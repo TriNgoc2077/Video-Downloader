@@ -11,7 +11,7 @@
 | 2 | **M30 — YouTube Shorts** (video ≤ 3 phút). Nếu IP Render bị chặn thì làm chế độ cookies (tài khoản phụ), proxy là phương án cuối | xong 2026-12-09. Render: bị chặn IP → cookies tài khoản phụ (D33, §3b), chạy được, ~35 s mỗi link |
 | 3 | **M31 — X** (Threads bỏ: không công cụ nào hỗ trợ, bạn không dùng) | xong 2026-12-09 (§4). Trên Render: bài thường tải được, bài bị đánh dấu nhạy cảm thì không (cần đăng nhập, không làm cookies) |
 | 4 | **M32 — Nút xoá ô nhập** | xong 2026-12-09 |
-| 5 | **M33 — Trang riêng YouTube và X** (tiếng Việt) | thiết kế §5 đã chốt |
+| 5 | **M33 — Trang riêng YouTube và X** (tiếng Việt) | xong 2026-12-09 |
 | 6 | **M34 — Khung song ngữ + chữ ngắn** (nút `EN \| VI`) | thiết kế §5 đã chốt |
 | 7 | **M35 — Bản tiếng Anh của nội dung dài** (trang nền tảng, FAQ, hướng dẫn cài) | thiết kế §5 đã chốt |
 
@@ -254,7 +254,7 @@ Cần để ý khi review (chưa test nào nói tới): (1) bấm ✕ trong lúc
 - [x] **M32 — Nút xoá** (`templates/_tool.html`, `static/app.css`, `static/app.js`, `tests/ui/specs/resolve.spec.js`)
   - Playwright: `clear button empties the box and the result` — ẩn khi trống; hiện sau khi gõ; bấm → `input` rỗng, `#result` rỗng, `#status` rỗng, `#tip` hiện, `input` được focus, nút ẩn lại. `clear button cancels an analysis in progress` — route `/api/resolve` treo, bấm ✕ → không còn skeleton, nút Lấy video về nhãn cũ. `clear keeps the countdown` (điểm 1).
   - Code: nút `#clear-btn` trong `.slot`, hàm `clearBox()` trong `app.js` (abort `inflight`, `setBusy(false)` nếu đang bận, `current = null`, xoá `#status` / `#result`, hiện `#tip`, `focus()`), `syncClear()` gọi ở `input`, sau Dán, lúc khởi động.
-- [ ] **M33 — Trang YouTube, X** (`src/site.rs`, `src/routes/pages.rs`, `src/routes/mod.rs`, `templates/landing/{youtube,x}.html`, các trang landing khác, `templates/home.html`, `templates/base.html`, `tests/landing_test.rs`)
+- [x] **M33 — Trang YouTube, X** (`src/site.rs`, `src/routes/pages.rs`, `src/routes/mod.rs`, `templates/landing/{youtube,x}.html`, các trang landing khác, `templates/home.html`, `templates/base.html`, `tests/landing_test.rs`)
   - Hằng `site::YOUTUBE = "/tai-video-youtube"`, `site::X = "/tai-video-x"`, hai mục `Page` nhóm `Platforms`; struct `YouTubePage`, `XPage`; nhánh trong `render_site_page`.
   - Test: mỗi trang trả 200, có `<h1>` riêng, ô nhập với ví dụ đúng nền tảng, nằm trong footer của mọi trang và trong sitemap; mục "Tải từ nền tảng khác" của mỗi trang nền tảng liệt kê đủ 4 trang kia.
 - [ ] **M34 — Khung song ngữ** (`src/i18n.rs` mới, `src/site.rs`, `src/error.rs`, `src/routes/{pages,api,download,mod}.rs`, `src/page_cache.rs`, mọi template, `static/app.js`, `tests/i18n_test.rs` mới, `tests/seo_test.rs`, `tests/ui/specs/lang.spec.js` mới)

@@ -220,6 +220,22 @@ pub struct FacebookPage {
     pub tool: Tool,
 }
 
+/// `templates/landing/youtube.html`
+#[derive(Template)]
+#[template(path = "landing/youtube.html")]
+pub struct YouTubePage {
+    pub layout: Layout,
+    pub tool: Tool,
+}
+
+/// `templates/landing/x.html`
+#[derive(Template)]
+#[template(path = "landing/x.html")]
+pub struct XPage {
+    pub layout: Layout,
+    pub tool: Tool,
+}
+
 /// JSON text that can sit inside `<script type="application/json">…</script>`.
 ///
 /// JSON itself allows `</script>` inside a string, but the HTML parser would
@@ -330,6 +346,22 @@ pub fn render_site_page(site: &Site, page: &'static Page) -> askama::Result<Stri
             tool: Tool::for_platform(
                 "Dán link Facebook, ví dụ https://www.facebook.com/share/r/…",
                 "https://www.facebook.com/share/r/1AbCdEfGh/",
+            ),
+        }
+        .render(),
+        site::YOUTUBE => YouTubePage {
+            layout,
+            tool: Tool::for_platform(
+                "Dán link YouTube, ví dụ https://youtube.com/shorts/…",
+                "https://youtube.com/shorts/AbCdEfGhIjK",
+            ),
+        }
+        .render(),
+        site::X => XPage {
+            layout,
+            tool: Tool::for_platform(
+                "Dán link X, ví dụ https://x.com/…/status/…",
+                "https://x.com/someone/status/1234567890123456789",
             ),
         }
         .render(),

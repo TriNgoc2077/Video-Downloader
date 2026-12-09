@@ -1,0 +1,59 @@
+{% extends "landing.html" %}
+
+{% block h1 %}Tải video YouTube Shorts{% endblock %}
+{% block lede %}Dán link YouTube Shorts hoặc video ngắn (tối đa 3 phút) để lưu về điện thoại ở 1080p hoặc 720p, có cả hình lẫn tiếng. Không cần đăng nhập, không cần cài app.{% endblock %}
+{% block owner %}YouTube hay Google{% endblock %}
+
+{% block guide %}
+      <section class="guide-section" aria-labelledby="lay-link">
+        <h2 id="lay-link">Lấy link video YouTube</h2>
+        <ol class="guide-steps">
+          <li>Trong app YouTube, mở video Shorts rồi bấm <strong>Chia sẻ</strong> (mũi tên cong).</li>
+          <li>Chọn <strong>Sao chép đường liên kết</strong>. Link thường có dạng <code>https://youtube.com/shorts/…</code>; các dạng <code>https://youtu.be/…</code> hay <code>https://www.youtube.com/watch?v=…</code> cũng được. Phần <code>?si=…</code> ở cuối link không ảnh hưởng gì.</li>
+          <li>Quay lại PasteGo, bấm <strong>Dán</strong> rồi <strong>Lấy video</strong>. Video YouTube cần chờ lâu hơn các nền tảng khác, có khi tới một phút, bạn cứ để trang mở.</li>
+          <li>Chọn 1080p hoặc 720p rồi bấm <strong>Lưu vào Ảnh</strong> hoặc <strong>Tải video</strong>.</li>
+        </ol>
+        <p>Trên máy tính, sao chép địa chỉ video ở thanh địa chỉ của trình duyệt. Trên Android, sau khi <a href="/huong-dan-cai-dat">cài PasteGo lên màn hình chính</a>, bạn chia sẻ thẳng từ YouTube sang PasteGo mà không cần sao chép.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="tai-duoc-gi">
+        <h2 id="tai-duoc-gi">PasteGo tải được gì từ YouTube</h2>
+        <ul class="guide-list">
+          <li><strong>Shorts và video ngắn</strong> công khai, dài tối đa 3 phút: bản <strong>1080p</strong> (mặc định) và <strong>720p</strong>, định dạng MP4 H.264 mở được trên hầu hết điện thoại, kể cả iPhone đời cũ.</li>
+          <li><strong>Tiếng gốc</strong> của video. Nếu YouTube có thêm bản lồng tiếng tự động bằng ngôn ngữ khác, PasteGo vẫn chọn tiếng gốc của người đăng.</li>
+          <li><strong>Không tải được</strong>: video dài hơn 3 phút, video riêng tư hoặc không công khai mà bạn không có link, video chỉ dành cho hội viên kênh, livestream đang phát, video đã bị xoá. Video giới hạn độ tuổi có thể không tải được.</li>
+        </ul>
+        <p>YouTube lưu hình và tiếng thành hai phần riêng. PasteGo ghép hai phần lại ngay lúc bạn tải, nên file về máy đã có đủ hình và tiếng, bạn không phải làm gì thêm.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="hoi-dap">
+        <h2 id="hoi-dap">Câu hỏi về YouTube</h2>
+        <details class="qa" id="vi-sao-3-phut">
+          <summary>Vì sao chỉ tải được video tối đa 3 phút?</summary>
+          <p>PasteGo chạy trên một máy chủ nhỏ. Video dài vừa tốn nhiều thời gian xử lý vừa dễ bị YouTube chặn, nên PasteGo chỉ nhận video ngắn như Shorts. Link video dài hơn sẽ báo “chỉ hỗ trợ video ngắn”.</p>
+        </details>
+        <details class="qa" id="youtube-cham">
+          <summary>Vì sao video YouTube chờ lâu hơn TikTok hay Instagram?</summary>
+          <p>Trước khi cho tải, YouTube bắt máy chủ giải một bài kiểm tra nhỏ để chứng minh không phải máy tự động. Việc này mất khoảng nửa phút đến một phút với mỗi link mới. Dán lại đúng link đó trong ít phút thì nhanh hơn nhiều.</p>
+        </details>
+        <details class="qa" id="youtube-mp3">
+          <summary>Tách riêng nhạc của video YouTube ra MP3 được không?</summary>
+          <p>Chưa được. PasteGo chỉ tải video có cả hình lẫn tiếng.</p>
+        </details>
+        <details class="qa" id="youtube-iphone">
+          <summary>Tải YouTube Shorts về iPhone thế nào?</summary>
+          <p>Mở PasteGo bằng Safari, dán link, bấm <strong>Lưu vào Ảnh</strong>, đợi chuẩn bị xong rồi bấm lần nữa và chọn <strong>Lưu video</strong>. Xem thêm ở <a href="/huong-dan-cai-dat#iphone">hướng dẫn cho iPhone</a>.</p>
+        </details>
+        <details class="qa" id="youtube-dang-nhap">
+          <summary>Có cần tài khoản YouTube hay Google không?</summary>
+          <p>Không. Bạn không phải đăng nhập và PasteGo không bao giờ hỏi mật khẩu của bạn. Chỉ video công khai, ai cũng xem được, mới tải được.</p>
+        </details>
+      </section>
+{% endblock %}
+
+{% block others %}
+          <li><a href="/tai-video-tiktok">Tải video TikTok không logo</a></li>
+          <li><a href="/tai-video-instagram">Tải video, Reels và ảnh Instagram</a></li>
+          <li><a href="/tai-video-facebook">Tải video Facebook</a></li>
+          <li><a href="/tai-video-x">Tải video và ảnh X (Twitter)</a></li>
+{% endblock %}

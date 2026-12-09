@@ -1,0 +1,56 @@
+{% extends "landing.html" %}
+
+{% block h1 %}Tải video và ảnh X (Twitter){% endblock %}
+{% block lede %}Dán link bài đăng X (Twitter) công khai để lưu video với nhiều mức chất lượng, hoặc ảnh với kích thước gốc, về điện thoại. Không cần đăng nhập, không cần cài app.{% endblock %}
+{% block owner %}X Corp{% endblock %}
+
+{% block guide %}
+      <section class="guide-section" aria-labelledby="lay-link">
+        <h2 id="lay-link">Lấy link bài đăng X</h2>
+        <ol class="guide-steps">
+          <li>Trong app X, mở bài có video hoặc ảnh rồi bấm nút <strong>Chia sẻ</strong> dưới bài.</li>
+          <li>Chọn <strong>Sao chép liên kết</strong>. Link có dạng <code>https://x.com/tên/status/…</code>; link cũ <code>https://twitter.com/…</code> cũng được, phần <code>?s=…</code> hay <code>?t=…</code> ở cuối không ảnh hưởng gì.</li>
+          <li>Quay lại PasteGo, bấm <strong>Dán</strong> rồi <strong>Lấy video</strong>.</li>
+          <li>Chọn chất lượng rồi bấm <strong>Lưu vào Ảnh</strong> hoặc <strong>Tải video</strong>. Với bài ảnh, lưu từng ảnh hoặc tất cả một lần.</li>
+        </ol>
+        <p>Trên máy tính, bấm vào thời gian đăng của bài để mở riêng bài đó, rồi sao chép địa chỉ ở thanh địa chỉ. Trên Android, sau khi <a href="/huong-dan-cai-dat">cài PasteGo lên màn hình chính</a>, bạn chia sẻ thẳng từ X sang PasteGo.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="tai-duoc-gi">
+        <h2 id="tai-duoc-gi">PasteGo tải được gì từ X</h2>
+        <ul class="guide-list">
+          <li><strong>Video</strong>: mọi mức chất lượng X có cho bài đó (thường từ 240p tới 720p hoặc 1080p), định dạng MP4. Ảnh động GIF trên X thật ra là video ngắn không tiếng, nên cũng tải về dưới dạng MP4.</li>
+          <li><strong>Bài ảnh</strong>: từng ảnh với kích thước gốc (không phải bản thu nhỏ X hiện trên dòng thời gian), hoặc tất cả một lần (lưu vào Ảnh, tải lần lượt, hoặc một file ZIP).</li>
+          <li><strong>Bài vừa có ảnh vừa có video</strong>: PasteGo chỉ lấy phần video.</li>
+          <li><strong>Không tải được</strong>: bài X đánh dấu “nội dung nhạy cảm”, bài của tài khoản khoá (chỉ người theo dõi xem được), bài đã xoá, bài chỉ có chữ, Spaces và livestream.</li>
+        </ul>
+        <p>PasteGo nhận link của một bài đăng. Link trang cá nhân, kết quả tìm kiếm hay link rút gọn <code>t.co</code> sẽ bị báo là chưa hỗ trợ: hãy mở bài rồi sao chép link của chính bài đó.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="hoi-dap">
+        <h2 id="hoi-dap">Câu hỏi về X</h2>
+        <details class="qa" id="x-nhay-cam">
+          <summary>Vì sao bài có cảnh báo “nội dung nhạy cảm” không tải được?</summary>
+          <p>Với những bài này, X giấu ảnh và video với người chưa đăng nhập. PasteGo không đăng nhập vào X nên không thấy phần đó, và báo “Không tải được bài viết này”. Bạn có thể lưu ngay trong app X nếu bài cho phép.</p>
+        </details>
+        <details class="qa" id="x-twitter">
+          <summary>Link twitter.com có còn dùng được không?</summary>
+          <p>Được. twitter.com và x.com là cùng một trang; PasteGo nhận cả hai, kể cả link bắt đầu bằng <code>mobile.</code>.</p>
+        </details>
+        <details class="qa" id="x-iphone">
+          <summary>Tải video X về iPhone thế nào?</summary>
+          <p>Mở PasteGo bằng Safari, dán link, bấm <strong>Lưu vào Ảnh</strong>, đợi chuẩn bị xong rồi bấm lần nữa và chọn <strong>Lưu video</strong>. Xem thêm ở <a href="/huong-dan-cai-dat#iphone">hướng dẫn cho iPhone</a>.</p>
+        </details>
+        <details class="qa" id="x-dang-nhap">
+          <summary>Có cần tài khoản X không?</summary>
+          <p>Không. PasteGo không đăng nhập vào X và không bao giờ hỏi mật khẩu của bạn, nên chỉ tải được bài công khai, ai cũng xem được khi chưa đăng nhập.</p>
+        </details>
+      </section>
+{% endblock %}
+
+{% block others %}
+          <li><a href="/tai-video-tiktok">Tải video TikTok không logo</a></li>
+          <li><a href="/tai-video-instagram">Tải video, Reels và ảnh Instagram</a></li>
+          <li><a href="/tai-video-facebook">Tải video Facebook</a></li>
+          <li><a href="/tai-video-youtube">Tải video YouTube Shorts</a></li>
+{% endblock %}

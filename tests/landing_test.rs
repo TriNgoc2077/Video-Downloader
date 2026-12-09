@@ -11,10 +11,12 @@ use pastego::site;
 use pastego::{AppState, build_app};
 use tower::ServiceExt;
 
-const LANDINGS: [(&str, &str); 3] = [
+const LANDINGS: [(&str, &str); 5] = [
     (site::TIKTOK, "Dán link TikTok"),
     (site::INSTAGRAM, "Dán link Instagram"),
     (site::FACEBOOK, "Dán link Facebook"),
+    (site::YOUTUBE, "Dán link YouTube"),
+    (site::X, "Dán link X"),
 ];
 
 async fn html(path: &str) -> String {

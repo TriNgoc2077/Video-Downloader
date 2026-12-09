@@ -64,6 +64,7 @@ Viết dần theo [plan Phase 5](../phases/phase-5-plan.md).
 | [M30 — YouTube Shorts](phase-5/m30-youtube-shorts.md) | M30 | `match` slice có `\|` và `?` trong nhánh, tuple làm khoá sắp xếp (`bool`), struct `Copy` + `*`, enum lỗi mới để compiler chỉ chỗ thiếu, `impl AsyncWrite`, enum lỗi phân biệt nguyên nhân, `JoinHandle` + `Drop` → `abort()`, wiremock `Respond` · Web: HTTP `Range` / `206` / `Content-Range`, stdin pipe cho ffmpeg · Vận hành: `COPY --from=<image>`, thử trong container giới hạn như Render |
 | [M31 — X (Twitter)](phase-5/m31-x.md) | M31 | Mẫu slice `[_, "status", id, ..]` nối bằng `\|`, `RangeInclusive::contains`, `bool::then` / `then_some`, serde `Value` cho trường đổi kiểu, `.ok()` nuốt lỗi, let chain (`if … && let Some(x) = …`) · Khi không thử thật được: đọc mã nguồn công cụ, SNI và chặn theo tên miền |
 | [M32 — Nút xoá ô nhập](phase-5/m32-nut-xoa.md) | M32 | (không có Rust) · Web: sự kiện `input` không chạy khi code tự gán `value`, `hidden` bị CSS `display` đè, huỷ `fetch` bằng `AbortController` và thứ tự `inflight = null` → `abort()` |
+| [M33 — Trang YouTube và X](phase-5/m33-trang-youtube-x.md) | M33 | `const` làm mẫu `match`, `panic!` lúc khởi động bắt lỗi của mình, độ dài mảng là một phần của kiểu `[T; N]`, askama `extends` / `block` · Một nguồn sự thật: `site::PAGES` sinh route, footer, sitemap |
 
 ## Cách đọc
 

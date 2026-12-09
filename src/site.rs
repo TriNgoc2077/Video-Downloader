@@ -56,6 +56,8 @@ pub const FAQ: &str = "/cau-hoi-thuong-gap";
 pub const TIKTOK: &str = "/tai-video-tiktok";
 pub const INSTAGRAM: &str = "/tai-video-instagram";
 pub const FACEBOOK: &str = "/tai-video-facebook";
+pub const YOUTUBE: &str = "/tai-video-youtube";
+pub const X: &str = "/tai-video-x";
 pub const TERMS: &str = "/dieu-khoan-su-dung";
 pub const PRIVACY: &str = "/chinh-sach-quyen-rieng-tu";
 pub const COPYRIGHT: &str = "/ban-quyen";
@@ -65,10 +67,10 @@ pub const PAGES: &[Page] = &[
     Page {
         path: HOME,
         name: "Trang chủ",
-        title: "PasteGo: tải video TikTok, Instagram, Facebook về điện thoại",
-        description: "Dán link hoặc cả tin nhắn có link để lưu video, ảnh và nhạc từ TikTok, Instagram, Facebook về điện thoại. Không cần đăng nhập, không cần cài app.",
+        title: "PasteGo: tải video TikTok, Instagram, Facebook, YouTube, X",
+        description: "Dán link hoặc cả tin nhắn có link để lưu video, ảnh và nhạc từ TikTok, Instagram, Facebook, YouTube Shorts, X về điện thoại. Không cần đăng nhập.",
         indexable: true,
-        updated: "2026-11-25",
+        updated: "2026-12-09",
         footer: None,
     },
     Page {
@@ -96,6 +98,24 @@ pub const PAGES: &[Page] = &[
         description: "Dán link Facebook để tải video và Reels về điện thoại với chất lượng cao nhất mà bài gốc có. Miễn phí, không cần đăng nhập, chỉ bài công khai.",
         indexable: true,
         updated: "2026-11-30",
+        footer: Some(FooterGroup::Platforms),
+    },
+    Page {
+        path: YOUTUBE,
+        name: "Tải video YouTube",
+        title: "Tải video YouTube Shorts 1080p về điện thoại | PasteGo",
+        description: "Dán link YouTube Shorts hoặc video ngắn tới 3 phút để lưu về điện thoại ở 1080p hoặc 720p, đủ hình và tiếng gốc. Không cần đăng nhập.",
+        indexable: true,
+        updated: "2026-12-09",
+        footer: Some(FooterGroup::Platforms),
+    },
+    Page {
+        path: X,
+        name: "Tải video X",
+        title: "Tải video và ảnh X (Twitter) về điện thoại | PasteGo",
+        description: "Dán link bài đăng X (Twitter) công khai để lưu video nhiều mức chất lượng hoặc ảnh kích thước gốc về điện thoại. Không cần đăng nhập.",
+        indexable: true,
+        updated: "2026-12-09",
         footer: Some(FooterGroup::Platforms),
     },
     Page {
