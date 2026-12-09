@@ -270,6 +270,6 @@ Cần để ý khi review (chưa test nào nói tới): (1) bấm ✕ trong lúc
 - [x] **M35 — Nội dung dài tiếng Anh** (`templates/en/…`: trang chủ, hướng dẫn cài, FAQ, 5 trang nền tảng)
   - Test: trang tiếng Anh không có chữ có dấu tiếng Việt trong `<main>` (trừ ví dụ tin nhắn); mọi `id` FAQ mà `app.js` / trang lỗi trỏ tới có ở cả hai bản.
 - [x] **Cuối**: D35 trong `docs/PLAN.md` (sửa D20, dòng trạng thái), comment `locales/` trong `_tool.html`.
-- [ ] Hỏi bạn rồi push; thử trên Render bằng Claude in Chrome.
+- [x] Push 2026-12-09; thử trên Render bằng Claude in Chrome: EN ↔ VI giữ đúng trang, `Vary` còn sau Cloudflare, lỗi tiếng Anh, nút ✕. Còn: bạn thử trên S24.
 
 **Thêm khi làm M35:** FAQ tiếng Việt sửa câu "PasteGo không dùng cookie" (giờ có cookie ngôn ngữ và cookie mở khoá D30); câu về bản ghép và menu Chia sẻ thêm YouTube / X. Trang **Quyền riêng tư** (pháp lý, giữ nguyên theo D35) vẫn ghi "không dùng cookie": để bàn cùng chuyện gỡ trang pháp lý.
