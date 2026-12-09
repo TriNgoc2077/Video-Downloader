@@ -1,10 +1,12 @@
 # Kế hoạch dự án — Web tải video Instagram / Facebook / TikTok
 
-> Trạng thái: **Phase 0 xong (local + VM AWS)**, VM Oracle chạy lại khi có tài khoản ([tóm tắt](phases/phase-0-summary.md)) · **Phase 1 xong** ([tóm tắt](phases/phase-1-summary.md)) · **Phase 2 xong** (M10–M16b, [tóm tắt](phases/phase-2-summary.md), đã thử trên S24; iPhone thật hoãn) · **Phase 3 xong ở local** (M17–M21, [tóm tắt](phases/phase-3-summary.md); trang pháp lý chờ người có chuyên môn đọc lại) · **Phase 4: M22 xong** (IP AWS chạy được 5/6 loại bài, chỉ bài ảnh FB bị đòi đăng nhập), sửa link share Facebook + câu báo lỗi (2026-11-30); bàn pháp lý xong → **chỉ dùng cá nhân, deploy lên Render free** (2026-12-08, D29), khoá truy cập bằng link bí mật (D30) ([phase-4-plan.md](phases/phase-4-plan.md))
-> Cập nhật lần cuối: 2026-11-27
+> Trạng thái: **Phase 0 xong (local + VM AWS)**, VM Oracle chạy lại khi có tài khoản ([tóm tắt](phases/phase-0-summary.md)) · **Phase 1 xong** ([tóm tắt](phases/phase-1-summary.md)) · **Phase 2 xong** (M10–M16b, [tóm tắt](phases/phase-2-summary.md), đã thử trên S24; iPhone thật hoãn) · **Phase 3 xong ở local** (M17–M21, [tóm tắt](phases/phase-3-summary.md); trang pháp lý chờ người có chuyên môn đọc lại) · **Phase 4: M22 xong** (IP AWS chạy được 5/6 loại bài, chỉ bài ảnh FB bị đòi đăng nhập), sửa link share Facebook + câu báo lỗi (2026-11-30); bàn pháp lý xong → **chỉ dùng cá nhân, deploy lên Render free** (2026-12-08, D29), khoá truy cập bằng link bí mật (D30) ([phase-4-plan.md](phases/phase-4-plan.md)); phần còn lại của Phase 4 tạm dừng · **Phase 5: đang làm M29** (Dependabot cập nhật yt-dlp), tiếp theo YouTube Shorts → X/Threads → tiếng Anh ([phase-5-plan.md](phases/phase-5-plan.md))
+> Cập nhật lần cuối: 2026-12-09
 > Chi tiết kỹ thuật: [system-design.md](system-design.md)
 
 ## 1. Mục tiêu
+
+> **Từ 2026-12-08 (D29):** không lên công khai. Trang chỉ cho bạn (và có thể bạn bè, người thân) dùng, khoá bằng link bí mật (D30). Các mục tiêu về SEO / Google và quy mô người dùng bên dưới **không còn áp dụng**, giữ lại để biết lịch sử.
 
 - Web công khai, **không cần đăng nhập**, dán link là tải — dùng chủ yếu trên **điện thoại**.
 - Nền tảng: **Instagram, Facebook, TikTok** (mở rộng sau).
@@ -47,6 +49,7 @@
 | D28 | Phase 4 **không** dùng Cloudflare, **chưa** có analytics; CI chạy theo nhánh `master` | |
 | D29 | **Không lên công khai**: chỉ deploy cho bạn dùng, trên **Render free** (Docker, Singapore), UptimeRobot ping `/healthz` để không ngủ. AWS đã dọn. Thay D25; 4B và phần lớn M24–M28 tạm dừng (chốt 2026-12-08) | Lý do: vấn đề pháp lý (xử lý IP, chuyển dữ liệu ra nước ngoài, điều khoản nền tảng) không đáng gánh cho một trang miễn phí. Sổ tay: [deploy-render.md](ops/deploy-render.md) |
 | D30 | **Chế độ riêng tư**: đặt `ACCESS_KEY` thì chỉ trình duyệt đã mở `/unlock?key=…` một lần (cookie `pg_access`, 1 năm, giữ `sha256` của khoá chứ không giữ khoá) mới được trả lời; mọi request khác nhận `404` trơn, trừ `/healthz` và `/readyz`. Đổi khoá là thu hồi mọi thiết bị (chốt 2026-12-08) | Thay vì Basic Auth (phiền với PWA và share target) hay Cloudflare Access (phải dời DNS, thêm bên thứ ba). Code: `src/access.rs` |
+| D31 | **Cập nhật yt-dlp / gallery-dl bằng Dependabot**: mở PR khi có bản mới (thứ Hai → thứ Sáu), workflow `tools-check` build image + chạy thử công cụ, bạn bấm merge là Render deploy. File ghim đổi tên `tools-versions.txt` → `requirements.txt` (chốt 2026-12-09) | Thay cho phần "tự rebuild khi yt-dlp có bản mới" của D8 / M26. Sổ tay: [deploy-render.md §5](ops/deploy-render.md) |
 
 ### Chưa chốt
 
@@ -91,4 +94,5 @@ Trang chủ, trang kết quả (preview, chọn chất lượng, carousel, **"T�
 ✅ Xong khi: chạy ổn định 1 tuần; canary phát hiện được lỗi khi cố tình làm hỏng; rollback tự động hoạt động. Thêm (chuyển từ Phase 3): trang được Google index, Search Console không lỗi, Core Web Vitals xanh (hoặc "chưa đủ dữ liệu" khi lượt truy cập còn ít).
 
 ### Phase 5 — Mở rộng (sau MVP)
+**Lộ trình chốt 2026-12-09** ([phase-5-plan.md](phases/phase-5-plan.md)): M29 Dependabot cập nhật yt-dlp → YouTube Shorts (cookies nếu IP bị chặn) → X, Threads → tiếng Anh + tiếng Việt có nút chuyển. Danh sách ban đầu:
 Tiếng Anh (`/en/`, hreflang) · YouTube Shorts / X / Threads · sidecar Python · proxy dân dụng nếu bị chặn · chế độ cá nhân với cookies · kế hoạch scale chục nghìn người/ngày (system-design §17).

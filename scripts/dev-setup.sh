@@ -10,10 +10,10 @@ cd "$ROOT"
 
 if command -v uv >/dev/null 2>&1; then
   [ -d .venv ] || uv venv -q .venv
-  uv pip install -q --python .venv/bin/python -r tools-versions.txt
+  uv pip install -q --python .venv/bin/python -r requirements.txt
 else
   [ -d .venv ] || python3 -m venv .venv
-  .venv/bin/pip install -q -r tools-versions.txt
+  .venv/bin/pip install -q -r requirements.txt
 fi
 
 if ! command -v ffmpeg >/dev/null 2>&1; then

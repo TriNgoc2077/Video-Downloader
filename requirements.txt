@@ -1,0 +1,9 @@
+# Pinned versions of the external extraction tools (pip requirements format).
+# Used by scripts/dev-setup.sh (local .venv) and by the Dockerfile (image).
+# Named requirements.txt so Dependabot finds it (M29): it opens one PR when a
+# new yt-dlp / gallery-dl is out (.github/dependabot.yml); merging that PR
+# redeploys on Render. curl_cffi is bumped by hand. After pulling a bump,
+# re-run scripts/dev-setup.sh.
+yt-dlp[default]==2026.10.26
+gallery-dl==1.32.21
+curl_cffi==0.17.0
