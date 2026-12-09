@@ -42,6 +42,12 @@ Tên file có `pid` + một bộ đếm `AtomicU64` (`fetch_add`), nên hai lư�
 
 Test đầu tiên **fail**: bản chép rỗng. Lý do: `tokio::fs::File` đẩy việc ghi sang một thread nền; `write_all(...).await` xong chưa chắc dữ liệu đã nằm trong file. Phải gọi `file.flush().await`. Nếu không có test, yt-dlp thỉnh thoảng sẽ đọc file cookies rỗng. Lỗi kiểu "lúc được lúc không" này rất khó tìm trên server.
 
-## 5. Bí mật không đi vào log
+## 5. Đo trên máy thật, rồi mới chỉnh số
+
+Có cookies rồi vẫn lỗi, nhưng là lỗi khác: `timed out after 20s`. Thay vì đoán, mình tạm tăng timeout trên Render để **đo** (22–45 s), rồi mới quyết định. Hai chỗ phải khớp nhau: server (`RESOLVE_TIMEOUT_SECS=100`) và trình duyệt (`RESOLVE_TIMEOUT_MS = 105_000` trong `static/app.js`). Nếu trình duyệt bỏ cuộc trước server, server làm xong mà không ai nhận kết quả.
+
+Cache của yt-dlp chỉ bật cho YouTube (`--cache-dir`), vì chỉ YouTube cần tải và giải một file JavaScript lớn. Các nền tảng khác vẫn `--no-cache-dir` như cũ.
+
+## 6. Bí mật không đi vào log
 
 Thông báo lỗi chỉ ghi **đường dẫn** và lý do (`cannot read: No such file…`), không bao giờ ghi nội dung. Dòng log lúc khởi động cũng chỉ ghi đường dẫn. Cùng nguyên tắc với `ACCESS_KEY` và `TOKEN_KEY`.

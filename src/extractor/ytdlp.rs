@@ -49,6 +49,11 @@ impl YtDlp {
     }
 }
 
+/// yt-dlp's cache for YouTube (player JavaScript, solved challenges).
+pub fn youtube_cache_dir() -> PathBuf {
+    std::env::temp_dir().join("pastego-ytdlp-cache")
+}
+
 /// Should this link's extraction carry the cookies file?
 pub fn uses_cookies(url: &NormalizedUrl) -> bool {
     url.platform() == Platform::YouTube
@@ -60,16 +65,25 @@ pub fn command_args(
     proxy: Option<&str>,
     cookies: Option<&Path>,
 ) -> Vec<String> {
-    let mut list = args([
-        "--ignore-config", // ignore any yt-dlp config file on the machine
-        "--no-cache-dir",
+    let mut list = args(["--ignore-config"]); // ignore any yt-dlp config file on the machine
+    if url.platform() == Platform::YouTube {
+        // YouTube: keep the player JavaScript and its solved challenges
+        // between runs. Without it every link downloads and solves them again,
+        // 20–45 s on Render's free CPU (2026-12-09). The cookies file is
+        // not stored there (it stays in its own per-run copy).
+        list.push("--cache-dir".into());
+        list.push(youtube_cache_dir().to_string_lossy().into_owned());
+    } else {
+        list.push("--no-cache-dir".into());
+    }
+    list.extend(args([
         "-J", // print everything as one JSON document, download nothing
         "--no-warnings",
         "--use-extractors",
         ALLOWED_EXTRACTORS,
         "--socket-timeout",
         "10",
-    ]);
+    ]));
     if url.platform() == Platform::Instagram {
         // Photo posts have no video: without this flag yt-dlp fails with
         // "No video formats found" instead of returning the photos.
@@ -266,6 +280,20 @@ mod tests {
         let at = list.iter().position(|a| a == "--cookies").unwrap();
         assert_eq!(list[at + 1], "/tmp/c.txt");
         assert!(at < list.iter().position(|a| a == "--").unwrap());
+    }
+
+    #[test]
+    fn only_youtube_keeps_a_cache() {
+        let yt = normalize("https://youtube.com/shorts/iUhKSn4tEgk").unwrap();
+        let list = command_args(&yt, None, None);
+        assert!(!list.contains(&"--no-cache-dir".to_string()));
+        let at = list.iter().position(|a| a == "--cache-dir").unwrap();
+        assert_eq!(list[at + 1], youtube_cache_dir().to_string_lossy());
+
+        let tt = normalize("https://www.tiktok.com/@u/video/1").unwrap();
+        let list = command_args(&tt, None, None);
+        assert!(list.contains(&"--no-cache-dir".to_string()));
+        assert!(!list.contains(&"--cache-dir".to_string()));
     }
 
     #[test]

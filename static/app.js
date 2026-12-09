@@ -42,7 +42,9 @@ window.addEventListener('hashchange', openLinkedAnswer);
   const CONFIG = JSON.parse($('pg-config').textContent);
   const idleLabel = goLabel.textContent;
 
-  const RESOLVE_TIMEOUT_MS = 40_000;
+  // Longer than the server's RESOLVE_TIMEOUT_SECS (100 s on Render): YouTube
+  // on the free CPU can take a minute, and giving up first wastes the work.
+  const RESOLVE_TIMEOUT_MS = 105_000;
   // Cheap local check so obvious junk does not cost a rate-limit token.
   // The real search for the link is done by the server (one source of truth).
   const PLATFORM_HINT = /(instagram\.com|instagr\.am|facebook\.com|fb\.com|fb\.watch|tiktok\.com|youtube\.com|youtu\.be)/i;
@@ -156,6 +158,12 @@ window.addEventListener('hashchange', openLinkedAnswer);
     }, RESOLVE_TIMEOUT_MS);
 
     setBusy(true, refreshing);
+    if (!refreshing && YOUTUBE_LINK.test(text)) {
+      const note = document.createElement('p');
+      note.className = 'status-note';
+      note.textContent = T.busyYoutube;
+      statusBox.replaceChildren(note);
+    }
     try {
       const res = await fetch('/api/resolve', {
         method: 'POST',

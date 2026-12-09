@@ -95,4 +95,6 @@ YouTube chặn IP datacenter của Render bằng câu "Sign in to confirm you're
 
 **Khi nào làm lại:** trang lại báo "nền tảng đang chặn" với link YouTube (log `UpstreamBlocked` + "Sign in to confirm") → cookies hết hạn hoặc tài khoản phụ bị đăng xuất → xuất lại và thay Secret File. Thường vài tuần một lần.
 
+**Thời gian (đo 2026-12-09, máy free):** có cookies thì một link YouTube mới mất **20–45 s** để phân tích (Deno giải thử thách JavaScript trên CPU rất yếu). Vì vậy `EXTRACT_TIMEOUT_SECS=90`, `RESOLVE_TIMEOUT_SECS=100` (trong `render.yaml`), trang chờ 105 s và hiện "Video YouTube có thể mất tới 1 phút…". yt-dlp giữ cache cho YouTube ở `/tmp/pastego-ytdlp-cache` (JavaScript player + kết quả giải), nên link sau nhanh hơn. Deploy lại thì cache mất, link đầu tiên lại chậm. Tải 1080p: 16 MB ~10 s, 35 MB ~43 s.
+
 **Cách app dùng file:** mỗi lượt phân tích YouTube chép file sang `/tmp` (quyền `600`), đưa `--cookies <bản chép>` cho yt-dlp, xong thì xoá. Lý do: yt-dlp ghi lại cookies khi kết thúc, mà Secret File chỉ đọc được, và hai lượt chạy cùng lúc không được ghi chồng lên nhau. Bước tải từ `googlevideo.com` không cần cookies (link đã ký sẵn). Bỏ chế độ: xoá biến `YOUTUBE_COOKIES_FILE`.

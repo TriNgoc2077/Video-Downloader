@@ -31,3 +31,9 @@ services:
       # `youtube-cookies.txt` (docs/ops/deploy-render.md §6).
       - key: YOUTUBE_COOKIES_FILE
         value: /etc/secrets/youtube-cookies.txt
+      # YouTube on the free CPU: 20–45 s per new link (2026-12-09), more
+      # right after a deploy (empty yt-dlp cache). The page waits 105 s.
+      - key: EXTRACT_TIMEOUT_SECS
+        value: "90"
+      - key: RESOLVE_TIMEOUT_SECS
+        value: "100"

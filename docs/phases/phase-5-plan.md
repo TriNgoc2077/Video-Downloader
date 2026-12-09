@@ -97,4 +97,6 @@ Link mẫu bạn gửi (2026-12-09):
 
 **Đã làm:** test phân loại với câu lỗi thật, test dòng lệnh (`--cookies` trước `--`, chỉ YouTube), test bản chép (`600`, đúng nội dung, bị xoá), test file thiếu. Khi viết test lộ ra lỗi thật: `tokio::fs::File` ghi trong nền, thiếu `flush()` thì yt-dlp có thể đọc file rỗng. Thử server local với file cookies chỉ đọc: phân tích được, không còn file tạm.
 
-**Còn lại:** bạn upload cookies lên Render → mình thử lại bằng Chrome (phân tích + tải 1080p/720p 2 link).
+**Thử với cookies thật (2026-12-09):** log `YouTube cookies on`, hết bị chặn, nhưng bị cắt ở 20 s (`TIMEOUT`). Tạm đặt `EXTRACT_TIMEOUT_SECS=90`, `RESOLVE_TIMEOUT_SECS=100` trên Render → phân tích được: link 1 hơn 45 s, link 2 22,6 s. Tải cả 4 file (1080p/720p × 2) đủ dung lượng, đúng MP4: 16,3 MB / 10 s, 9,1 MB / 3,3 s, 35 MB / 43 s, 16,5 MB / 7,5 s.
+
+**Sửa tiếp (bạn chốt):** YouTube dùng `--cache-dir /tmp/pastego-ytdlp-cache` thay cho `--no-cache-dir` (các nền tảng khác giữ nguyên), giao diện chờ 105 s (trước 40 s, thấp hơn thời gian thật) và hiện "Video YouTube có thể mất tới 1 phút…", 2 biến timeout ghi vào `render.yaml`.

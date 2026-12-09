@@ -97,3 +97,24 @@ test('pasting into the box starts right away', async ({ page }) => {
   await expect(page.locator('.result')).toBeVisible();
   expect(bodies).toHaveLength(1);
 });
+
+test('a YouTube link says it may take a minute, and the note goes with the answer', async ({ page }) => {
+  await openHome(page, async () => {
+    await new Promise((r) => setTimeout(r, 800));
+    return { json: videoResponse() };
+  });
+  await paste(page, 'https://youtube.com/shorts/iUhKSn4tEgk');
+  await expect(page.locator('.status-note')).toHaveText(/YouTube có thể mất tới 1 phút/);
+  await expect(page.locator('.result .title')).toBeVisible();
+  await expect(page.locator('.status-note')).toHaveCount(0);
+});
+
+test('other platforms get no waiting note', async ({ page }) => {
+  await openHome(page, async () => {
+    await new Promise((r) => setTimeout(r, 500));
+    return { json: videoResponse() };
+  });
+  await paste(page, TT_VIDEO_URL);
+  await expect(page.locator('.result .title')).toBeVisible();
+  await expect(page.locator('.status-note')).toHaveCount(0);
+});
