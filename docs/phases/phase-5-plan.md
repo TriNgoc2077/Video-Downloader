@@ -145,6 +145,16 @@ Link mẫu bạn gửi (2026-12-09):
 - [x] **Test**: fixture `tests/fixtures/x_video.ytdlp.json`, `x_photos.gdl.json` **tự dựng theo mã nguồn** (4 file MP4 + HLS; 2 ảnh `name=orig`). `cargo test`, clippy, Playwright (137) xanh.
 - [ ] **Thử trên Render**: sau khi push và Render deploy xong, mình dán 2 link mẫu trên pastego.site bằng Claude in Chrome, đọc Logs Render, tải thử một file. Ảnh xem trước từ `pbs.twimg.com` sẽ hỏng **trong trình duyệt ở máy nhà** (mạng chặn), không phải lỗi. Sau đó bạn thử trên S24, nếu được thì thêm một link bài chỉ có ảnh.
 
+### 4.3b Thử trên Render (2026-12-09)
+
+- **Link 1** (`…/2130244242207645826`, video 6 s): **chạy được, không bị chặn IP, không cần cookies**. Phân tích 4,4 s, 3 cỡ 720p / 540p / 240p. Tải cả 3: đúng MP4 (`ftyp`), 445 / 269 / 124 KB, mỗi file < 0,3 s. Id lưu là id bài.
+- **Link 2** (`…/2130241725197341025`, có video, X đánh dấu "nội dung nhạy cảm"): `NOT_FOUND` sau 7,7 s. Đặt tạm `RUST_LOG=info,pastego=debug` trên Render để đọc log:
+  - yt-dlp: `No video could be found in this tweet`. X trả bài cho khách nhưng **bỏ phần media**.
+  - gallery-dl: `'Unavailable'`. Bài trả về thiếu thông tin tác giả (`core.user_results`), xem `_tweets_single` trong gallery-dl.
+- **Bạn chốt: A + B, không được thì thôi, không làm cookies (C).**
+  - **A**: với X, yt-dlp `NoMedia` + gallery-dl `NotFound` → `LoginRequired` ("Không tải được bài viết này"), kèm gợi ý `hintPrivateX` ("bài bị đánh dấu nội dung nhạy cảm chỉ xem được khi đăng nhập"). Bài chỉ có chữ thì gallery-dl trả `NoMedia`, nên vẫn là `NOT_FOUND`.
+  - **B**: yt-dlp không thấy video thì chạy lại một lần với `--extractor-args twitter:api=syndication` (cổng X dùng cho tweet nhúng). Chỉ khi lần hai thành công mới thay kết quả; nếu không, lỗi đầu vẫn là lý do.
+
 ### 4.4 Cần để ý khi thử trên Render
 
 - Khả năng cao nhất: X không cho khách (guest) xem từ IP datacenter → `UPSTREAM_BLOCKED` ("guest token" hoặc 403/429). Khi đó làm cookies tài khoản phụ (`X_COOKIES_FILE`, như D33). Lưu ý X hay khoá tài khoản bị nghi là bot.

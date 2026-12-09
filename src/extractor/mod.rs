@@ -368,6 +368,8 @@ where
                         // A login wall from yt-dlp is the clearer reason.
                         if e.kind == ExtractErrorKind::LoginRequired {
                             e
+                        } else if let Some(hidden) = x_hidden_media(&e, &g, url.platform()) {
+                            hidden
                         } else {
                             after_failed_fallback(g, url.platform())
                         }
@@ -377,6 +379,29 @@ where
             },
         }
     }
+}
+
+/// X shows a post marked "sensitive" to logged-out visitors without its
+/// media: yt-dlp finds no video, gallery-dl calls the post "Unavailable"
+/// (seen on Render, 2026-12-09). Only a login would show it. A post with
+/// only text is different: gallery-dl then finds it but with no files
+/// (`NoMedia`), and it stays `NotFound`.
+fn x_hidden_media(
+    ytdlp: &ExtractError,
+    gallerydl: &ExtractError,
+    platform: Platform,
+) -> Option<ExtractError> {
+    (platform == Platform::X
+        && ytdlp.kind == ExtractErrorKind::NoMedia
+        && gallerydl.kind == ExtractErrorKind::NotFound)
+        .then(|| {
+            ExtractError::new(
+                ExtractErrorKind::LoginRequired,
+                format!(
+                    "X hides this post's media from logged-out visitors: {ytdlp} / {gallerydl}"
+                ),
+            )
+        })
 }
 
 /// Both tools failed on a post (system-design §14): report `NotFound`,
@@ -492,6 +517,11 @@ mod tests {
                 Blocked,
             ),
             (
+                // gallery-dl on a "sensitive" X post, logged out (Render).
+                "'Unavailable'",
+                NotFound,
+            ),
+            (
                 // gallery-dl's normal progress line on every X post.
                 "[twitter][info] Requesting guest token\n",
                 Other,
@@ -598,6 +628,18 @@ mod tests {
             FakeExtractor::failing(NoMedia),
         );
         assert_eq!(router.extract(&url).await.unwrap_err().kind, NotFound);
+
+        // A "sensitive" post seen logged out (Render, 2026-12-09): yt-dlp
+        // finds no video, gallery-dl says 'Unavailable' → needs a login.
+        let router = Router::new(
+            FakeExtractor::failing(NoMedia),
+            FakeExtractor::failing(NotFound),
+        );
+        assert_eq!(router.extract(&url).await.unwrap_err().kind, LoginRequired);
+
+        // On Facebook the same pair is still NOT_FOUND.
+        let fb = normalize("https://www.facebook.com/u/posts/1").unwrap();
+        assert_eq!(router.extract(&fb).await.unwrap_err().kind, NotFound);
     }
 
     #[tokio::test]

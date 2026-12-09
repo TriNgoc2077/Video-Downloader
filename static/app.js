@@ -49,6 +49,7 @@ window.addEventListener('hashchange', openLinkedAnswer);
   // The real search for the link is done by the server (one source of truth).
   const PLATFORM_HINT = /(instagram\.com|instagr\.am|facebook\.com|fb\.com|fb\.watch|tiktok\.com|youtube\.com|youtu\.be|\bx\.com|twitter\.com)/i;
   const FACEBOOK_LINK = /(facebook\.com|fb\.com|fb\.watch)/i;
+  const X_LINK = /(\bx\.com|twitter\.com)/i;
   const YOUTUBE_LINK = /(youtube\.com|youtu\.be)/i;
 
   /** The FAQ answer behind each error (ids in templates/faq.html; tests/faq_test.rs checks them). */
@@ -216,7 +217,10 @@ window.addEventListener('hashchange', openLinkedAnswer);
       case 'PRIVATE_OR_LOGIN_REQUIRED': {
         // Facebook also asks a server to log in for some public posts (photo
         // posts, seen on a datacenter IP): point to the app's own save button.
-        const hint = FACEBOOK_LINK.test(text) ? `${T.hintPrivate} ${T.hintPrivateFacebook}` : T.hintPrivate;
+        // X hides the media of "sensitive" posts from logged-out visitors (M31).
+        const extra = FACEBOOK_LINK.test(text) ? T.hintPrivateFacebook
+          : X_LINK.test(text) ? T.hintPrivateX : null;
+        const hint = extra ? `${T.hintPrivate} ${extra}` : T.hintPrivate;
         showAlert({ title, hint, more });
         return;
       }

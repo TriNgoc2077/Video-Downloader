@@ -43,6 +43,15 @@ test('a Facebook post that needs a login points to saving in the Facebook app', 
   await expect(page.locator('.alert-hint')).toHaveText(/công khai\. Với bài ảnh Facebook, bạn có thể lưu ảnh ngay trong ứng dụng Facebook\./);
 });
 
+test('an X post that needs a login says sensitive posts need one', async ({ page }) => {
+  await openHome(page, () =>
+    apiError(403, 'PRIVATE_OR_LOGIN_REQUIRED', 'Không tải được bài viết này.'),
+  );
+  await paste(page, 'https://x.com/someone/status/2130241725197341025?s=09');
+  await expect(page.locator('.alert-hint')).toHaveText(/công khai\. Với X, bài bị đánh dấu nội dung nhạy cảm chỉ xem được khi đăng nhập/);
+  await expect(page.locator('.alert-hint')).not.toHaveText(/ứng dụng Facebook/);
+});
+
 test('429 counts down from Retry-After and blocks the button meanwhile', async ({ page }) => {
   const { bodies } = await openHome(page, () =>
     apiError(429, 'RATE_LIMITED', 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.', { 'Retry-After': '2' }),
