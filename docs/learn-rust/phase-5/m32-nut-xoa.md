@@ -30,7 +30,7 @@ stale.abort();     // fetch dừng, nhánh catch thấy controller !== inflight 
 setBusy(false);    // bỏ khung chờ (skeleton), nút "Lấy video" về như cũ
 ```
 
-Thứ tự quan trọng: đặt `inflight = null` **trước** `abort()`, để khi nhánh `catch` chạy, nó thấy lượt này không còn là lượt hiện tại và không hiện lỗi "Không có kết nối mạng".
+Vì sao cần cả hai dòng đầu? `abort()` chỉ có tác dụng khi `fetch` hoặc `res.json()` còn đang chạy. Lúc đó nhánh `catch` nhận `AbortError` và vốn đã bỏ qua lỗi này, không hiện gì. Nhưng nếu câu trả lời **đã về xong** thì `abort()` không còn tác dụng. Khi ấy chỉ còn phép so `controller !== inflight` chặn được kết quả cũ, nên phải đặt `inflight = null` trước.
 
 ## 3. Đếm ngược sau 429 vẫn giữ
 
@@ -38,5 +38,5 @@ Sau lỗi `RATE_LIMITED`, nút "Lấy video" bị khoá tới khi đếm xong. N
 
 ## Thử tay
 
-1. Bỏ dòng `inflight = null;` rồi chạy `npx playwright test -g "cancels"` (trong `tests/ui`). Xem test có còn pass không, và trên trang có hiện thông báo lỗi nào sau khi bấm ✕ không.
+1. Bỏ dòng `stale.abort();` rồi chạy `npx playwright test -g "cancels"` (trong `tests/ui`). Test vẫn pass, vì `inflight = null` đã đủ để bỏ qua kết quả về muộn. `abort()` chỉ giúp không tải thêm dữ liệu vô ích.
 2. Bỏ luật `.clear-btn[hidden]` trong CSS rồi chạy test đầu tiên: nút sẽ luôn hiện.
