@@ -59,3 +59,17 @@ Render free ngủ sau **15 phút** không có request, lần mở sau chờ ~1 p
   - Link `/unlock` có khoá nằm trong URL: có thể hiện trong log HTTP của Render (chỉ bạn xem được) và lịch sử trình duyệt. Đừng gửi link qua kênh người khác đọc được.
   - Bỏ `ACCESS_KEY` = trang lại mở cho mọi người.
 - **Không có volume**: `TAKEDOWN_FILE` chưa dùng.
+
+## 5. Cập nhật yt-dlp / gallery-dl (Dependabot, M29)
+
+Phiên bản ghim trong [`requirements.txt`](../../requirements.txt). Dependabot ([`.github/dependabot.yml`](../../.github/dependabot.yml)) kiểm PyPI **thứ Hai → thứ Sáu, 7:00 giờ VN**. Có bản mới của `yt-dlp` hoặc `gallery-dl` thì nó mở **một** Pull Request `chore(tools): bump the extract-tools group …`.
+
+1. GitHub (hoặc app GitHub trên điện thoại) báo có PR. Chờ dấu ✅ của workflow **tools-check**: image build được, hai công cụ chạy được, server báo `ready`.
+2. (Tuỳ chọn) đọc release notes yt-dlp mà Dependabot dán sẵn trong PR, xem có dòng nào về Instagram / Facebook / TikTok.
+3. Bấm **Merge pull request**. Render tự build + deploy (~5–10 phút).
+4. Kiểm: Render → `pastego` → **Logs**, tìm dòng `tool ready` có `"version":"…"` mới. Dán thử một link.
+5. Ở máy local: `git pull` rồi `scripts/dev-setup.sh` để `.venv` cùng bản.
+
+**Bản mới làm hỏng việc tải:** Render → `pastego` → **Events** → bản deploy trước → **Rollback**. Sau đó `git revert <commit của PR>` và push, để lần build sau không mang bản lỗi quay lại. Dependabot sẽ mở PR mới khi có bản sửa.
+
+**Muốn nâng ngay, không chờ lịch:** GitHub → **Insights → Dependency graph → Dependabot** → dòng `requirements.txt` → **Check for updates**. Hoặc sửa tay `requirements.txt`, commit, push.

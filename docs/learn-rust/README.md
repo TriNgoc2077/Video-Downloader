@@ -2,7 +2,7 @@
 
 Mỗi milestone có một bài ghi chú, giải thích **các khái niệm Rust xuất hiện lần đầu** trong code của milestone đó — bằng ví dụ lấy từ chính dự án. Từ Phase 2 có thêm mục ngắn **"Kiến thức web"** cho các khái niệm web quan trọng (CSP, service worker, Web Share…), không giải thích JS/HTML cơ bản.
 
-Bài ghi chú nằm theo thư mục của từng phase: `phase-1/`, `phase-2/`, … Số milestone đánh tiếp nối qua các phase (Phase 1: M1–M9, Phase 2: M10–M16, Phase 3: M17–M21, Phase 4: M22–M28).
+Bài ghi chú nằm theo thư mục của từng phase: `phase-1/`, `phase-2/`, … Số milestone đánh tiếp nối qua các phase (Phase 1: M1–M9, Phase 2: M10–M16, Phase 3: M17–M21, Phase 4: M22–M28, Phase 5: từ M29).
 
 ## Phase 1 — Backend lõi ([`phase-1/`](phase-1/))
 
@@ -53,6 +53,14 @@ Viết dần theo [plan Phase 4](../phases/phase-4-plan.md). Phase này gần nh
 |---|---|---|
 | [M22 — Chạy lại Phase 0 trên VM](phase-4/m22-thu-tren-vm.md) | M22 | Thí nghiệm rẻ nhất trước, swap, công cụ đúng bản ghim, lặp lại để bắt chặn "thỉnh thoảng" · Vận hành: ASN / uy tín IP datacenter, wheel arm64, Security Group, `refused` vs `timed out` · Sau M22: `default_headers`, `HeaderName::from_static`, `collect` thành `HeaderMap` · Web: `Sec-Fetch-*`, dấu vân tay client không khớp |
 | [M23b — Khoá truy cập bằng link bí mật](phase-4/m23b-khoa-truy-cap.md) | M23b | `let … else`, lifetime `'a`, `find_map` / `then_some`, `as_deref` · Bảo mật: so sánh thời gian hằng số, cookie `HttpOnly`/`Secure`/`SameSite`, `303` + `no-referrer`, manifest `use-credentials`, thứ tự layer |
+
+## Phase 5 — Mở rộng cho dùng cá nhân ([`phase-5/`](phase-5/))
+
+Viết dần theo [plan Phase 5](../phases/phase-5-plan.md).
+
+| Bài | Milestone | Khái niệm chính |
+|---|---|---|
+| [M29 — Cập nhật yt-dlp bằng Dependabot](phase-5/m29-dependabot.md) | M29 | `.output()` vs `.status()`, `from_utf8_lossy`, cắt chuỗi theo ký tự, log khi trạng thái đổi · Vận hành: ghim phiên bản, Dependabot (`allow`, `groups`), GitHub Actions trên PR (`paths`, `permissions`), CD qua Render, rollback |
 
 ## Cách đọc
 

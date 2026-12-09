@@ -1,5 +1,5 @@
 # PasteGo container image: Rust binary + yt-dlp / gallery-dl (pinned in
-# tools-versions.txt) + ffmpeg. HTML templates, CSS and JS are compiled into
+# requirements.txt) + ffmpeg. HTML templates, CSS and JS are compiled into
 # the binary, so nothing else from the repo is copied into the final image.
 #
 #   docker build -t pastego .
@@ -33,10 +33,10 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 # yt-dlp + gallery-dl in their own venv, same versions as development.
-COPY tools-versions.txt /tmp/tools-versions.txt
+COPY requirements.txt /tmp/requirements.txt
 RUN python3 -m venv /opt/tools \
- && /opt/tools/bin/pip install --no-cache-dir -r /tmp/tools-versions.txt \
- && rm /tmp/tools-versions.txt
+ && /opt/tools/bin/pip install --no-cache-dir -r /tmp/requirements.txt \
+ && rm /tmp/requirements.txt
 
 COPY --from=build /src/target/release/pastego /usr/local/bin/pastego
 

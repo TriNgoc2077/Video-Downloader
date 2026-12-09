@@ -78,7 +78,18 @@ impl Readiness {
     /// Run every tool's version command once and store the results.
     pub async fn check_now(&self) {
         for tool in self.tools.iter() {
-            let ok = runs_ok(tool).await;
+            let output = version_output(tool).await;
+            let ok = output.is_some();
+            let was_ok = tool.status.load(Ordering::Relaxed) == ToolStatus::Ok as u8;
+            if let Some(stdout) = &output
+                && !was_ok
+            {
+                // Logged when a tool becomes usable (at startup or after a
+                // failure), not every minute: the Render log then says which
+                // yt-dlp / gallery-dl version this deploy runs.
+                let version = first_line(stdout).unwrap_or_else(|| "unknown".into());
+                tracing::info!(tool = tool.name, %version, "tool ready");
+            }
             if !ok {
                 // The path comes from our own config, never from a request.
                 tracing::warn!(tool = tool.name, program = %tool.program.display(), "tool check failed");
@@ -123,16 +134,57 @@ impl Readiness {
     }
 }
 
-async fn runs_ok(tool: &Tool) -> bool {
+/// Run the tool's version command. `Some(stdout)` when it exits with success
+/// within [`CHECK_TIMEOUT`], `None` otherwise.
+async fn version_output(tool: &Tool) -> Option<Vec<u8>> {
     let child = Command::new(&tool.program)
         .arg(tool.version_arg)
         .stdin(Stdio::null())
-        .stdout(Stdio::null())
+        .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .kill_on_drop(true)
-        .status();
-    matches!(
-        tokio::time::timeout(CHECK_TIMEOUT, child).await,
-        Ok(Ok(status)) if status.success()
-    )
+        .output();
+    match tokio::time::timeout(CHECK_TIMEOUT, child).await {
+        Ok(Ok(output)) if output.status.success() => Some(output.stdout),
+        _ => None,
+    }
+}
+
+/// Longest version text written to the log, in characters.
+const MAX_VERSION_CHARS: usize = 100;
+
+/// The first non-blank line of a version command's output, trimmed and cut
+/// to [`MAX_VERSION_CHARS`]: `2026.10.26` for yt-dlp, `ffmpeg version 8.0.1 …`
+/// for ffmpeg. `None` when there is no text at all.
+fn first_line(output: &[u8]) -> Option<String> {
+    let text = String::from_utf8_lossy(output);
+    let line = text.lines().map(str::trim).find(|l| !l.is_empty())?;
+    Some(line.chars().take(MAX_VERSION_CHARS).collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::first_line;
+
+    #[test]
+    fn first_line_takes_the_version_line() {
+        assert_eq!(first_line(b"2026.10.26\n").as_deref(), Some("2026.10.26"));
+        assert_eq!(
+            first_line(b"ffmpeg version 8.0.1 Copyright (c) 2000\nbuilt with gcc\n").as_deref(),
+            Some("ffmpeg version 8.0.1 Copyright (c) 2000")
+        );
+        assert_eq!(first_line(b"\n  1.32.21  \n").as_deref(), Some("1.32.21"));
+    }
+
+    #[test]
+    fn first_line_is_none_without_text() {
+        assert_eq!(first_line(b""), None);
+        assert_eq!(first_line(b"\n  \n"), None);
+    }
+
+    #[test]
+    fn first_line_is_capped() {
+        let long = "é".repeat(300);
+        assert_eq!(first_line(long.as_bytes()).unwrap().chars().count(), 100);
+    }
 }

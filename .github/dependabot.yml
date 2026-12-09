@@ -1,0 +1,23 @@
+# Dependabot (M29, D31): watch the extraction tools pinned in requirements.txt
+# and open a pull request when a new release is out. Merging the PR to master
+# makes Render rebuild and redeploy the image.
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "daily" # Monday to Friday
+      time: "07:00"
+      timezone: "Asia/Ho_Chi_Minh"
+    # Only these two; curl_cffi is bumped by hand.
+    allow:
+      - dependency-name: "yt-dlp"
+      - dependency-name: "gallery-dl"
+    # One PR for both, so at most one is waiting for you.
+    groups:
+      extract-tools:
+        patterns:
+          - "yt-dlp"
+          - "gallery-dl"
+    commit-message:
+      prefix: "chore(tools)"

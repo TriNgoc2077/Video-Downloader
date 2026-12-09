@@ -1,0 +1,39 @@
+# Check a tool bump before it is merged (M29): build the same image Render
+# builds and make sure yt-dlp and gallery-dl start inside it. No real
+# downloads here: GitHub's IP ranges are often blocked by IG / FB, so a live
+# test would fail for reasons that say nothing about the new version.
+name: tools-check
+
+on:
+  pull_request:
+    paths:
+      - "requirements.txt"
+      - "Dockerfile"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the image
+        run: docker build -t pastego:check .
+      - name: Tools start inside the image
+        run: |
+          docker run --rm --entrypoint /opt/tools/bin/yt-dlp pastego:check --version
+          docker run --rm --entrypoint /opt/tools/bin/gallery-dl pastego:check --version
+          docker run --rm --entrypoint ffmpeg pastego:check -version | head -1
+      - name: Server starts and reports ready
+        run: |
+          docker run -d --name app -p 10000:10000 \
+            -e TOKEN_KEY="$(openssl rand -base64 32)" pastego:check
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:10000/readyz; then echo; docker logs app; exit 0; fi
+            sleep 1
+          done
+          docker logs app
+          exit 1
