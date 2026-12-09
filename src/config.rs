@@ -32,6 +32,9 @@ pub struct Config {
     pub ffmpeg_max_concurrency: usize,
     /// Optional residential proxy, used only for the extraction step.
     pub extract_proxy_url: Option<String>,
+    /// Cookies (Netscape format) of a spare YouTube account, for when YouTube
+    /// asks the server to "sign in to confirm you're not a bot". YouTube only.
+    pub youtube_cookies_file: Option<PathBuf>,
 
     // Limits
     pub max_filesize_mb: u64,
@@ -76,6 +79,7 @@ impl Default for Config {
             extract_timeout: Duration::from_secs(20),
             ffmpeg_max_concurrency: 4,
             extract_proxy_url: None,
+            youtube_cookies_file: None,
             max_filesize_mb: 500,
             max_duration_secs: 3600,
             max_zip_mb: 1000,
@@ -144,6 +148,7 @@ impl Config {
                 d.ffmpeg_max_concurrency,
             )?,
             extract_proxy_url: lookup("EXTRACT_PROXY_URL").filter(|v| !v.is_empty()),
+            youtube_cookies_file: non_empty(lookup("YOUTUBE_COOKIES_FILE")).map(PathBuf::from),
             max_filesize_mb: parse_or(&lookup, "MAX_FILESIZE_MB", d.max_filesize_mb)?,
             max_duration_secs: parse_or(&lookup, "MAX_DURATION_SECS", d.max_duration_secs)?,
             max_zip_mb: parse_or(&lookup, "MAX_ZIP_MB", d.max_zip_mb)?,
@@ -354,6 +359,22 @@ mod tests {
         assert_eq!(cfg.bind_addr, Config::default().bind_addr);
         assert_eq!(cfg.max_streams_per_ip, 3);
         assert!(cfg.extract_proxy_url.is_none());
+        assert!(cfg.youtube_cookies_file.is_none());
+    }
+
+    #[test]
+    fn youtube_cookies_file_is_read() {
+        let cfg = Config::from_lookup(env(&[(
+            "YOUTUBE_COOKIES_FILE",
+            "/etc/secrets/youtube-cookies.txt",
+        )]))
+        .unwrap();
+        assert_eq!(
+            cfg.youtube_cookies_file.as_deref(),
+            Some(std::path::Path::new("/etc/secrets/youtube-cookies.txt"))
+        );
+        let empty = Config::from_lookup(env(&[("YOUTUBE_COOKIES_FILE", " ")])).unwrap();
+        assert!(empty.youtube_cookies_file.is_none());
     }
 
     #[test]

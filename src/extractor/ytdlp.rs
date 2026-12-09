@@ -1,8 +1,9 @@
 //! yt-dlp: videos on every platform, and Instagram photos.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::Deserialize;
 
@@ -21,6 +22,8 @@ pub struct YtDlp {
     proxy: Option<String>,
     runner: Arc<ProcessRunner>,
     limits: Limits,
+    /// `YOUTUBE_COOKIES_FILE`: a spare account's cookies, YouTube links only.
+    youtube_cookies: Option<PathBuf>,
 }
 
 impl YtDlp {
@@ -35,12 +38,28 @@ impl YtDlp {
             proxy,
             runner,
             limits,
+            youtube_cookies: None,
         }
+    }
+
+    /// Send these cookies to YouTube (and only YouTube). `None` = no cookies.
+    pub fn with_youtube_cookies(mut self, file: Option<PathBuf>) -> Self {
+        self.youtube_cookies = file;
+        self
     }
 }
 
+/// Should this link's extraction carry the cookies file?
+pub fn uses_cookies(url: &NormalizedUrl) -> bool {
+    url.platform() == Platform::YouTube
+}
+
 /// The exact command line (system-design §4).
-pub fn command_args(url: &NormalizedUrl, proxy: Option<&str>) -> Vec<String> {
+pub fn command_args(
+    url: &NormalizedUrl,
+    proxy: Option<&str>,
+    cookies: Option<&Path>,
+) -> Vec<String> {
     let mut list = args([
         "--ignore-config", // ignore any yt-dlp config file on the machine
         "--no-cache-dir",
@@ -59,6 +78,10 @@ pub fn command_args(url: &NormalizedUrl, proxy: Option<&str>) -> Vec<String> {
     if let Some(proxy) = proxy {
         list.extend(args(["--proxy", proxy]));
     }
+    if let Some(cookies) = cookies {
+        list.push("--cookies".into());
+        list.push(cookies.to_string_lossy().into_owned());
+    }
     // "--" = "options end here": the URL can never be read as an option.
     list.extend(args(["--", url.as_str()]));
     list
@@ -66,14 +89,79 @@ pub fn command_args(url: &NormalizedUrl, proxy: Option<&str>) -> Vec<String> {
 
 impl Extractor for YtDlp {
     async fn extract(&self, url: &NormalizedUrl) -> Result<MediaInfo, ExtractError> {
+        // yt-dlp writes the cookie jar back when it ends, and the original may
+        // be read-only (a Render secret file) or used by another run at the
+        // same time: every run gets its own private copy, deleted afterwards.
+        let cookies = match &self.youtube_cookies {
+            Some(file) if uses_cookies(url) => Some(CookieCopy::create(file).await?),
+            _ => None,
+        };
         let output = self
             .runner
-            .run(&self.program, &command_args(url, self.proxy.as_deref()))
+            .run(
+                &self.program,
+                &command_args(
+                    url,
+                    self.proxy.as_deref(),
+                    cookies.as_ref().map(CookieCopy::path),
+                ),
+            )
             .await?;
+        drop(cookies);
         if !output.success() {
             return Err(ExtractError::from_tool_output(&output.stderr));
         }
         parse(&output.stdout, url.platform(), &self.limits)
+    }
+}
+
+/// A private (0600) copy of the cookies file in the temp folder, deleted on drop.
+#[derive(Debug)]
+pub struct CookieCopy {
+    path: PathBuf,
+}
+
+impl CookieCopy {
+    pub async fn create(source: &Path) -> Result<Self, ExtractError> {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        // The file content is never put in an error: it is a secret.
+        let fail = |what: &str, e: std::io::Error| {
+            ExtractError::new(
+                ExtractErrorKind::Other,
+                format!("YOUTUBE_COOKIES_FILE: cannot {what}: {e}"),
+            )
+        };
+        let content = tokio::fs::read(source).await.map_err(|e| fail("read", e))?;
+        let path = std::env::temp_dir().join(format!(
+            "pastego-cookies-{}-{}.txt",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        let copy = Self { path };
+        let mut file = tokio::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&copy.path)
+            .await
+            .map_err(|e| fail("create the copy", e))?;
+        // tokio writes in the background: flush, or yt-dlp may read an empty file.
+        use tokio::io::AsyncWriteExt;
+        file.write_all(&content)
+            .await
+            .map_err(|e| fail("write the copy", e))?;
+        file.flush().await.map_err(|e| fail("write the copy", e))?;
+        Ok(copy)
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
+impl Drop for CookieCopy {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
     }
 }
 
@@ -153,7 +241,7 @@ mod tests {
     #[test]
     fn command_line_for_instagram() {
         let url = normalize("https://www.instagram.com/p/ABC/").unwrap();
-        let list = command_args(&url, None);
+        let list = command_args(&url, None, None);
         assert!(list.contains(&"--ignore-no-formats-error".to_string()));
         assert_eq!(
             list[list.len() - 2..],
@@ -164,10 +252,61 @@ mod tests {
     #[test]
     fn command_line_for_tiktok_with_proxy() {
         let url = normalize("https://www.tiktok.com/@u/video/1").unwrap();
-        let list = command_args(&url, Some("http://proxy:3128"));
+        let list = command_args(&url, Some("http://proxy:3128"), None);
         assert!(!list.contains(&"--ignore-no-formats-error".to_string()));
         let at = list.iter().position(|a| a == "--proxy").unwrap();
         assert_eq!(list[at + 1], "http://proxy:3128");
         assert_eq!(list.last().unwrap(), "https://www.tiktok.com/@u/video/1");
+    }
+
+    #[test]
+    fn cookies_go_before_the_url() {
+        let url = normalize("https://youtube.com/shorts/iUhKSn4tEgk").unwrap();
+        let list = command_args(&url, None, Some(Path::new("/tmp/c.txt")));
+        let at = list.iter().position(|a| a == "--cookies").unwrap();
+        assert_eq!(list[at + 1], "/tmp/c.txt");
+        assert!(at < list.iter().position(|a| a == "--").unwrap());
+    }
+
+    #[test]
+    fn cookies_only_for_youtube() {
+        let yt = normalize("https://youtu.be/iUhKSn4tEgk").unwrap();
+        let tt = normalize("https://www.tiktok.com/@u/video/1").unwrap();
+        assert!(uses_cookies(&yt));
+        assert!(!uses_cookies(&tt));
+    }
+
+    #[tokio::test]
+    async fn cookie_copy_is_private_and_removed() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("pg-cookie-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let src = dir.join("src.txt");
+        std::fs::write(&src, "# Netscape HTTP Cookie File\n").unwrap();
+
+        let copy = CookieCopy::create(&src).await.unwrap();
+        let path = copy.path().to_path_buf();
+        assert_ne!(path, src);
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "# Netscape HTTP Cookie File\n"
+        );
+        let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+        drop(copy);
+        assert!(!path.exists(), "the copy is deleted after the run");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn missing_cookie_file_is_an_error() {
+        let err = CookieCopy::create(Path::new("/nonexistent/cookies.txt"))
+            .await
+            .unwrap_err();
+        assert!(
+            err.detail.contains("YOUTUBE_COOKIES_FILE"),
+            "{}",
+            err.detail
+        );
     }
 }

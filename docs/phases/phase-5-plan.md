@@ -8,7 +8,7 @@
 | Thứ tự | Việc | Trạng thái |
 |---|---|---|
 | 1 | **M29 — Cập nhật yt-dlp / gallery-dl bằng Dependabot** | xong 2026-12-09 (PR #1 đầu tiên: yt-dlp 2026.12.6, gallery-dl 1.32.22, tools-check ✅) |
-| 2 | **M30 — YouTube Shorts** (video ≤ 3 phút). Nếu IP Render bị chặn thì làm chế độ cookies (tài khoản phụ), proxy là phương án cuối | xong ở local 2026-12-09, chờ thử trên Render |
+| 2 | **M30 — YouTube Shorts** (video ≤ 3 phút). Nếu IP Render bị chặn thì làm chế độ cookies (tài khoản phụ), proxy là phương án cuối | xong ở local 2026-12-09. Render: bị chặn IP → cookies (D33, §3b), chờ bạn upload cookies |
 | 3 | X và Threads (bạn ít dùng; Threads làm theo tài liệu, có lỗi xử lý sau) | chưa bàn chi tiết |
 | 4 | Tiếng Anh **và** tiếng Việt, có nút chuyển (bạn thích tiếng Anh; bạn bè, người thân có thể dùng) | chưa bàn chi tiết |
 
@@ -85,3 +85,16 @@ Link mẫu bạn gửi (2026-12-09):
 - Kết quả (container giới hạn 512 MB RAM, 0,5 CPU như Render): 1080p 16 MB / 1,8 s, 35 MB / 4,7 s; 720p dưới 1,1 s; cả 4 file đủ độ dài; RAM ~96 MB.
 - Tiếng: video 1 có 5 bản `140-*`: 2 bản tiếng Anh do YouTube lồng (một bản còn ghi "default"), 2 bản tiếng Việt gốc giống nhau, 1 bản DRC. Chọn đúng bản gốc không DRC.
 - Test giao diện (Playwright) chạy với `ACCESS_KEY` rỗng: `.env` ở máy có khoá thì mọi trang trả 404 (lỗi có từ D30, sửa luôn).
+
+## 3b. M30b — Cookies YouTube khi IP Render bị chặn (D33)
+
+**Thử trên Render bằng Chrome (2026-12-09):** cả 2 link Shorts trả `500 INTERNAL` sau ~4,5 s. Log Render: `ERROR: [youtube] <id>: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies …`. Ở máy nhà cùng link chạy bình thường → IP datacenter bị chặn, không phải lỗi code. Câu này không khớp mẫu nào nên rơi vào `Other` → `INTERNAL`.
+
+**Bạn chốt (2026-12-09):**
+- Thêm "sign in to confirm", "not a bot" vào nhóm `Blocked` (`src/extractor/mod.rs`) → người dùng thấy "Nền tảng đang tạm chặn".
+- Chế độ cookies: `YOUTUBE_COOKIES_FILE` (config), chỉ link YouTube mới có `--cookies`. Mỗi lượt chép file sang `/tmp/pastego-cookies-<pid>-<n>.txt` (`600`, `create_new`), xoá khi xong (`Drop`). Lý do: yt-dlp ghi lại cookie jar khi thoát, Secret File của Render chỉ đọc, và các lượt chạy song song không được dẫm lên nhau.
+- Tài khoản **phụ**, bạn tự tạo và tự xuất cookies (sổ tay [deploy-render.md §6](../ops/deploy-render.md)).
+
+**Đã làm:** test phân loại với câu lỗi thật, test dòng lệnh (`--cookies` trước `--`, chỉ YouTube), test bản chép (`600`, đúng nội dung, bị xoá), test file thiếu. Khi viết test lộ ra lỗi thật: `tokio::fs::File` ghi trong nền, thiếu `flush()` thì yt-dlp có thể đọc file rỗng. Thử server local với file cookies chỉ đọc: phân tích được, không còn file tạm.
+
+**Còn lại:** bạn upload cookies lên Render → mình thử lại bằng Chrome (phân tích + tải 1080p/720p 2 link).

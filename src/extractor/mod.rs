@@ -208,6 +208,10 @@ const ERROR_PATTERNS: &[(ExtractErrorKind, &[&str])] = &[
         ExtractErrorKind::Blocked,
         &[
             "ip address is blocked", // TikTok (also seen for a non-existent video id)
+            // YouTube on a datacenter IP: "Sign in to confirm you’re not a bot".
+            // Not "login required": the video is public, the server is refused.
+            "sign in to confirm",
+            "not a bot",
             "error 403",
             "403 forbidden",
             "error 429",
@@ -316,7 +320,8 @@ impl Router<YtDlp, GalleryDl> {
                 proxy.clone(),
                 runner.clone(),
                 limits,
-            ),
+            )
+            .with_youtube_cookies(config.youtube_cookies_file.clone()),
             GalleryDl::new(config.gallerydl_path.clone(), proxy, runner, limits),
         )
     }
@@ -437,6 +442,11 @@ mod tests {
             ),
             (
                 "ERROR: [Instagram] x: HTTP Error 429: Too Many Requests",
+                Blocked,
+            ),
+            (
+                // YouTube on a datacenter IP (Render, 2026-12-09). The quote is a curly ’.
+                "ERROR: [youtube] iUhKSn4tEgk: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication.",
                 Blocked,
             ),
             ("ERROR: [facebook] 1: Read timed out.", Timeout),

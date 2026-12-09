@@ -59,7 +59,7 @@ Render free ngủ sau **15 phút** không có request, lần mở sau chờ ~1 p
   - Link `/unlock` có khoá nằm trong URL: có thể hiện trong log HTTP của Render (chỉ bạn xem được) và lịch sử trình duyệt. Đừng gửi link qua kênh người khác đọc được.
   - Bỏ `ACCESS_KEY` = trang lại mở cho mọi người.
 - **Không có volume**: `TAKEDOWN_FILE` chưa dùng.
-- **YouTube (M30, D32)**: chỉ video ≤ 3 phút. Cần **Deno** trong image (`COPY --from=denoland/deno:bin-…` trong `Dockerfile`; Dependabot **không** tự nâng bản này, nâng tay khi yt-dlp báo cần bản mới). Nếu IP Render bị YouTube đòi đăng nhập ("Sign in to confirm you're not a bot") thì bước tiếp theo là chế độ cookies.
+- **YouTube (M30, D32)**: chỉ video ≤ 3 phút. Cần **Deno** trong image (`COPY --from=denoland/deno:bin-…` trong `Dockerfile`; Dependabot **không** tự nâng bản này, nâng tay khi yt-dlp báo cần bản mới). **IP Render bị YouTube chặn** ("Sign in to confirm you're not a bot", thấy 2026-12-09) → dùng cookies tài khoản phụ, xem §6. Khi bị chặn, trang báo "nền tảng đang chặn" (`UPSTREAM_BLOCKED`), log có `code=UpstreamBlocked`.
   - Kiểm nhanh trên Render: **Logs** tìm `muxed download started` có `googlevideo.com`; lỗi giữa chừng có dòng `chunked video failed midway`.
 
 ## 5. Cập nhật yt-dlp / gallery-dl (Dependabot, M29)
@@ -75,3 +75,24 @@ Phiên bản ghim trong [`requirements.txt`](../../requirements.txt). Dependabot
 **Bản mới làm hỏng việc tải:** Render → `pastego` → **Events** → bản deploy trước → **Rollback**. Sau đó `git revert <commit của PR>` và push, để lần build sau không mang bản lỗi quay lại. Dependabot sẽ mở PR mới khi có bản sửa.
 
 **Muốn nâng ngay, không chờ lịch:** GitHub → **Insights → Dependency graph → Dependabot** → dòng `requirements.txt` → **Check for updates**. Hoặc sửa tay `requirements.txt`, commit, push.
+
+## 6. Cookies YouTube (tài khoản phụ, D33)
+
+YouTube chặn IP datacenter của Render bằng câu "Sign in to confirm you're not a bot". Cách gỡ: cho yt-dlp dùng cookies của **một tài khoản YouTube phụ** (đừng dùng tài khoản chính: YouTube có thể khoá tài khoản dùng cho việc này). Cookies **chỉ** gửi cho YouTube, không gửi cho TikTok / Instagram / Facebook.
+
+**Xuất cookies** (theo hướng dẫn của yt-dlp, mục "Exporting YouTube cookies" trong wiki "Extractors"):
+1. Mở **cửa sổ ẩn danh** mới, đăng nhập tài khoản phụ vào YouTube.
+2. Cũng trong tab đó, mở `https://www.youtube.com/robots.txt` (để tab chỉ còn trang này).
+3. Xuất cookies của `youtube.com` ra file định dạng **Netscape** (`cookies.txt`), ví dụ bằng extension "Get cookies.txt LOCALLY" (cho phép chạy trong ẩn danh), **hoặc** `yt-dlp --cookies-from-browser chrome --cookies youtube-cookies.txt` (với hồ sơ Chrome riêng cho tài khoản phụ).
+4. **Đóng cửa sổ ẩn danh ngay**, không mở lại YouTube bằng phiên đó. Nếu phiên còn mở, YouTube sẽ xoay cookies và file vừa xuất hết hạn nhanh.
+5. File chứa phiên đăng nhập: **không** commit, **không** gửi qua chat. Xoá bản trên máy sau khi upload.
+
+**Đưa lên Render:**
+1. Render → `pastego` → **Environment** → **Secret Files** → **Add Secret File**: tên `youtube-cookies.txt`, dán nội dung file → Save.
+2. Cùng trang, biến `YOUTUBE_COOKIES_FILE` = `/etc/secrets/youtube-cookies.txt` (Blueprint đã khai báo sẵn; nếu thiếu thì thêm tay) → Save. Render tự deploy lại.
+3. Kiểm: **Logs** có dòng `YouTube cookies on`. Nếu thấy `YOUTUBE_COOKIES_FILE does not exist` thì tên Secret File không khớp.
+4. Dán một link Shorts trên điện thoại: phải ra kết quả và tải được.
+
+**Khi nào làm lại:** trang lại báo "nền tảng đang chặn" với link YouTube (log `UpstreamBlocked` + "Sign in to confirm") → cookies hết hạn hoặc tài khoản phụ bị đăng xuất → xuất lại và thay Secret File. Thường vài tuần một lần.
+
+**Cách app dùng file:** mỗi lượt phân tích YouTube chép file sang `/tmp` (quyền `600`), đưa `--cookies <bản chép>` cho yt-dlp, xong thì xoá. Lý do: yt-dlp ghi lại cookies khi kết thúc, mà Secret File chỉ đọc được, và hai lượt chạy cùng lúc không được ghi chồng lên nhau. Bước tải từ `googlevideo.com` không cần cookies (link đã ký sẵn). Bỏ chế độ: xoá biến `YOUTUBE_COOKIES_FILE`.

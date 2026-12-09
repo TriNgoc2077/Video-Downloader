@@ -26,3 +26,8 @@ services:
         sync: false
       - key: CONTACT_EMAIL
         value: contact@pastego.site
+      # YouTube blocks Render's IP ("sign in to confirm you're not a bot"):
+      # a spare account's cookies, uploaded as the Secret File
+      # `youtube-cookies.txt` (docs/ops/deploy-render.md §6).
+      - key: YOUTUBE_COOKIES_FILE
+        value: /etc/secrets/youtube-cookies.txt

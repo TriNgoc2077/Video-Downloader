@@ -36,6 +36,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else if !cfg!(debug_assertions) {
         tracing::warn!("ACCESS_KEY is not set: the site answers everyone");
     }
+    if let Some(file) = &config.youtube_cookies_file {
+        // The path only, never the content (a spare account's session).
+        if file.is_file() {
+            tracing::info!(file = %file.display(), "YouTube cookies on");
+        } else {
+            tracing::warn!(file = %file.display(), "YOUTUBE_COOKIES_FILE does not exist: YouTube links will fail");
+        }
+    }
     let addr = config.bind_addr;
     let state = AppState::new(config)?;
     // Checks yt-dlp / gallery-dl / ffmpeg now and every minute (for `/readyz`).
