@@ -1,6 +1,6 @@
 # Phase 5 — Mở rộng cho dùng cá nhân · Kế hoạch
 
-> Trạng thái: **Lộ trình chốt 2026-12-09**, M29, M30, M31 (X) xong; tiếp theo: tiếng Anh + tiếng Việt · Cách làm: (A) từng milestone + ghi chú ([docs/learn-rust/phase-5/](../learn-rust/phase-5/)), commit thẳng `master` (D16, D17). Mỗi bước bàn + chốt riêng trước khi làm.
+> Trạng thái: **Lộ trình chốt 2026-12-09**, M29, M30, M31 (X) xong; tiếp theo: M32–M35 (nút xoá, trang YouTube / X, tiếng Anh + tiếng Việt, §5) · Cách làm: (A) từng milestone + ghi chú ([docs/learn-rust/phase-5/](../learn-rust/phase-5/)), commit thẳng `master` (D16, D17). Mỗi bước bàn + chốt riêng trước khi làm.
 > Bối cảnh: trang chỉ cho bạn (và có thể bạn bè, người thân) dùng, chạy trên Render free, khoá bằng link bí mật (D29, D30).
 
 ## 1. Lộ trình
@@ -10,7 +10,10 @@
 | 1 | **M29 — Cập nhật yt-dlp / gallery-dl bằng Dependabot** | xong 2026-12-09 (PR #1 đầu tiên: yt-dlp 2026.12.6, gallery-dl 1.32.22, tools-check ✅) |
 | 2 | **M30 — YouTube Shorts** (video ≤ 3 phút). Nếu IP Render bị chặn thì làm chế độ cookies (tài khoản phụ), proxy là phương án cuối | xong 2026-12-09. Render: bị chặn IP → cookies tài khoản phụ (D33, §3b), chạy được, ~35 s mỗi link |
 | 3 | **M31 — X** (Threads bỏ: không công cụ nào hỗ trợ, bạn không dùng) | xong 2026-12-09 (§4). Trên Render: bài thường tải được, bài bị đánh dấu nhạy cảm thì không (cần đăng nhập, không làm cookies) |
-| 4 | Tiếng Anh **và** tiếng Việt, có nút chuyển (bạn thích tiếng Anh; bạn bè, người thân có thể dùng) | chưa bàn chi tiết |
+| 4 | **M32 — Nút xoá ô nhập** | thiết kế §5, chờ duyệt |
+| 5 | **M33 — Trang riêng YouTube và X** (tiếng Việt) | thiết kế §5, chờ duyệt |
+| 6 | **M34 — Khung song ngữ + chữ ngắn** (nút `EN \| VI`) | thiết kế §5, chờ duyệt |
+| 7 | **M35 — Bản tiếng Anh của nội dung dài** (trang nền tảng, FAQ, hướng dẫn cài) | thiết kế §5, chờ duyệt |
 
 Link mẫu bạn gửi (2026-12-09):
 - YouTube: `https://youtube.com/shorts/iUhKSn4tEgk?si=abcdEFGHijklMNOP`, `https://youtube.com/shorts/WPpEtqrUGjI?si=qrstUVWXyz012345`
@@ -168,3 +171,75 @@ Link mẫu bạn gửi (2026-12-09):
 - Khả năng cao nhất: X không cho khách (guest) xem từ IP datacenter → `UPSTREAM_BLOCKED` ("guest token" hoặc 403/429). Khi đó làm cookies tài khoản phụ (`X_COOKIES_FILE`, như D33). Lưu ý X hay khoá tài khoản bị nghi là bot.
 - `video.twimg.com` có thể đòi `Referer` / `User-Agent` khi tải: hiện chỉ giữ `User-Agent` từ yt-dlp.
 - Bài GIF của X là MP4 không tiếng, nhưng giao diện vẫn coi là có tiếng (chỉ ảnh hưởng nhãn).
+
+## 5. M32–M35 — Nút xoá, trang YouTube / X, tiếng Anh + tiếng Việt (D35)
+
+### 5.1 Mục đích
+
+- **Nút xoá**: tải xong một link, quay lại dán link khác thì hiện phải tự xoá tay cả ô. Muốn bấm một lần là ô trống.
+- **Trang YouTube, X**: hai nền tảng đã tải được (M30, M31) nhưng chưa có trang riêng như TikTok / Instagram / Facebook. Ít dùng nhưng vẫn làm cho chỉn chu.
+- **Song ngữ**: bạn thích tiếng Anh; bạn bè, người thân có thể dùng tiếng Việt. Có nút chuyển.
+- **Không cần** (trang đã khoá, D29 / D30): SEO cho bản tiếng Anh, `hreflang`, địa chỉ riêng cho từng ngôn ngữ.
+- **Coi là hỏng nếu**: trang chớp từ tiếng Việt sang tiếng Anh khi mở; bản tiếng Anh lẫn câu tiếng Việt ở phần dùng hằng ngày; đổi ngôn ngữ làm mất khoá truy cập hoặc lạc trang.
+
+### 5.2 Cách đã chọn (bạn chốt 2026-12-09)
+
+- **Phạm vi dịch (b)**: trang chủ, 5 trang nền tảng, hướng dẫn cài, FAQ, mọi thông báo / lỗi (server và JavaScript), trang lỗi, header, footer. **Trang pháp lý** (Điều khoản, Quyền riêng tư, Bản quyền, Liên hệ) **giữ tiếng Việt**; ở bản tiếng Anh, đầu trang có một dòng "This page is available in Vietnamese only." Đã cân nhắc: (a) dịch hết (tốn công cho trang gần như không ai đọc); (c) gỡ trang pháp lý (để bàn riêng sau).
+- **Cơ chế (A)**: **cùng địa chỉ, ngôn ngữ lưu trong cookie**. Đã cân nhắc: (B) địa chỉ riêng `/en/…` (chỉ có lợi cho SEO, gấp đôi route / sitemap / test); (C) JavaScript thay chữ sau khi tải (chớp chữ, rối với nội dung dài).
+- **Chữ ngắn** trong một bảng Rust (thiếu bản dịch là không biên dịch được); **nội dung dài** viết thành template riêng cho từng ngôn ngữ, viết tự nhiên chứ không dịch từng câu (giữ quy tắc "mỗi trang tự viết chữ của nó").
+- **Thứ tự**: M32 nút xoá → M33 trang YouTube / X (tiếng Việt) → M34 khung song ngữ + chữ ngắn → M35 nội dung dài tiếng Anh. Mỗi milestone một commit + một ghi chú học.
+
+### 5.3 M32 — Nút xoá
+
+- Nút ✕ tròn nhỏ ở góc trên bên phải ô nhập (`#clear-btn`, `type="button"`), **chỉ hiện khi ô có chữ** (theo sự kiện `input`, cả khi bấm Dán, khi có chữ sẵn từ `/share` và sau khi xoá). Nhãn cho trình đọc màn hình: "Xoá nội dung".
+- Bấm: ô trống; xoá thông báo trong `#status` và kết quả trong `#result`; hiện lại khung gợi ý `#tip` nếu trước đó bị ẩn; đặt con trỏ vào ô (`focus()`) để dán ngay. Đang phân tích dở thì huỷ lượt đó (nếu `app.js` đã có `AbortController`, nếu chưa thì bỏ qua kết quả trả về muộn).
+- Ô nhập chừa chỗ bên phải để chữ không chạy dưới nút. Vùng bấm ≥ 44 px (cho điện thoại).
+- Test Playwright: nút ẩn khi trống, hiện khi gõ / dán, bấm thì ô trống + kết quả mất + con trỏ ở ô.
+
+### 5.4 M33 — Trang YouTube và X
+
+- Địa chỉ: **`/tai-video-youtube`** và **`/tai-video-x`**. Thêm vào `site::PAGES` (nhóm footer "Tải video"), route, template `templates/landing/youtube.html`, `x.html` theo khuôn `landing.html`, struct trong `pages.rs`, `Tool::for_platform` với ví dụ link.
+  - YouTube: ví dụ `https://youtube.com/shorts/…`. Nội dung: lấy link Shorts / video; chỉ video ≤ 3 phút; 1080p và 720p; **có thể mất tới khoảng 1 phút** mới có kết quả; không tải được: video dài, riêng tư, chỉ cho hội viên, livestream đang phát. Hỏi đáp riêng (ví dụ: vì sao chỉ 3 phút, vì sao chậm, có lấy được MP3 không: chưa).
+  - X: ví dụ `https://x.com/…/status/…`. Nội dung: lấy link bài (Chia sẻ → Sao chép liên kết); video nhiều cỡ, bài ảnh lấy ảnh gốc; bài vừa ảnh vừa video chỉ lấy video; không tải được: bài bị đánh dấu nhạy cảm (cần đăng nhập), tài khoản khoá, bài chỉ có chữ, link `t.co`.
+  - Chữ dựa trên **những gì code làm thật** (D32, D34), không hứa điều chưa thử.
+- Sửa những chỗ đang chỉ nhắc TikTok / Instagram / Facebook: tiêu đề + mô tả trang chủ, danh sách "Tải từ nền tảng khác" của cả 5 trang, dòng "không liên kết với …" ở footer (thêm Google / YouTube và X Corp.), `not-affiliated` của trang mới.
+- Test Rust: hai trang trả 200, có trong footer + sitemap, tiêu đề / mô tả đúng giới hạn độ dài (test sẵn có trong `seo_test.rs` / `landing_test.rs` sẽ tự áp vào trang mới khi có trong `PAGES`).
+
+### 5.5 M34 — Khung song ngữ + chữ ngắn
+
+**Chọn ngôn ngữ cho mỗi request** (`src/i18n.rs`, `enum Lang { Vi, En }`):
+1. Cookie **`pg_lang`** = `vi` hoặc `en` → theo cookie.
+2. Không có cookie → `Accept-Language`: thẻ ngôn ngữ đầu tiên bắt đầu bằng `vi` → tiếng Việt, **còn lại → tiếng Anh**.
+
+**Nút chuyển**: chữ `EN | VI` trên header, cạnh nút sáng / tối, ngôn ngữ đang dùng in đậm. Đây là link thường tới **`/lang/en?next=<đường dẫn hiện tại>`** (hoặc `/lang/vi`): server đặt cookie `pg_lang` (1 năm, `Path=/`, `SameSite=Lax`, `HttpOnly`, `Secure` như cookie khoá truy cập) rồi trả `303` về `next`. Chạy được cả khi không có JavaScript. `next` chỉ nhận đường dẫn trong trang (bắt đầu bằng `/`, không phải `//`, không có `\`), sai thì về `/`. Route này vẫn nằm sau khoá truy cập D30 như mọi route khác. Giữ nguyên `#…` thì không cần.
+
+**Chữ ngắn**: `struct Text` (nhãn nút, header, footer, breadcrumb, tên nhóm footer, `pg-text` cho JavaScript…) với hai hằng `VI` và `EN`. Thiếu một trường là không biên dịch được. `site::Page` có `name` / `title` / `description` cho cả hai ngôn ngữ. `ErrorCode::user_message(lang)`.
+- `pg-text` (khối JSON trong `_tool.html`) render từ struct riêng có `serde::Serialize`, nên khoá trong JSON luôn đủ cho cả hai bản.
+- API: câu lỗi (`error.message`) theo ngôn ngữ của request (cùng cách chọn ở trên; `app.js` gửi request cùng cookie nên tự đúng).
+- Trang lỗi (404, lỗi tải mở trong trình duyệt) và `/share`: render theo ngôn ngữ của request.
+
+**Bộ nhớ đệm trang** (`page_cache.rs`): render **mỗi trang hai bản**, khoá `(path, lang)`. ETag khác nhau theo bản. Mọi trang HTML (và câu lỗi JSON) gửi thêm **`Vary: Cookie, Accept-Language`** để trình duyệt / service worker không trả nhầm bản; `Content-Language: vi|en`.
+
+**Trong trang**: `<html lang="vi|en">`, `og:locale` `vi_VN` / `en_US`, JSON-LD `inLanguage`. Canonical giữ một địa chỉ (không `hreflang`). Sitemap không đổi. `app.js` định dạng số theo `document.documentElement.lang` thay vì cố định `vi-VN`.
+
+**Trang pháp lý ở bản tiếng Anh**: header / footer / breadcrumb tiếng Anh; phần nội dung giữ tiếng Việt, bọc `lang="vi"`, kèm dòng "This page is available in Vietnamese only." ở đầu.
+
+**Trang offline**: service worker lưu sẵn **một** bản `/offline` lúc cài, nên trang này ghi **cả hai thứ tiếng** (hai câu ngắn), không phụ thuộc cookie.
+
+**Manifest PWA**: giữ nguyên (`"lang": "vi"`, tên PasteGo không đổi theo ngôn ngữ). *Mình tự quyết: app đã cài không nên đổi tên theo cookie.*
+
+**Template nội dung dài trong M34**: trang chủ, hướng dẫn cài, FAQ, 5 trang nền tảng **vẫn chỉ có bản tiếng Việt** cho tới M35; ở M34 bản tiếng Anh tạm dùng nội dung tiếng Việt với khung (header, ô nhập, thông báo, footer) tiếng Anh. Tức là sau M34 đã dùng được hằng ngày bằng tiếng Anh, M35 làm phần chữ dài.
+
+**Test**: Rust: chọn ngôn ngữ (cookie, `Accept-Language` `vi-VN`, `en-US,vi;q=0.8`, rỗng, cookie lạ), `/lang/*` đặt cookie + chặn `next` ra ngoài (`//evil.com`, `https://…`, `/\evil.com`), mỗi trang render đủ hai bản và bản tiếng Anh có `lang="en"`, câu lỗi API theo cookie, `Vary`. Playwright: bấm `EN` → chữ trên trang đổi, vẫn ở trang cũ, ô nhập / thông báo lỗi tiếng Anh; bấm `VI` trở lại.
+
+### 5.6 M35 — Nội dung dài tiếng Anh
+
+- Template tiếng Anh riêng cho: trang chủ, hướng dẫn cài, FAQ, 5 trang nền tảng (`templates/en/…`). Cùng `id` cho các mục hỏi đáp (`#link-het-han`…) để link từ trang lỗi dùng chung được.
+- Viết tự nhiên bằng tiếng Anh, giữ đúng sự thật như bản tiếng Việt (giới hạn, nền tảng, cách lưu trên iPhone / Android). Tên nút trong hướng dẫn trùng với nhãn nút tiếng Anh thật trên trang (ví dụ **Paste**, **Get video**, **Save to Photos**).
+- Test: mỗi trang tiếng Anh không còn chữ có dấu tiếng Việt ngoài chỗ cố ý (tên "Tiếng Việt" trên nút chuyển, ví dụ tin nhắn); mọi `id` hỏi đáp mà trang lỗi trỏ tới có ở cả hai bản FAQ.
+
+### 5.7 Để người làm tự quyết
+
+- Tên struct / module cụ thể, cách chia file template (`templates/en/…` hay hậu tố `.en.html`).
+- Giao diện chi tiết của nút ✕ và `EN | VI` (theo kiểu nút sẵn có, cả sáng lẫn tối).
+- Câu chữ tiếng Anh cụ thể.
