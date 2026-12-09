@@ -60,4 +60,4 @@ Thêm một ngôn ngữ thứ ba vào `enum Lang` mà quên chỗ này thì `mat
 ## Thử tay
 
 1. Đổi `id="link-het-han"` trong `templates/en/faq.html` thành `id="link-expired"` rồi chạy `cargo test --test i18n_test`.
-2. Viết thêm `page_in_both_languages!(ThuPage, "faq.html", "en/faq.html", so: u32);` rồi `cargo build`. Đọc cảnh báo "never constructed" (không dùng tới), rồi xoá dòng đó.
+2. Thêm `, so: u32` vào cuối dòng `page_in_both_languages!(FaqPage, …)` rồi `cargo build`. Compiler báo chỗ gọi `FaqPage::new(layout)` thiếu một đối số: hàm `new` do macro sinh ra đã có thêm tham số `so`.
