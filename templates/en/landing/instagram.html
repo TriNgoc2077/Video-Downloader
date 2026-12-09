@@ -1,0 +1,54 @@
+{% extends "landing.html" %}
+
+{% block h1 %}Download Instagram videos and photos{% endblock %}
+{% block lede %}Paste the link of an Instagram Reel, video or photo post to save it to your phone in high quality. Multi-photo posts can be saved one photo at a time or all at once.{% endblock %}
+{% block owner %}Instagram or Meta{% endblock %}
+
+{% block guide %}
+      <section class="guide-section" aria-labelledby="lay-link">
+        <h2 id="lay-link">Get the Instagram post link</h2>
+        <ol class="guide-steps">
+          <li>In the Instagram app, tap the <strong>Share</strong> icon (the paper plane) under the post or Reel.</li>
+          <li>Choose <strong>Copy link</strong>. The link looks like <code>https://www.instagram.com/reel/…</code> or <code>https://www.instagram.com/p/…</code>.</li>
+          <li>Back in PasteGo, tap <strong>Paste</strong>, then <strong>Get video</strong>. No need to delete the <code>?igsh=…</code> at the end of the link: PasteGo drops it.</li>
+          <li>Pick a photo or a video quality, then tap <strong>Save to Photos</strong> or <strong>Download</strong>.</li>
+        </ol>
+        <p>On a computer, open the post on instagram.com and copy the address from the address bar. On Android, once you <a href="/huong-dan-cai-dat">add PasteGo to your home screen</a>, PasteGo appears in Instagram's Share menu.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="tai-duoc-gi">
+        <h2 id="tai-duoc-gi">What PasteGo can download from Instagram</h2>
+        <ul class="guide-list">
+          <li><strong>Reels and videos</strong>: the main button is the version that plays on the most devices. <strong>Other qualities</strong> may hold a sharper one: Instagram keeps its picture and sound apart, PasteGo joins them while you download, and that version may not play on older devices.</li>
+          <li><strong>Photo posts</strong>, multi-photo posts (carousels) included: each photo at its original size, or all of them at once (save to Photos, one by one, or a single ZIP file).</li>
+          <li><strong>Not possible</strong>: posts from private accounts, deleted posts, direct messages. <strong>Stories and Highlights</strong> usually need a login to view, so PasteGo usually cannot get them.</li>
+        </ul>
+      </section>
+
+      <section class="guide-section" aria-labelledby="hoi-dap">
+        <h2 id="hoi-dap">Instagram questions</h2>
+        <details class="qa" id="reels-iphone">
+          <summary>How do I save an Instagram Reel to my iPhone?</summary>
+          <p>Open PasteGo in Safari, paste the Reel link, tap <strong>Save to Photos</strong>, wait until it is ready, tap again and choose <strong>Save Video</strong>. The video goes straight into the Photos app. More in the <a href="/huong-dan-cai-dat#iphone">iPhone guide</a>.</p>
+        </details>
+        <details class="qa" id="nhieu-anh">
+          <summary>How do I save a post with many photos?</summary>
+          <p>PasteGo shows every photo of the post. Tap <strong>Download</strong> under a photo to get just that one, or tap <strong>Download all</strong> and choose to save to Photos, download one by one, or get a single ZIP file (tidiest on a computer).</p>
+        </details>
+        <details class="qa" id="rieng-tu">
+          <summary>Why can't I download posts from a private account?</summary>
+          <p>Only approved followers can see a private account's posts, which means logging in. PasteGo never logs in to Instagram and never asks for your password, so it can only get public posts.</p>
+        </details>
+        <details class="qa" id="nguoi-dang-biet">
+          <summary>Does the person who posted know I downloaded it?</summary>
+          <p>Instagram does not notify them. The preview pictures on PasteGo load from Meta's servers; details (in Vietnamese) are in the <a href="/chinh-sach-quyen-rieng-tu">Privacy policy</a>. If you want to reuse the post, ask the person who posted it.</p>
+        </details>
+      </section>
+{% endblock %}
+
+{% block others %}
+          <li><a href="/tai-video-tiktok">Download TikTok videos without watermark</a></li>
+          <li><a href="/tai-video-facebook">Download Facebook videos</a></li>
+          <li><a href="/tai-video-youtube">Download YouTube Shorts</a></li>
+          <li><a href="/tai-video-x">Download X (Twitter) videos and photos</a></li>
+{% endblock %}

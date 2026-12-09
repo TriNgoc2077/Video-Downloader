@@ -425,3 +425,64 @@ fn between<'a>(text: &'a str, start: &str, end: &str) -> &'a str {
     let from = text.find(start).expect(start) + start.len();
     &text[from..from + text[from..].find(end).expect(end)]
 }
+
+// ------------------------------------------------------------ long content (M35)
+
+const VIETNAMESE_MARKS: &str =
+    "àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđĐ";
+
+/// Pages written in both languages (the legal pages stay Vietnamese, the
+/// offline page says both).
+const WRITTEN_TWICE: [&str; 8] = [
+    site::HOME,
+    site::TIKTOK,
+    site::INSTAGRAM,
+    site::FACEBOOK,
+    site::YOUTUBE,
+    site::X,
+    site::INSTALL,
+    site::FAQ,
+];
+
+#[tokio::test]
+async fn english_pages_hold_no_vietnamese() {
+    let app = app();
+    for path in WRITTEN_TWICE {
+        let html = body_text(get(&app, path, &[EN]).await).await;
+        let main = between(&html, "<main", "</main>");
+        for (n, line) in main.lines().enumerate() {
+            assert!(
+                !line.chars().any(|c| VIETNAMESE_MARKS.contains(c)),
+                "{path} line {n}: {line}"
+            );
+        }
+        // What a person or a link preview reads in <head>: title, meta tags,
+        // JSON-LD (not the inlined CSS / theme script, which are code).
+        let head = between(&html, "<head>", "<style>");
+        let head = head.split("<script>").next().unwrap();
+        assert!(
+            !head.chars().any(|c| VIETNAMESE_MARKS.contains(c)),
+            "{path}: <head> has Vietnamese: {head}"
+        );
+    }
+}
+
+/// `id="…"` values, in order.
+fn ids(html: &str) -> Vec<&str> {
+    html.split(" id=\"")
+        .skip(1)
+        .map(|rest| &rest[..rest.find('"').unwrap()])
+        .collect()
+}
+
+#[tokio::test]
+async fn both_languages_have_the_same_anchors() {
+    // Links such as /cau-hoi-thuong-gap#link-het-han (error pages, app.js)
+    // and /huong-dan-cai-dat#iphone must open the same answer in both.
+    let app = app();
+    for path in WRITTEN_TWICE {
+        let vi = body_text(get(&app, path, &[]).await).await;
+        let en = body_text(get(&app, path, &[EN]).await).await;
+        assert_eq!(ids(&en), ids(&vi), "{path}");
+    }
+}

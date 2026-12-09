@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{#- English copy of home.html (M35). #}
+{% block content %}
+    <section class="hero">
+      <div class="hero-copy">
+        <h1 class="display">Paste a link,<br>save the video.</h1>
+        <p class="lede">Videos, photos and music from TikTok, Instagram, Facebook, X and YouTube Shorts. No login needed.</p>
+      </div>
+
+      {% include "_tool.html" %}
+    </section>
+
+    <div class="install-hint">
+      <p>Open PasteGo as fast as an app, and share links straight from TikTok, Instagram, Facebook, YouTube and X.</p>
+      <a class="btn btn-quiet" href="/huong-dan-cai-dat"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 18h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Add to home screen</a>
+    </div>
+
+    <section aria-labelledby="how">
+      <h2 class="steps-title" id="how">How it works</h2>
+      <ol class="steps">
+        <li><h3>Copy the link, or the whole message</h3><p>In TikTok, Instagram, Facebook, YouTube or X: tap Share, then Copy link. If a friend sent you a message with a link, copying the whole message works too.</p></li>
+        <li><h3>Paste it into PasteGo</h3><p>Tap Paste, or long-press the box and choose Paste.</p></li>
+        <li><h3>Pick a quality and save</h3><p>Save straight to your photo library, or download the file.</p></li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="platforms">
+      <h2 class="steps-title" id="platforms">By platform</h2>
+      <ul class="platform-cards">
+        <li><a href="/tai-video-tiktok"><strong>TikTok</strong><span>Videos without the watermark, photos and music of photo posts</span></a></li>
+        <li><a href="/tai-video-instagram"><strong>Instagram</strong><span>Reels, videos and multi-photo posts</span></a></li>
+        <li><a href="/tai-video-facebook"><strong>Facebook</strong><span>Videos and Reels in the best quality the post has</span></a></li>
+        <li><a href="/tai-video-youtube"><strong>YouTube</strong><span>Shorts and short videos up to 3 minutes, in 1080p</span></a></li>
+        <li><a href="/tai-video-x"><strong>X (Twitter)</strong><span>Videos in several qualities and full-size photos</span></a></li>
+      </ul>
+    </section>
+
+{% endblock %}

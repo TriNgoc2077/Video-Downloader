@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{#- English copy of install.html (M35): same ids (#android, #iphone…) and
+    the same buttons install.js looks for. #}
+{% block scripts %}
+<script defer src="{{ install_js_url }}"></script>
+{%- endblock %}
+
+{% block content %}
+    <article class="guide">
+      <h1 class="display guide-title">Install PasteGo on your phone</h1>
+      <p class="lede">PasteGo is a website. Add it to your home screen to open it as fast as an app: no app store, and it takes almost no space.</p>
+      <p class="installed-note" id="installed-note" hidden>You are using PasteGo from your home screen.</p>
+
+      <details class="platform" id="android" open>
+        <summary><h2>Android</h2><span>Chrome, Samsung Internet</span></summary>
+        <p><button class="btn btn-primary" id="install-btn" type="button" hidden>Install PasteGo</button></p>
+        <ol class="guide-steps">
+          <li>Open PasteGo in <strong>Chrome</strong>.</li>
+          <li>Tap the menu button <svg class="inline-icon" viewBox="0 0 24 24" role="img" aria-label="three vertical dots"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg> at the top right and choose <strong>Install app</strong> (some phones say <strong>Add to Home screen</strong>).</li>
+          <li>In <strong>Samsung Internet</strong>: tap the menu <svg class="inline-icon" viewBox="0 0 24 24" role="img" aria-label="three horizontal lines"><rect x="4" y="5" width="16" height="2" rx="1"/><rect x="4" y="11" width="16" height="2" rx="1"/><rect x="4" y="17" width="16" height="2" rx="1"/></svg>, choose <strong>Add page to</strong>, then <strong>Home screen</strong>.</li>
+          <li>Open PasteGo from the new icon on your home screen.</li>
+        </ol>
+        <h3>Share straight to PasteGo</h3>
+        <p>Once installed, in TikTok, Instagram, Facebook, YouTube or X, tap <strong>Share</strong>, choose <strong>More</strong>, then <strong>PasteGo</strong>. PasteGo opens and gets the video by itself, with no link to copy.</p>
+      </details>
+
+      <details class="platform" id="iphone">
+        <summary><h2>iPhone</h2><span>Safari</span></summary>
+        <ol class="guide-steps">
+          <li>Open PasteGo in <strong>Safari</strong>.</li>
+          <li>Tap the <strong>Share</strong> button <svg class="inline-icon" viewBox="0 0 24 24" role="img" aria-label="square with an arrow pointing up"><path d="M12 3v12M8 7l4-4 4 4M6 11v9h12v-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> in the bottom bar.</li>
+          <li>Scroll down, choose <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>
+        </ol>
+        <h3>Use the Paste button</h3>
+        <p>iPhone does not list PasteGo in other apps' Share menu. Tap <strong>Copy link</strong> in the app, open PasteGo and tap <strong>Paste</strong>. The first time, iPhone asks whether to allow pasting: choose <strong>Allow Paste</strong>.</p>
+        <h3>Save to Photos, or to Files</h3>
+        <ul class="guide-list">
+          <li><strong>Save to Photos</strong>: tap it, wait until the file is ready, tap again, then choose <strong>Save Video</strong> (or <strong>Save Image</strong>). The file goes straight into the Photos app.</li>
+          <li><strong>Download video</strong>: the file goes to the <strong>Files</strong> app, under Downloads. To move it to Photos: open the file in Files, tap Share, then choose <strong>Save Video</strong>.</li>
+        </ul>
+      </details>
+
+      <section class="guide-section" aria-labelledby="paste-message">
+        <h2 id="paste-message">Paste the whole message</h2>
+        <p>A friend sent a link with a note? No need to cut out the link: copy <strong>the whole message</strong> and paste it into PasteGo. PasteGo finds the TikTok, Instagram, Facebook, YouTube or X link in it, even when the message has several links.</p>
+        <div class="chat"><span class="chat-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4"/><path d="M4.5 20.5c.8-3.9 3.9-6 7.5-6s6.7 2.1 7.5 6z"/></svg></span><p class="bubble">look at this <span class="mark">https://vt.tiktok.com/ZSa1b2/</span> so funny 😂</p></div>
+        <p>Once it has the link, PasteGo shows <strong>Link found: …</strong> so you can check it is the one you wanted.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="desktop">
+        <h2 id="desktop">On a computer</h2>
+        <p>Chrome and Edge have an install button at the end of the address bar. You do not have to install it: PasteGo works in the browser like any website.</p>
+      </section>
+
+      <p>Questions about where files go, opening ZIP files or common errors? See the <a href="/cau-hoi-thuong-gap">FAQ</a>.</p>
+
+      <p><a class="btn btn-primary" href="/">Back to the home page to paste a link</a></p>
+    </article>
+{% endblock %}

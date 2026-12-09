@@ -1,0 +1,59 @@
+{% extends "landing.html" %}
+
+{% block h1 %}Download YouTube Shorts{% endblock %}
+{% block lede %}Paste the link of a YouTube Short or short video (up to 3 minutes) to save it to your phone in 1080p or 720p, with both picture and sound. No login, no app to install.{% endblock %}
+{% block owner %}YouTube or Google{% endblock %}
+
+{% block guide %}
+      <section class="guide-section" aria-labelledby="lay-link">
+        <h2 id="lay-link">Get the YouTube video link</h2>
+        <ol class="guide-steps">
+          <li>In the YouTube app, open the Short and tap <strong>Share</strong> (the curved arrow).</li>
+          <li>Choose <strong>Copy link</strong>. The link usually looks like <code>https://youtube.com/shorts/…</code>; <code>https://youtu.be/…</code> and <code>https://www.youtube.com/watch?v=…</code> work too. The <code>?si=…</code> at the end of the link does not matter.</li>
+          <li>Back in PasteGo, tap <strong>Paste</strong>, then <strong>Get video</strong>. YouTube videos take longer than other platforms, sometimes up to a minute: just keep the page open.</li>
+          <li>Pick 1080p or 720p, then tap <strong>Save to Photos</strong> or <strong>Download video</strong>.</li>
+        </ol>
+        <p>On a computer, copy the video address from the browser's address bar. On Android, once you <a href="/huong-dan-cai-dat">add PasteGo to your home screen</a>, you can share straight from YouTube to PasteGo without copying anything.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="tai-duoc-gi">
+        <h2 id="tai-duoc-gi">What PasteGo can download from YouTube</h2>
+        <ul class="guide-list">
+          <li>Public <strong>Shorts and short videos</strong> up to 3 minutes long: <strong>1080p</strong> (the default) and <strong>720p</strong>, as MP4 H.264, which plays on almost every phone, older iPhones included.</li>
+          <li>The <strong>original sound</strong> of the video. When YouTube also offers an automatically dubbed track in another language, PasteGo still picks the creator's original.</li>
+          <li><strong>Not possible</strong>: videos longer than 3 minutes, private videos, members-only videos, live streams in progress, deleted videos. Age-restricted videos may not work.</li>
+        </ul>
+        <p>YouTube stores the picture and the sound separately. PasteGo joins them while you download, so the file you get already has both: nothing more to do.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="hoi-dap">
+        <h2 id="hoi-dap">YouTube questions</h2>
+        <details class="qa" id="vi-sao-3-phut">
+          <summary>Why only videos up to 3 minutes?</summary>
+          <p>PasteGo runs on a small server. Long videos take a lot of processing and are more likely to be blocked by YouTube, so PasteGo only takes short videos such as Shorts. Longer links are answered with “The video is too long to download”.</p>
+        </details>
+        <details class="qa" id="youtube-cham">
+          <summary>Why do YouTube videos take longer than TikTok or Instagram?</summary>
+          <p>Before allowing a download, YouTube makes the server solve a small test to prove it is not a robot. That takes about half a minute to a minute for each new link. PasteGo remembers the answer for each link for 10 minutes, so pasting the same link again within that time gives a result almost at once.</p>
+        </details>
+        <details class="qa" id="youtube-mp3">
+          <summary>Can I get the music of a YouTube video as MP3?</summary>
+          <p>Not yet. PasteGo only downloads the video, with picture and sound together.</p>
+        </details>
+        <details class="qa" id="youtube-iphone">
+          <summary>How do I save a YouTube Short to my iPhone?</summary>
+          <p>Open PasteGo in Safari, paste the link, tap <strong>Save to Photos</strong>, wait until it is ready, tap again and choose <strong>Save Video</strong>. More in the <a href="/huong-dan-cai-dat#iphone">iPhone guide</a>.</p>
+        </details>
+        <details class="qa" id="youtube-dang-nhap">
+          <summary>Do I need a YouTube or Google account?</summary>
+          <p>No. You do not log in, and PasteGo never asks for your password. Only public videos that anyone can watch can be downloaded.</p>
+        </details>
+      </section>
+{% endblock %}
+
+{% block others %}
+          <li><a href="/tai-video-tiktok">Download TikTok videos without watermark</a></li>
+          <li><a href="/tai-video-instagram">Download Instagram videos, Reels and photos</a></li>
+          <li><a href="/tai-video-facebook">Download Facebook videos</a></li>
+          <li><a href="/tai-video-x">Download X (Twitter) videos and photos</a></li>
+{% endblock %}

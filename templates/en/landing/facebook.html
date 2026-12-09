@@ -1,0 +1,54 @@
+{% extends "landing.html" %}
+
+{% block h1 %}Download Facebook videos{% endblock %}
+{% block lede %}Paste the link of a public Facebook video or Reel to save it to your phone in the best quality the post has. No login, no app to install.{% endblock %}
+{% block owner %}Facebook or Meta{% endblock %}
+
+{% block guide %}
+      <section class="guide-section" aria-labelledby="lay-link">
+        <h2 id="lay-link">Get the Facebook video link</h2>
+        <ol class="guide-steps">
+          <li>In the Facebook app, open the video or Reel and tap <strong>Share</strong>.</li>
+          <li>Choose <strong>Copy link</strong>. The link may look like <code>https://www.facebook.com/share/r/…</code>, <code>https://fb.watch/…</code> or <code>https://www.facebook.com/reel/…</code>: any of them works.</li>
+          <li>Back in PasteGo, tap <strong>Paste</strong>, then <strong>Get video</strong>.</li>
+          <li>Pick a quality, then tap <strong>Save to Photos</strong> or <strong>Download video</strong>.</li>
+        </ol>
+        <p>On a computer, click the time the post was published to open the post on its own, then copy the address from the address bar. On Android, once you <a href="/huong-dan-cai-dat">add PasteGo to your home screen</a>, you can share straight from Facebook to PasteGo.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="tai-duoc-gi">
+        <h2 id="tai-duoc-gi">What PasteGo can download from Facebook</h2>
+        <ul class="guide-list">
+          <li>Public <strong>videos and Reels</strong>: the main button is the version that plays on the most devices. <strong>Other qualities</strong> often holds a sharper version that Facebook keeps as separate picture and sound; PasteGo joins them while you download, and that version may not play on older devices.</li>
+          <li><strong>Photos</strong> in public posts: works for many posts, but Facebook sometimes asks for a login. Then save the photo right in the Facebook app (open the photo, tap <strong>⋯</strong>, then <strong>Save photo</strong>).</li>
+          <li><strong>Not possible</strong>: friends-only videos, videos in private groups, Stories, live streams in progress, deleted posts.</li>
+        </ul>
+      </section>
+
+      <section class="guide-section" aria-labelledby="hoi-dap">
+        <h2 id="hoi-dap">Facebook questions</h2>
+        <details class="qa" id="link-rut-gon">
+          <summary>Do fb.watch or facebook.com/share links work?</summary>
+          <p>Yes. Those are short links: PasteGo opens them to find the right video, and only follows a link if it leads back to Facebook.</p>
+        </details>
+        <details class="qa" id="nhom-kin">
+          <summary>Why can't I download videos from groups or friends-only posts?</summary>
+          <p>Those videos can only be watched when logged in to the right account. PasteGo never logs in to Facebook and never asks for your password, so it can only get public videos.</p>
+        </details>
+        <details class="qa" id="chat-luong-khac">
+          <summary>What is “Other qualities”?</summary>
+          <p>Facebook often has several versions of a video. The sharpest is often stored as separate picture and sound, so PasteGo joins them as you download; this takes a few extra seconds, and if many people download at once, you may have to try again in a few minutes.</p>
+        </details>
+        <details class="qa" id="facebook-iphone">
+          <summary>How do I save a Facebook video to my iPhone?</summary>
+          <p>Open PasteGo in Safari, paste the link, tap <strong>Save to Photos</strong>, wait until it is ready, tap again and choose <strong>Save Video</strong>. More in the <a href="/huong-dan-cai-dat#iphone">iPhone guide</a>.</p>
+        </details>
+      </section>
+{% endblock %}
+
+{% block others %}
+          <li><a href="/tai-video-tiktok">Download TikTok videos without watermark</a></li>
+          <li><a href="/tai-video-instagram">Download Instagram videos, Reels and photos</a></li>
+          <li><a href="/tai-video-youtube">Download YouTube Shorts</a></li>
+          <li><a href="/tai-video-x">Download X (Twitter) videos and photos</a></li>
+{% endblock %}

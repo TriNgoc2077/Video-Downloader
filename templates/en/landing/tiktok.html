@@ -1,0 +1,59 @@
+{% extends "landing.html" %}
+
+{% block h1 %}Download TikTok videos without watermark{% endblock %}
+{% block lede %}Paste the link of a TikTok video or photo post to save it to your phone: the video without the watermark in high quality, the original photos and the background music. No login, no app to install.{% endblock %}
+{% block owner %}TikTok or ByteDance{% endblock %}
+
+{% block guide %}
+      <section class="guide-section" aria-labelledby="lay-link">
+        <h2 id="lay-link">Get the TikTok video link</h2>
+        <ol class="guide-steps">
+          <li>Open the video in the TikTok app and tap the <strong>Share</strong> button (the curved arrow) on the right side of the screen.</li>
+          <li>Choose <strong>Copy link</strong>. The link looks like <code>https://vt.tiktok.com/…</code> or <code>https://www.tiktok.com/@name/video/…</code>.</li>
+          <li>Back in PasteGo, tap <strong>Paste</strong>, then <strong>Get video</strong>. If a friend sent the link with a note, paste the whole message and PasteGo finds the link.</li>
+          <li>Pick a quality, then tap <strong>Save to Photos</strong> or <strong>Download video</strong>.</li>
+        </ol>
+        <p>On a computer, copy the video address from the browser's address bar. On Android, once you <a href="/huong-dan-cai-dat">add PasteGo to your home screen</a>, you can share straight from TikTok to PasteGo without copying anything.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="tai-duoc-gi">
+        <h2 id="tai-duoc-gi">What PasteGo can download from TikTok</h2>
+        <ul class="guide-list">
+          <li><strong>Videos</strong>: the version without the TikTok logo and the moving account name. The main button is the version that plays on the most devices; <strong>Other qualities</strong> may hold a sharper one, with a note when it may not play on older devices.</li>
+          <li><strong>Photo posts</strong> (slideshows): each photo at its original size, or all of them at once (save to Photos, one by one, or a single ZIP file), plus the post's <strong>background music as MP3</strong>.</li>
+          <li><strong>Not possible</strong>: private or friends-only videos, deleted videos, live streams.</li>
+        </ul>
+        <p>“Without watermark” means without what TikTok adds when you save with the app's Save button. Text, stickers or images the creator put into the video are still there, because they are part of the video.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="hoi-dap">
+        <h2 id="hoi-dap">TikTok questions</h2>
+        <details class="qa" id="vi-sao-co-logo">
+          <summary>Why does TikTok's own Save button add a watermark?</summary>
+          <p>When you tap Save video in the app, TikTok makes a separate copy with its logo and the account name on it. PasteGo takes the version TikTok uses to play the video in the app, which does not have them.</p>
+        </details>
+        <details class="qa" id="tiktok-iphone">
+          <summary>How do I save a TikTok video to my iPhone?</summary>
+          <p>Open PasteGo in Safari, paste the link, tap <strong>Save to Photos</strong>, wait until it is ready, tap again and choose <strong>Save Video</strong>. The <strong>Download video</strong> button saves to the Files app instead. More in the <a href="/huong-dan-cai-dat#iphone">iPhone guide</a>.</p>
+        </details>
+        <details class="qa" id="nhac-tiktok">
+          <summary>Can I save the music of a TikTok?</summary>
+          <p>For photo posts, PasteGo has a separate button for the background music as MP3. For videos, the music is inside the video file; PasteGo does not split it out into an MP3 yet.</p>
+        </details>
+        <details class="qa" id="tiktok-dang-nhap">
+          <summary>Do I need a TikTok account?</summary>
+          <p>No. PasteGo never logs in to TikTok and never asks for your password, so it can only download public videos that anyone can watch.</p>
+        </details>
+        <details class="qa" id="dang-lai">
+          <summary>Can I repost a video I downloaded?</summary>
+          <p>The video belongs to the person who posted it. To repost it or use it for anything beyond watching yourself, ask them first. See the <a href="/dieu-khoan-su-dung">Terms of use</a>.</p>
+        </details>
+      </section>
+{% endblock %}
+
+{% block others %}
+          <li><a href="/tai-video-instagram">Download Instagram videos, Reels and photos</a></li>
+          <li><a href="/tai-video-facebook">Download Facebook videos</a></li>
+          <li><a href="/tai-video-youtube">Download YouTube Shorts</a></li>
+          <li><a href="/tai-video-x">Download X (Twitter) videos and photos</a></li>
+{% endblock %}

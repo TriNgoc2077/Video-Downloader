@@ -1,0 +1,56 @@
+{% extends "landing.html" %}
+
+{% block h1 %}Download X (Twitter) videos and photos{% endblock %}
+{% block lede %}Paste the link of a public X (Twitter) post to save its video in several qualities, or its photos at full size, to your phone. No login, no app to install.{% endblock %}
+{% block owner %}X Corp{% endblock %}
+
+{% block guide %}
+      <section class="guide-section" aria-labelledby="lay-link">
+        <h2 id="lay-link">Get the X post link</h2>
+        <ol class="guide-steps">
+          <li>In the X app, open the post with the video or photos and tap the <strong>Share</strong> button under it.</li>
+          <li>Choose <strong>Copy link</strong>. The link looks like <code>https://x.com/name/status/…</code>; old <code>https://twitter.com/…</code> links work too, and the <code>?s=…</code> or <code>?t=…</code> at the end does not matter.</li>
+          <li>Back in PasteGo, tap <strong>Paste</strong>, then <strong>Get video</strong>.</li>
+          <li>Pick a quality, then tap <strong>Save to Photos</strong> or <strong>Download video</strong>. For photo posts, save one photo at a time or all of them at once.</li>
+        </ol>
+        <p>On a computer, click the time the post was published to open it on its own, then copy the address from the address bar. On Android, once you <a href="/huong-dan-cai-dat">add PasteGo to your home screen</a>, you can share straight from X to PasteGo.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="tai-duoc-gi">
+        <h2 id="tai-duoc-gi">What PasteGo can download from X</h2>
+        <ul class="guide-list">
+          <li><strong>Videos</strong>: every quality X has for the post (usually from 240p up to 720p or 1080p), as MP4. GIFs on X are really short silent videos, so they download as MP4 too.</li>
+          <li><strong>Photo posts</strong>: each photo at its original size (not the smaller copy X shows in the timeline), or all of them at once (save to Photos, one by one, or a single ZIP file).</li>
+          <li><strong>Posts with both photos and a video</strong>: PasteGo only takes the video.</li>
+          <li><strong>Not possible</strong>: posts X marks as “sensitive content”, posts from protected accounts (followers only), deleted posts, text-only posts, Spaces and live streams.</li>
+        </ul>
+        <p>PasteGo takes the link of one post. Profile links, search results and <code>t.co</code> short links are reported as not supported: open the post and copy the link of the post itself.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="hoi-dap">
+        <h2 id="hoi-dap">X questions</h2>
+        <details class="qa" id="x-nhay-cam">
+          <summary>Why can't I download posts with a “sensitive content” warning?</summary>
+          <p>For those posts, X hides the photos and videos from anyone not logged in. PasteGo does not log in to X, so it cannot see them, and says “This post cannot be downloaded”. You may be able to save it in the X app if the post allows it.</p>
+        </details>
+        <details class="qa" id="x-twitter">
+          <summary>Do twitter.com links still work?</summary>
+          <p>Yes. twitter.com and x.com are the same site; PasteGo takes both, including links that start with <code>mobile.</code>.</p>
+        </details>
+        <details class="qa" id="x-iphone">
+          <summary>How do I save an X video to my iPhone?</summary>
+          <p>Open PasteGo in Safari, paste the link, tap <strong>Save to Photos</strong>, wait until it is ready, tap again and choose <strong>Save Video</strong>. More in the <a href="/huong-dan-cai-dat#iphone">iPhone guide</a>.</p>
+        </details>
+        <details class="qa" id="x-dang-nhap">
+          <summary>Do I need an X account?</summary>
+          <p>No. PasteGo never logs in to X and never asks for your password, so it can only download public posts that anyone can see without logging in.</p>
+        </details>
+      </section>
+{% endblock %}
+
+{% block others %}
+          <li><a href="/tai-video-tiktok">Download TikTok videos without watermark</a></li>
+          <li><a href="/tai-video-instagram">Download Instagram videos, Reels and photos</a></li>
+          <li><a href="/tai-video-facebook">Download Facebook videos</a></li>
+          <li><a href="/tai-video-youtube">Download YouTube Shorts</a></li>
+{% endblock %}

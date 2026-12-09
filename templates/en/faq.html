@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{#- English copy of faq.html (M35): same ids, so /cau-hoi-thuong-gap#id and
+    the error messages of app.js open the same answer in both languages. #}
+{% block content %}
+    <article class="guide faq">
+      <h1 class="display guide-title">Frequently asked questions</h1>
+      <p class="lede">What people often ask when using PasteGo: where downloaded files go, why a post cannot be downloaded, and what the quality buttons mean.</p>
+
+      <nav class="faq-toc" aria-label="Question groups">
+        <ul class="chip-list">
+          <li><a href="#luu-va-mo-file">Saving and opening files</a></li>
+          <li><a href="#loi-thuong-gap">Common errors</a></li>
+          <li><a href="#chat-luong">Quality</a></li>
+          <li><a href="#an-toan">Safety and privacy</a></li>
+          <li><a href="#cai-app">Installing on your phone</a></li>
+        </ul>
+      </nav>
+
+      <section class="guide-section" aria-labelledby="luu-va-mo-file">
+        <h2 id="luu-va-mo-file">Saving and opening files</h2>
+        <details class="qa" id="file-o-dau-android">
+          <summary>On Android, where do downloaded files go?</summary>
+          <p>The <strong>Download video</strong> button (or Download photo, Download music) saves the file to the <strong>Download</strong> folder. Open the <strong>Files</strong> or <strong>My Files</strong> app to find it; Gallery and Google Photos usually show videos and photos from Download too. The <strong>Save to Photos</strong> button (when the browser has it) opens your phone's share sheet so you can pick where to save.</p>
+        </details>
+        <details class="qa" id="luu-vao-anh-iphone">
+          <summary>On iPhone, how do I get a video straight into Photos?</summary>
+          <p>Use <strong>Save to Photos</strong>: tap once so PasteGo prepares the file, tap again when the button says “Tap to save to Photos”, then choose <strong>Save Video</strong> (or <strong>Save Image</strong>). It takes two taps because iPhone only opens the save sheet right after a tap of yours. This works for files up to 150 MB; for larger ones, use the Download button.</p>
+        </details>
+        <details class="qa" id="tu-tep-sang-anh">
+          <summary>The video went to the Files app on my iPhone. How do I move it to Photos?</summary>
+          <p>Open the <strong>Files</strong> app, go to <strong>Downloads</strong>, tap the video to open it, tap <strong>Share</strong>, then choose <strong>Save Video</strong>. For a photo, choose <strong>Save Image</strong>.</p>
+        </details>
+        <details class="qa" id="mo-file-zip">
+          <summary>How do I open a ZIP file on my phone?</summary>
+          <p><strong>iPhone</strong>: open the Files app and tap the ZIP file; iPhone unpacks it into a folder next to it. <strong>Android</strong>: open Files by Google or My Files, tap the ZIP file and choose <strong>Extract</strong>. On a phone, “Save to Photos” or “Download the files one by one” is usually handier than a ZIP.</p>
+        </details>
+        <details class="qa" id="tai-nhieu-file">
+          <summary>Why does the browser ask to “allow multiple downloads”?</summary>
+          <p>When you choose <strong>Download the files one by one</strong>, PasteGo starts several downloads in a row. Some browsers ask to make sure that is what you want: choose <strong>Allow</strong>.</p>
+        </details>
+      </section>
+
+      <section class="guide-section" aria-labelledby="loi-thuong-gap">
+        <h2 id="loi-thuong-gap">Common errors</h2>
+        <details class="qa" id="khong-tim-thay-link">
+          <summary>“No … link in what you pasted” or “This link is not valid”</summary>
+          <p>What you pasted has no TikTok, Instagram, Facebook, YouTube or X link. In the app, tap <strong>Share</strong>, then <strong>Copy link</strong> (not “copy text”), and paste again. Pasting a whole message that contains the link works too.</p>
+        </details>
+        <details class="qa" id="nen-tang-ho-tro">
+          <summary>Which sites can PasteGo download from?</summary>
+          <p><a href="/tai-video-tiktok">TikTok</a>, <a href="/tai-video-instagram">Instagram</a>, <a href="/tai-video-facebook">Facebook</a>, <a href="/tai-video-x">X</a> and <a href="/tai-video-youtube">short YouTube videos</a> (up to 3 minutes). Links from other sites (Threads…) are reported as not supported.</p>
+        </details>
+        <details class="qa" id="bai-rieng-tu">
+          <summary>“This post cannot be downloaded”</summary>
+          <p>Usually the post belongs to a private account, is visible to friends only, sits in a private group, or is a Story. Those can only be seen when logged in, and PasteGo never logs in to any account or asks for your password. PasteGo can only download public posts.</p>
+          <p>On Facebook, even a public post (photo posts especially) sometimes gives this error, because Facebook asks for a login when the post is opened from a server. You can save the photos of a Facebook post right in the Facebook app: open the photo, tap <strong>⋯</strong>, then <strong>Save photo</strong>.</p>
+        </details>
+        <details class="qa" id="khong-tim-thay-bai">
+          <summary>“Nothing found”</summary>
+          <p>The post may have been deleted, or part of the link got cut off when copying. Open the link in the app to check that the post is still there, then copy it again.</p>
+        </details>
+        <details class="qa" id="qua-nhieu-luot">
+          <summary>“Too many tries” or “Too many downloads at once”</summary>
+          <p>To be fair to everyone, each network has a limit on analyses per minute and on files downloading at the same time. PasteGo counts down and turns the button back on when you can try again. Several people on the same Wi-Fi or mobile network can reach the limit sooner.</p>
+        </details>
+        <details class="qa" id="link-het-han">
+          <summary>“This download link has expired”</summary>
+          <p>Each download link works for 60 minutes. If the PasteGo page is still open, tap the download button again: PasteGo gets a fresh link by itself. If you opened an old link from your history, go to the home page and paste the post link again.</p>
+        </details>
+        <details class="qa" id="loi-tam-thoi">
+          <summary>“The platform is blocking us for now”, “This took too long”, “The server is busy”</summary>
+          <p>Usually temporary: the platform is limiting requests, the network is slow, or many people are downloading versions that need joining. Tap <strong>Try again</strong> in a moment. If one post keeps failing, <a href="/lien-he">tell PasteGo</a> and include the post link.</p>
+        </details>
+        <details class="qa" id="da-bi-go">
+          <summary>“This post was removed from PasteGo”</summary>
+          <p>The copyright owner asked for this post to be blocked on PasteGo. The post may still be on the platform. See the <a href="/ban-quyen">Copyright</a> page.</p>
+        </details>
+      </section>
+
+      <section class="guide-section" aria-labelledby="chat-luong">
+        <h2 id="chat-luong">Quality</h2>
+        <details class="qa" id="nhan-chat-luong">
+          <summary>What do the 540p, 720p, 1080p and HD buttons mean?</summary>
+          <p>The number is the picture height in pixels: the bigger it is, the sharper the picture and the heavier the file. A button says <strong>HD</strong> when the platform calls that version HD without giving a number. The big button at the top is the version that plays on the most devices; the others are under <strong>Other qualities</strong>.</p>
+        </details>
+        <details class="qa" id="ban-ghep">
+          <summary>What is a “joined” version, and why does it take longer?</summary>
+          <p>On Instagram, Facebook and YouTube, the sharpest version is often stored as separate picture and sound. When you pick it, the PasteGo server joins the two into one file while you download, without keeping it. That takes a few extra seconds, and when many people download joined versions at once, you may have to try again in a few minutes.</p>
+        </details>
+        <details class="qa" id="may-cu">
+          <summary>Why does a version say “May not play on some devices”?</summary>
+          <p>That version uses a newer video format (H.265, VP9 or AV1) to keep the file small and sharp. Recent phones and computers play it, but older iPhones and some apps may not. If the file does not open, download the version on the big button.</p>
+        </details>
+        <details class="qa" id="khong-tieng">
+          <summary>A version says “no sound”?</summary>
+          <p>Some versions the platform offers are picture only. PasteGo says so, so you can pick another version if you need the sound.</p>
+        </details>
+      </section>
+
+      <section class="guide-section" aria-labelledby="an-toan">
+        <h2 id="an-toan">Safety and privacy</h2>
+        <details class="qa" id="co-an-toan-khong">
+          <summary>Is PasteGo safe to use?</summary>
+          <p>PasteGo needs no account, never asks for a password, does not make you install an app or extension, and has no pop-up ads. Files go straight from the platform to your device. PasteGo only uses cookies to remember the language you picked and to keep the site unlocked on your device, and it does not write the links you paste into its logs. Details (in Vietnamese) are in the <a href="/chinh-sach-quyen-rieng-tu">Privacy policy</a>.</p>
+        </details>
+        <details class="qa" id="duoc-dung-lai-khong">
+          <summary>Can I repost a video I downloaded?</summary>
+          <p>Videos, photos and music belong to the people who posted them. To repost them or use them for anything beyond watching yourself, ask them first. See the <a href="/dieu-khoan-su-dung">Terms of use</a>.</p>
+        </details>
+      </section>
+
+      <section class="guide-section" aria-labelledby="cai-app">
+        <h2 id="cai-app">Installing on your phone</h2>
+        <details class="qa" id="co-app-khong">
+          <summary>Is there a PasteGo app?</summary>
+          <p>PasteGo is a website, but you can add it to your home screen and open it like an app. On Android, once installed, PasteGo shows up in the Share menu of TikTok, Instagram, Facebook, YouTube and X. See the <a href="/huong-dan-cai-dat">install guide</a>.</p>
+        </details>
+      </section>
+
+      <p>Did not find your answer? <a href="/lien-he">Contact PasteGo</a>.</p>
+    </article>
+{% endblock %}

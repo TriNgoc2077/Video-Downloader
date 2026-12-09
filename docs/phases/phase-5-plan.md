@@ -1,6 +1,6 @@
 # Phase 5 — Mở rộng cho dùng cá nhân · Kế hoạch
 
-> Trạng thái: **Lộ trình chốt 2026-12-09**, M29, M30, M31 (X) xong; tiếp theo: M32–M35 (nút xoá, trang YouTube / X, tiếng Anh + tiếng Việt, §5) · Cách làm: (A) từng milestone + ghi chú ([docs/learn-rust/phase-5/](../learn-rust/phase-5/)), commit thẳng `master` (D16, D17). Mỗi bước bàn + chốt riêng trước khi làm.
+> Trạng thái: **Lộ trình chốt 2026-12-09**, M29, M30, M31 (X) xong; M32–M35 (nút xoá, trang YouTube / X, tiếng Anh + tiếng Việt, §5) xong ở local · Cách làm: (A) từng milestone + ghi chú ([docs/learn-rust/phase-5/](../learn-rust/phase-5/)), commit thẳng `master` (D16, D17). Mỗi bước bàn + chốt riêng trước khi làm.
 > Bối cảnh: trang chỉ cho bạn (và có thể bạn bè, người thân) dùng, chạy trên Render free, khoá bằng link bí mật (D29, D30).
 
 ## 1. Lộ trình
@@ -13,7 +13,7 @@
 | 4 | **M32 — Nút xoá ô nhập** | xong 2026-12-09 |
 | 5 | **M33 — Trang riêng YouTube và X** (tiếng Việt) | xong 2026-12-09 |
 | 6 | **M34 — Khung song ngữ + chữ ngắn** (nút `EN \| VI`) | xong 2026-12-09 |
-| 7 | **M35 — Bản tiếng Anh của nội dung dài** (trang nền tảng, FAQ, hướng dẫn cài) | thiết kế §5 đã chốt |
+| 7 | **M35 — Bản tiếng Anh của nội dung dài** (trang nền tảng, FAQ, hướng dẫn cài) | xong 2026-12-09 (chờ push + thử trên Render) |
 
 Link mẫu bạn gửi (2026-12-09):
 - YouTube: `https://youtube.com/shorts/iUhKSn4tEgk?si=abcdEFGHijklMNOP`, `https://youtube.com/shorts/WPpEtqrUGjI?si=qrstUVWXyz012345`
@@ -267,6 +267,9 @@ Cần để ý khi review (chưa test nào nói tới): (1) bấm ✕ trong lúc
   - `pub enum Lang { Vi, En }`, `Lang::from_headers(&HeaderMap) -> Lang` (cookie `pg_lang` → `Accept-Language` → `Vi`), `Lang::code() -> &'static str`, `Lang::text() -> &'static Text`; `GET /lang/{vi|en}?next=` → `303` + `Set-Cookie: pg_lang=…; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`; `safe_next(&str) -> &str`.
   - `Page` có `name` / `title` / `description` kiểu `Tr` (`vi`, `en`); `ErrorCode::user_message(self, Lang)`; `PageCache` khoá `(path, Lang)`; `Vary: Cookie, Accept-Language` + `Content-Language` trên trang và JSON lỗi.
   - Test: các trường hợp chọn ngôn ngữ + điểm 3; `next` (`/tai-video-x` giữ, `//evil.com`, `https://evil.com`, `/\evil.com`, rỗng → `/`; điểm 2); mỗi trang có `lang="en"` khi cookie `en`; điểm 4; câu lỗi API tiếng Anh với cookie `en`; điểm 5; độ dài / không trùng tiêu đề theo từng ngôn ngữ. Playwright: bấm `EN` → `html[lang=en]`, nút "Paste", vẫn ở trang cũ; lỗi "no link" tiếng Anh; bấm `VI` trở lại.
-- [ ] **M35 — Nội dung dài tiếng Anh** (`templates/en/…`: trang chủ, hướng dẫn cài, FAQ, 5 trang nền tảng)
+- [x] **M35 — Nội dung dài tiếng Anh** (`templates/en/…`: trang chủ, hướng dẫn cài, FAQ, 5 trang nền tảng)
   - Test: trang tiếng Anh không có chữ có dấu tiếng Việt trong `<main>` (trừ ví dụ tin nhắn); mọi `id` FAQ mà `app.js` / trang lỗi trỏ tới có ở cả hai bản.
-- [ ] **Cuối**: D35 trong `docs/PLAN.md` (sửa D20, dòng trạng thái), comment `locales/` trong `_tool.html`; hỏi bạn rồi push; thử trên Render bằng Claude in Chrome.
+- [x] **Cuối**: D35 trong `docs/PLAN.md` (sửa D20, dòng trạng thái), comment `locales/` trong `_tool.html`.
+- [ ] Hỏi bạn rồi push; thử trên Render bằng Claude in Chrome.
+
+**Thêm khi làm M35:** FAQ tiếng Việt sửa câu "PasteGo không dùng cookie" (giờ có cookie ngôn ngữ và cookie mở khoá D30); câu về bản ghép và menu Chia sẻ thêm YouTube / X. Trang **Quyền riêng tư** (pháp lý, giữ nguyên theo D35) vẫn ghi "không dùng cookie": để bàn cùng chuyện gỡ trang pháp lý.

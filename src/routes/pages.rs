@@ -197,60 +197,58 @@ impl Tool {
     }
 }
 
-/// `templates/home.html`
-#[derive(Template)]
-#[template(path = "home.html")]
-pub struct HomePage {
-    pub layout: Layout,
-    pub tool: Tool,
+/// A page written once per language: an enum with one variant per
+/// language, each with its own template (askama renders the variant's).
+/// `Name::new(layout, …)` picks the variant from `layout.lang`, so the
+/// language is chosen in one place only.
+macro_rules! page_in_both_languages {
+    ($(#[$doc:meta])* $name:ident, $vi:literal, $en:literal $(, $field:ident: $ty:ty)* $(,)?) => {
+        $(#[$doc])*
+        #[derive(Template)]
+        pub enum $name {
+            #[template(path = $vi)]
+            Vi { layout: Layout $(, $field: $ty)* },
+            #[template(path = $en)]
+            En { layout: Layout $(, $field: $ty)* },
+        }
+
+        impl $name {
+            pub fn new(layout: Layout $(, $field: $ty)*) -> Self {
+                match layout.lang {
+                    Lang::Vi => Self::Vi { layout $(, $field)* },
+                    Lang::En => Self::En { layout $(, $field)* },
+                }
+            }
+        }
+    };
 }
 
-impl HomePage {
-    pub fn new(layout: Layout) -> Self {
-        let tool = Tool::new(layout.lang);
-        Self { layout, tool }
-    }
-}
-
-/// `templates/landing/tiktok.html` (extends `landing.html`)
-#[derive(Template)]
-#[template(path = "landing/tiktok.html")]
-pub struct TikTokPage {
-    pub layout: Layout,
-    pub tool: Tool,
-}
-
-/// `templates/landing/instagram.html`
-#[derive(Template)]
-#[template(path = "landing/instagram.html")]
-pub struct InstagramPage {
-    pub layout: Layout,
-    pub tool: Tool,
-}
-
-/// `templates/landing/facebook.html`
-#[derive(Template)]
-#[template(path = "landing/facebook.html")]
-pub struct FacebookPage {
-    pub layout: Layout,
-    pub tool: Tool,
-}
-
-/// `templates/landing/youtube.html`
-#[derive(Template)]
-#[template(path = "landing/youtube.html")]
-pub struct YouTubePage {
-    pub layout: Layout,
-    pub tool: Tool,
-}
-
-/// `templates/landing/x.html`
-#[derive(Template)]
-#[template(path = "landing/x.html")]
-pub struct XPage {
-    pub layout: Layout,
-    pub tool: Tool,
-}
+page_in_both_languages!(
+    /// The home page (also `/share`).
+    HomePage, "home.html", "en/home.html", tool: Tool
+);
+page_in_both_languages!(TikTokPage, "landing/tiktok.html", "en/landing/tiktok.html", tool: Tool);
+page_in_both_languages!(
+    InstagramPage,
+    "landing/instagram.html",
+    "en/landing/instagram.html",
+    tool: Tool
+);
+page_in_both_languages!(
+    FacebookPage,
+    "landing/facebook.html",
+    "en/landing/facebook.html",
+    tool: Tool
+);
+page_in_both_languages!(YouTubePage, "landing/youtube.html", "en/landing/youtube.html", tool: Tool);
+page_in_both_languages!(XPage, "landing/x.html", "en/landing/x.html", tool: Tool);
+page_in_both_languages!(FaqPage, "faq.html", "en/faq.html");
+page_in_both_languages!(
+    InstallPage,
+    "install.html",
+    "en/install.html",
+    install_js_url: &'static str
+);
 
 /// JSON text that can sit inside `<script type="application/json">…</script>`.
 ///
@@ -354,17 +352,16 @@ pub fn add_html_headers(headers: &mut HeaderMap) {
 pub fn render_site_page(site: &Site, page: &'static Page, lang: Lang) -> askama::Result<String> {
     let layout = Layout::for_page(site, page, lang);
     match page.path {
-        site::HOME => HomePage::new(layout.with_jsonld(&home_jsonld(site, lang))).render(),
-        site::INSTALL => InstallPage {
-            layout,
-            install_js_url: assets::url("install.js"),
+        site::HOME => {
+            let layout = layout.with_jsonld(&home_jsonld(site, lang));
+            HomePage::new(layout, Tool::new(lang)).render()
         }
-        .render(),
+        site::INSTALL => InstallPage::new(layout, assets::url("install.js")).render(),
         site::OFFLINE => OfflinePage { layout }.render(),
-        site::FAQ => FaqPage { layout }.render(),
-        site::TIKTOK => TikTokPage {
+        site::FAQ => FaqPage::new(layout).render(),
+        site::TIKTOK => TikTokPage::new(
             layout,
-            tool: Tool::for_platform(
+            Tool::for_platform(
                 lang,
                 Tr {
                     vi: "Dán link TikTok, ví dụ https://vt.tiktok.com/…",
@@ -372,11 +369,11 @@ pub fn render_site_page(site: &Site, page: &'static Page, lang: Lang) -> askama:
                 },
                 "https://vt.tiktok.com/ZSa1b2/",
             ),
-        }
+        )
         .render(),
-        site::INSTAGRAM => InstagramPage {
+        site::INSTAGRAM => InstagramPage::new(
             layout,
-            tool: Tool::for_platform(
+            Tool::for_platform(
                 lang,
                 Tr {
                     vi: "Dán link Instagram, ví dụ https://www.instagram.com/reel/…",
@@ -384,11 +381,11 @@ pub fn render_site_page(site: &Site, page: &'static Page, lang: Lang) -> askama:
                 },
                 "https://www.instagram.com/reel/DAbC123xyz/",
             ),
-        }
+        )
         .render(),
-        site::FACEBOOK => FacebookPage {
+        site::FACEBOOK => FacebookPage::new(
             layout,
-            tool: Tool::for_platform(
+            Tool::for_platform(
                 lang,
                 Tr {
                     vi: "Dán link Facebook, ví dụ https://www.facebook.com/share/r/…",
@@ -396,11 +393,11 @@ pub fn render_site_page(site: &Site, page: &'static Page, lang: Lang) -> askama:
                 },
                 "https://www.facebook.com/share/r/1AbCdEfGh/",
             ),
-        }
+        )
         .render(),
-        site::YOUTUBE => YouTubePage {
+        site::YOUTUBE => YouTubePage::new(
             layout,
-            tool: Tool::for_platform(
+            Tool::for_platform(
                 lang,
                 Tr {
                     vi: "Dán link YouTube, ví dụ https://youtube.com/shorts/…",
@@ -408,11 +405,11 @@ pub fn render_site_page(site: &Site, page: &'static Page, lang: Lang) -> askama:
                 },
                 "https://youtube.com/shorts/AbCdEfGhIjK",
             ),
-        }
+        )
         .render(),
-        site::X => XPage {
+        site::X => XPage::new(
             layout,
-            tool: Tool::for_platform(
+            Tool::for_platform(
                 lang,
                 Tr {
                     vi: "Dán link X, ví dụ https://x.com/…/status/…",
@@ -420,7 +417,7 @@ pub fn render_site_page(site: &Site, page: &'static Page, lang: Lang) -> askama:
                 },
                 "https://x.com/someone/status/1234567890123456789",
             ),
-        }
+        )
         .render(),
         site::TERMS => TermsPage {
             layout,
@@ -531,12 +528,8 @@ pub async fn share(lang: Lang, RawQuery(query): RawQuery) -> Response {
 
     // One person's shared link: same page as home, kept out of search.
     let home = site::page(site::HOME);
-    let mut page = HomePage::new(Layout::noindex(
-        lang,
-        home.title.get(lang),
-        home.description.get(lang),
-    ));
-    let tool = &mut page.tool;
+    let layout = Layout::noindex(lang, home.title.get(lang), home.description.get(lang));
+    let mut tool = Tool::new(lang);
     match platform::extract_url(&shared) {
         Ok(link) => {
             tool.prefill = link.to_string();
@@ -546,22 +539,7 @@ pub async fn share(lang: Lang, RawQuery(query): RawQuery) -> Response {
             tool.notice = Some(lang.text().share_no_link);
         }
     }
-    render_in(lang, StatusCode::OK, &page)
-}
-
-/// `templates/faq.html`
-#[derive(Template)]
-#[template(path = "faq.html")]
-pub struct FaqPage {
-    pub layout: Layout,
-}
-
-/// `templates/install.html`
-#[derive(Template)]
-#[template(path = "install.html")]
-pub struct InstallPage {
-    pub layout: Layout,
-    pub install_js_url: &'static str,
+    render_in(lang, StatusCode::OK, &HomePage::new(layout, tool))
 }
 
 /// `templates/offline.html`
