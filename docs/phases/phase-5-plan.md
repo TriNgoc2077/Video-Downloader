@@ -161,6 +161,7 @@ Link mẫu bạn gửi (2026-12-09):
   - Link 1 vẫn chạy (4,3 s, 720p / 540p / 240p).
   - Đã xoá `RUST_LOG` trên Render.
   - Theo bạn chốt: **dừng ở đây, không làm cookies X**. Bài nhạy cảm trên X không tải được.
+  - **Đã gỡ B** (bạn chốt): lần thử lại không lấy được gì mà làm bài X không có video chậm thêm ~5 s (7,7 s → 12,9 s). Giữ A.
 
 ### 4.4 Cần để ý khi thử trên Render
 

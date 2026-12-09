@@ -80,14 +80,7 @@ pub struct RunOptions<'a> {
     pub cookies: Option<&'a Path>,
     /// Only used for YouTube links.
     pub youtube_player_client: Option<&'a str>,
-    /// Only used for X links: yt-dlp's `twitter:api` (`syndication`).
-    pub x_api: Option<&'a str>,
 }
-
-/// X's endpoint for posts embedded in other websites. Tried when the normal
-/// one shows no video (M31: X hides the video of a post marked "sensitive"
-/// from logged-out visitors; this endpoint may still list it).
-pub const X_RETRY_API: &str = "syndication";
 
 /// The exact command line (system-design §4).
 pub fn command_args(url: &NormalizedUrl, opts: RunOptions<'_>) -> Vec<String> {
@@ -126,10 +119,6 @@ pub fn command_args(url: &NormalizedUrl, opts: RunOptions<'_>) -> Vec<String> {
         list.push("--extractor-args".into());
         list.push(format!("youtube:player_client={client}"));
     }
-    if let (Platform::X, Some(api)) = (url.platform(), opts.x_api) {
-        list.push("--extractor-args".into());
-        list.push(format!("twitter:api={api}"));
-    }
     if let Some(cookies) = opts.cookies {
         list.push("--cookies".into());
         list.push(cookies.to_string_lossy().into_owned());
@@ -141,39 +130,13 @@ pub fn command_args(url: &NormalizedUrl, opts: RunOptions<'_>) -> Vec<String> {
 
 impl Extractor for YtDlp {
     async fn extract(&self, url: &NormalizedUrl) -> Result<MediaInfo, ExtractError> {
+        // X hides the video of a post marked "sensitive" from logged-out
+        // visitors; its embed endpoint (`twitter:api=syndication`) too
+        // (tried on Render, 2026-12-09), so there is no second attempt.
+        //
         // yt-dlp writes the cookie jar back when it ends, and the original may
         // be read-only (a Render secret file) or used by another run at the
         // same time: every run gets its own private copy, deleted afterwards.
-        let first = self.run_once(url, None).await;
-        match first {
-            Err(e) if url.platform() == Platform::X && e.kind == ExtractErrorKind::NoMedia => {
-                // Only a success replaces the first answer: "no video" stays
-                // the reason when the other endpoint fails too.
-                match self.run_once(url, Some(X_RETRY_API)).await {
-                    Ok(info) => {
-                        tracing::debug!("X: video found through the {X_RETRY_API} endpoint");
-                        Ok(info)
-                    }
-                    Err(retry) => {
-                        tracing::debug!(
-                            error = %crate::error::log_safe(&retry.to_string()),
-                            "X: {X_RETRY_API} endpoint failed too"
-                        );
-                        Err(e)
-                    }
-                }
-            }
-            other => other,
-        }
-    }
-}
-
-impl YtDlp {
-    async fn run_once(
-        &self,
-        url: &NormalizedUrl,
-        x_api: Option<&str>,
-    ) -> Result<MediaInfo, ExtractError> {
         let cookies = match &self.youtube_cookies {
             Some(file) if uses_cookies(url) => Some(CookieCopy::create(file).await?),
             _ => None,
@@ -188,7 +151,6 @@ impl YtDlp {
                         proxy: self.proxy.as_deref(),
                         cookies: cookies.as_ref().map(CookieCopy::path),
                         youtube_player_client: self.youtube_player_client.as_deref(),
-                        x_api,
                     },
                 ),
             )
@@ -352,21 +314,6 @@ mod tests {
             list[list.len() - 2..],
             ["--", "https://www.instagram.com/p/ABC"]
         );
-    }
-
-    #[test]
-    fn x_api_only_for_x() {
-        let opts = RunOptions {
-            x_api: Some(X_RETRY_API),
-            ..Default::default()
-        };
-        let x = normalize("https://x.com/u/status/1").unwrap();
-        let list = command_args(&x, opts);
-        let at = list.iter().position(|a| a == "--extractor-args").unwrap();
-        assert_eq!(list[at + 1], "twitter:api=syndication");
-        assert!(at < list.iter().position(|a| a == "--").unwrap());
-        let tt = normalize("https://www.tiktok.com/@u/video/1").unwrap();
-        assert!(!command_args(&tt, opts).contains(&"--extractor-args".to_string()));
     }
 
     #[test]
