@@ -4,7 +4,10 @@
     changing the system, check this page; before changing this page, check
     the code. #}
 {% block content %}
-    <article class="guide legal">
+    {%- if layout.lang.is_en() %}
+    <p class="lang-note" lang="en">{{ layout.t.legal_vi_only }}</p>
+    {%- endif %}
+    <article class="guide legal" lang="vi">
       <h1 class="display guide-title">Chính sách quyền riêng tư</h1>
       <p class="updated">Cập nhật lần cuối: {{ legal.updated }}</p>
       <p class="lede">PasteGo được làm để biết về bạn ít nhất có thể: không tài khoản, không cookie, không lưu file bạn tải. Trang này nói rõ những gì máy chủ vẫn phải xử lý để chạy được, giữ bao lâu, và ai khác nhìn thấy gì.</p>

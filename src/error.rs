@@ -8,6 +8,8 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 
+use crate::i18n::{Lang, Tr};
+
 /// Stable error codes the frontend can rely on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
@@ -55,32 +57,70 @@ impl ErrorCode {
         }
     }
 
-    /// Message shown to the user (Vietnamese; English locales come in Phase 5).
-    pub fn user_message(self) -> &'static str {
-        match self {
-            Self::InvalidUrl => "Link không hợp lệ.",
-            Self::NoLinkFound => {
-                "Không tìm thấy link Instagram, Facebook, TikTok, YouTube hoặc X trong nội dung đã dán."
-            }
-            Self::UnsupportedPlatform => {
-                "Hiện chỉ hỗ trợ Instagram, Facebook, TikTok, X và video ngắn YouTube."
-            }
-            Self::PrivateOrLoginRequired => "Không tải được bài viết này.",
-            Self::NotFound => "Không tìm thấy nội dung. Bài viết có thể đã bị xoá.",
-            Self::RateLimited => "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.",
-            Self::TooManyDownloads => {
-                "Bạn đang tải nhiều file cùng lúc, hãy chờ các file trước tải xong."
-            }
-            Self::UpstreamBlocked => "Nền tảng đang tạm chặn, vui lòng thử lại sau.",
-            Self::Timeout => "Xử lý quá lâu, vui lòng thử lại.",
-            Self::TooLarge => "File quá lớn để tải.",
-            Self::TooLong => "Video quá dài để tải.",
-            Self::Busy => "Máy chủ đang bận, vui lòng thử lại sau ít phút.",
-            Self::InvalidToken => "Link tải không hợp lệ.",
-            Self::TokenExpired => "Link tải đã hết hạn, vui lòng phân tích lại.",
-            Self::ContentRemoved => "Bài này đã được gỡ khỏi PasteGo theo yêu cầu của chủ sở hữu.",
-            Self::Internal => "Có lỗi xảy ra, vui lòng thử lại.",
-        }
+    /// Message shown to the user, in `lang`.
+    pub fn user_message(self, lang: Lang) -> &'static str {
+        self.message().get(lang)
+    }
+
+    fn message(self) -> Tr {
+        let (vi, en) = match self {
+            Self::InvalidUrl => ("Link không hợp lệ.", "This link is not valid."),
+            Self::NoLinkFound => (
+                "Không tìm thấy link Instagram, Facebook, TikTok, YouTube hoặc X trong nội dung đã dán.",
+                "No Instagram, Facebook, TikTok, YouTube or X link in what you pasted.",
+            ),
+            Self::UnsupportedPlatform => (
+                "Hiện chỉ hỗ trợ Instagram, Facebook, TikTok, X và video ngắn YouTube.",
+                "Only Instagram, Facebook, TikTok, X and short YouTube videos are supported.",
+            ),
+            Self::PrivateOrLoginRequired => (
+                "Không tải được bài viết này.",
+                "This post cannot be downloaded.",
+            ),
+            Self::NotFound => (
+                "Không tìm thấy nội dung. Bài viết có thể đã bị xoá.",
+                "Nothing found. The post may have been deleted.",
+            ),
+            Self::RateLimited => (
+                "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.",
+                "Too many tries in a short time. Please try again in a few minutes.",
+            ),
+            Self::TooManyDownloads => (
+                "Bạn đang tải nhiều file cùng lúc, hãy chờ các file trước tải xong.",
+                "Too many downloads at once. Wait for the earlier ones to finish.",
+            ),
+            Self::UpstreamBlocked => (
+                "Nền tảng đang tạm chặn, vui lòng thử lại sau.",
+                "The platform is blocking us for now. Please try again later.",
+            ),
+            Self::Timeout => (
+                "Xử lý quá lâu, vui lòng thử lại.",
+                "This took too long. Please try again.",
+            ),
+            Self::TooLarge => ("File quá lớn để tải.", "The file is too large to download."),
+            Self::TooLong => (
+                "Video quá dài để tải.",
+                "The video is too long to download.",
+            ),
+            Self::Busy => (
+                "Máy chủ đang bận, vui lòng thử lại sau ít phút.",
+                "The server is busy. Please try again in a few minutes.",
+            ),
+            Self::InvalidToken => ("Link tải không hợp lệ.", "This download link is not valid."),
+            Self::TokenExpired => (
+                "Link tải đã hết hạn, vui lòng phân tích lại.",
+                "This download link has expired. Please paste the post link again.",
+            ),
+            Self::ContentRemoved => (
+                "Bài này đã được gỡ khỏi PasteGo theo yêu cầu của chủ sở hữu.",
+                "This post was removed from PasteGo at the owner's request.",
+            ),
+            Self::Internal => (
+                "Có lỗi xảy ra, vui lòng thử lại.",
+                "Something went wrong. Please try again.",
+            ),
+        };
+        Tr { vi, en }
     }
 }
 
@@ -137,10 +177,11 @@ impl IntoResponse for AppError {
         } else {
             tracing::debug!(code = ?self.code, detail = ?detail, "request rejected");
         }
+        // Vietnamese here; `i18n::localize_errors` swaps in English.
         let body = ErrorBody {
             error: ErrorPayload {
                 code: self.code,
-                message: self.code.user_message(),
+                message: self.code.user_message(Lang::Vi),
             },
         };
         let mut response = (status, Json(body)).into_response();
@@ -149,6 +190,17 @@ impl IntoResponse for AppError {
         response.extensions_mut().insert(self.code);
         response
     }
+}
+
+/// The JSON error body for `code` in `lang` (what [`AppError`] sends).
+pub fn json_body(code: ErrorCode, lang: Lang) -> String {
+    let body = ErrorBody {
+        error: ErrorPayload {
+            code,
+            message: code.user_message(lang),
+        },
+    };
+    serde_json::to_string(&body).expect("plain strings serialize")
 }
 
 /// Text that is safe to log: every `http(s)://…` becomes `<url host>`, and

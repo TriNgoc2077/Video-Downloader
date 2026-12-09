@@ -118,6 +118,6 @@ async fn the_copyright_page_promises_what_the_takedown_list_does() {
     assert!(html.contains("<strong>tối đa 60 phút</strong>"));
     assert!(html.contains("<strong>5 ngày làm việc</strong>"));
     // The exact message the API sends for a removed post.
-    let message = pastego::error::ErrorCode::ContentRemoved.user_message();
+    let message = pastego::error::ErrorCode::ContentRemoved.user_message(pastego::i18n::Lang::Vi);
     assert!(html.contains(message.trim_end_matches('.')), "{message}");
 }

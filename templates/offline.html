@@ -2,8 +2,11 @@
 
 {% block content %}
     <section class="oops">
-      <h1>Bạn đang không có mạng</h1>
-      <p class="oops-msg">PasteGo cần kết nối để lấy video. Bật Wi-Fi hoặc dữ liệu di động rồi thử lại.</p>
-      <a class="btn btn-primary" href="/">Thử lại</a>
+      {#- The service worker keeps one copy, made in whichever language was
+          on when it installed: so this page says it in both. #}
+      <h1><span lang="vi">Bạn đang không có mạng</span> · <span lang="en">You are offline</span></h1>
+      <p class="oops-msg" lang="vi">PasteGo cần kết nối để lấy video. Bật Wi-Fi hoặc dữ liệu di động rồi thử lại.</p>
+      <p class="oops-msg" lang="en">PasteGo needs a connection to get videos. Turn on Wi-Fi or mobile data and try again.</p>
+      <a class="btn btn-primary" href="/"><span lang="vi">Thử lại</span> · <span lang="en">Try again</span></a>
     </section>
 {% endblock %}

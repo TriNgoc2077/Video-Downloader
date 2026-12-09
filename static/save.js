@@ -16,8 +16,9 @@ const MAX_BUSY_RETRIES = 3;
 /** Pause between files for "Tải lần lượt" (browsers drop bursts). */
 const EACH_GAP_MS = 400;
 
-const numberVi = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
-const mb = (bytes) => numberVi.format(bytes / 1_000_000);
+// 1,5 MB in Vietnamese, 1.5 MB in English (the page's <html lang>).
+const numberFmt = new Intl.NumberFormat(document.documentElement.lang === 'en' ? 'en-US' : 'vi-VN', { maximumFractionDigits: 1 });
+const mb = (bytes) => numberFmt.format(bytes / 1_000_000);
 
 // ------------------------------------------------------------------ fetching
 

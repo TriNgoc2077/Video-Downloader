@@ -8,6 +8,7 @@
 use std::sync::LazyLock;
 
 use crate::config::Config;
+use crate::i18n::{Lang, Tr};
 
 /// One page of the site.
 #[derive(Debug)]
@@ -15,11 +16,11 @@ pub struct Page {
     /// `"/"`, `"/huong-dan-cai-dat"`, …
     pub path: &'static str,
     /// Short name: footer link, breadcrumb, `og:title` of sub-pages.
-    pub name: &'static str,
-    /// `<title>`: at most 60 characters, unique.
-    pub title: &'static str,
-    /// `<meta name="description">`: 70–160 characters, unique.
-    pub description: &'static str,
+    pub name: Tr,
+    /// `<title>`: at most 60 characters, unique (in each language).
+    pub title: Tr,
+    /// `<meta name="description">`: 70–160 characters, unique (in each language).
+    pub description: Tr,
     /// In the sitemap, with canonical + Open Graph. `false` = `noindex`.
     pub indexable: bool,
     /// When the content last changed in a way worth telling search engines
@@ -40,12 +41,13 @@ pub enum FooterGroup {
 impl FooterGroup {
     const ALL: [Self; 3] = [Self::Platforms, Self::Help, Self::Legal];
 
-    fn title(self) -> &'static str {
-        match self {
-            Self::Platforms => "Tải video",
-            Self::Help => "Trợ giúp",
-            Self::Legal => "Thông tin",
-        }
+    fn title(self) -> Tr {
+        let (vi, en) = match self {
+            Self::Platforms => ("Tải video", "Downloads"),
+            Self::Help => ("Trợ giúp", "Help"),
+            Self::Legal => ("Thông tin", "About"),
+        };
+        Tr { vi, en }
     }
 }
 
@@ -66,117 +68,234 @@ pub const CONTACT: &str = "/lien-he";
 pub const PAGES: &[Page] = &[
     Page {
         path: HOME,
-        name: "Trang chủ",
-        title: "PasteGo: tải video TikTok, Instagram, Facebook, YouTube, X",
-        description: "Dán link hoặc cả tin nhắn có link để lưu video, ảnh và nhạc từ TikTok, Instagram, Facebook, YouTube Shorts, X về điện thoại. Không cần đăng nhập.",
+        name: Tr {
+            vi: "Trang chủ",
+            en: "Home",
+        },
+        title: Tr {
+            vi: "PasteGo: tải video TikTok, Instagram, Facebook, YouTube, X",
+            en: "PasteGo: download TikTok, Instagram, Facebook, YouTube, X",
+        },
+        description: Tr {
+            vi: "Dán link hoặc cả tin nhắn có link để lưu video, ảnh và nhạc từ TikTok, Instagram, Facebook, YouTube Shorts, X về điện thoại. Không cần đăng nhập.",
+            en: "Paste a link, or a whole message with one, to save videos, photos and music from TikTok, Instagram, Facebook, YouTube Shorts and X. No login.",
+        },
         indexable: true,
         updated: "2026-12-09",
         footer: None,
     },
     Page {
         path: TIKTOK,
-        name: "Tải video TikTok",
-        title: "Tải video TikTok không logo, chất lượng cao | PasteGo",
-        description: "Dán link TikTok để tải video không logo, chất lượng cao, hoặc ảnh và nhạc nền của bài ảnh về điện thoại. Miễn phí, không cần đăng nhập, không cần cài app.",
+        name: Tr {
+            vi: "Tải video TikTok",
+            en: "TikTok downloader",
+        },
+        title: Tr {
+            vi: "Tải video TikTok không logo, chất lượng cao | PasteGo",
+            en: "Download TikTok videos without watermark | PasteGo",
+        },
+        description: Tr {
+            vi: "Dán link TikTok để tải video không logo, chất lượng cao, hoặc ảnh và nhạc nền của bài ảnh về điện thoại. Miễn phí, không cần đăng nhập, không cần cài app.",
+            en: "Paste a TikTok link to save the video without the watermark in high quality, or the photos and music of a photo post. Free, no login, no app.",
+        },
         indexable: true,
         updated: "2026-11-25",
         footer: Some(FooterGroup::Platforms),
     },
     Page {
         path: INSTAGRAM,
-        name: "Tải video Instagram",
-        title: "Tải video, Reels và ảnh Instagram về điện thoại | PasteGo",
-        description: "Dán link Instagram để lưu Reels, video và ảnh, cả bài nhiều ảnh, về điện thoại với chất lượng cao. Chỉ bài công khai, không cần đăng nhập.",
+        name: Tr {
+            vi: "Tải video Instagram",
+            en: "Instagram downloader",
+        },
+        title: Tr {
+            vi: "Tải video, Reels và ảnh Instagram về điện thoại | PasteGo",
+            en: "Download Instagram Reels, videos and photos | PasteGo",
+        },
+        description: Tr {
+            vi: "Dán link Instagram để lưu Reels, video và ảnh, cả bài nhiều ảnh, về điện thoại với chất lượng cao. Chỉ bài công khai, không cần đăng nhập.",
+            en: "Paste an Instagram link to save Reels, videos and photos, including multi-photo posts, to your phone in high quality. Public posts only, no login.",
+        },
         indexable: true,
         updated: "2026-11-25",
         footer: Some(FooterGroup::Platforms),
     },
     Page {
         path: FACEBOOK,
-        name: "Tải video Facebook",
-        title: "Tải video Facebook về điện thoại, chất lượng cao | PasteGo",
-        description: "Dán link Facebook để tải video và Reels về điện thoại với chất lượng cao nhất mà bài gốc có. Miễn phí, không cần đăng nhập, chỉ bài công khai.",
+        name: Tr {
+            vi: "Tải video Facebook",
+            en: "Facebook downloader",
+        },
+        title: Tr {
+            vi: "Tải video Facebook về điện thoại, chất lượng cao | PasteGo",
+            en: "Download Facebook videos in high quality | PasteGo",
+        },
+        description: Tr {
+            vi: "Dán link Facebook để tải video và Reels về điện thoại với chất lượng cao nhất mà bài gốc có. Miễn phí, không cần đăng nhập, chỉ bài công khai.",
+            en: "Paste a Facebook link to save videos and Reels to your phone in the best quality the post has. Free, no login, public posts only.",
+        },
         indexable: true,
         updated: "2026-11-30",
         footer: Some(FooterGroup::Platforms),
     },
     Page {
         path: YOUTUBE,
-        name: "Tải video YouTube",
-        title: "Tải video YouTube Shorts 1080p về điện thoại | PasteGo",
-        description: "Dán link YouTube Shorts hoặc video ngắn tới 3 phút để lưu về điện thoại ở 1080p hoặc 720p, đủ hình và tiếng gốc. Không cần đăng nhập.",
+        name: Tr {
+            vi: "Tải video YouTube",
+            en: "YouTube downloader",
+        },
+        title: Tr {
+            vi: "Tải video YouTube Shorts 1080p về điện thoại | PasteGo",
+            en: "Download YouTube Shorts in 1080p | PasteGo",
+        },
+        description: Tr {
+            vi: "Dán link YouTube Shorts hoặc video ngắn tới 3 phút để lưu về điện thoại ở 1080p hoặc 720p, đủ hình và tiếng gốc. Không cần đăng nhập.",
+            en: "Paste a YouTube Shorts link, or any video up to 3 minutes, to save it to your phone in 1080p or 720p with its original sound. No login.",
+        },
         indexable: true,
         updated: "2026-12-09",
         footer: Some(FooterGroup::Platforms),
     },
     Page {
         path: X,
-        name: "Tải video X",
-        title: "Tải video và ảnh X (Twitter) về điện thoại | PasteGo",
-        description: "Dán link bài đăng X (Twitter) công khai để lưu video nhiều mức chất lượng hoặc ảnh kích thước gốc về điện thoại. Không cần đăng nhập.",
+        name: Tr {
+            vi: "Tải video X",
+            en: "X downloader",
+        },
+        title: Tr {
+            vi: "Tải video và ảnh X (Twitter) về điện thoại | PasteGo",
+            en: "Download X (Twitter) videos and photos | PasteGo",
+        },
+        description: Tr {
+            vi: "Dán link bài đăng X (Twitter) công khai để lưu video nhiều mức chất lượng hoặc ảnh kích thước gốc về điện thoại. Không cần đăng nhập.",
+            en: "Paste a public X (Twitter) post link to save its video in several qualities, or its photos in full size, to your phone. No login needed.",
+        },
         indexable: true,
         updated: "2026-12-09",
         footer: Some(FooterGroup::Platforms),
     },
     Page {
         path: INSTALL,
-        name: "Cài lên điện thoại",
-        title: "Cài PasteGo lên điện thoại: Android và iPhone",
-        description: "Cách cài PasteGo lên màn hình chính trên Android và iPhone, chia sẻ link thẳng từ TikTok, Instagram, Facebook, và lưu video vào Thư viện ảnh.",
+        name: Tr {
+            vi: "Cài lên điện thoại",
+            en: "Install on your phone",
+        },
+        title: Tr {
+            vi: "Cài PasteGo lên điện thoại: Android và iPhone",
+            en: "Install PasteGo on your phone: Android and iPhone",
+        },
+        description: Tr {
+            vi: "Cách cài PasteGo lên màn hình chính trên Android và iPhone, chia sẻ link thẳng từ TikTok, Instagram, Facebook, và lưu video vào Thư viện ảnh.",
+            en: "How to add PasteGo to the home screen on Android and iPhone, share links straight from TikTok, Instagram, Facebook, and save videos to Photos.",
+        },
         indexable: true,
         updated: "2026-11-25",
         footer: Some(FooterGroup::Help),
     },
     Page {
         path: FAQ,
-        name: "Câu hỏi thường gặp",
-        title: "Câu hỏi thường gặp: lưu video, lỗi, chất lượng | PasteGo",
-        description: "Video tải về nằm ở đâu, chuyển từ Tệp sang Ảnh trên iPhone, mở file ZIP, vì sao bài riêng tư không tải được, các nhãn chất lượng có nghĩa là gì.",
+        name: Tr {
+            vi: "Câu hỏi thường gặp",
+            en: "FAQ",
+        },
+        title: Tr {
+            vi: "Câu hỏi thường gặp: lưu video, lỗi, chất lượng | PasteGo",
+            en: "FAQ: saving videos, errors, quality | PasteGo",
+        },
+        description: Tr {
+            vi: "Video tải về nằm ở đâu, chuyển từ Tệp sang Ảnh trên iPhone, mở file ZIP, vì sao bài riêng tư không tải được, các nhãn chất lượng có nghĩa là gì.",
+            en: "Where downloaded videos go, moving files from Files to Photos on iPhone, opening ZIP files, why private posts fail, and what the quality labels mean.",
+        },
         indexable: true,
         updated: "2026-11-30",
         footer: Some(FooterGroup::Help),
     },
     Page {
         path: TERMS,
-        name: "Điều khoản sử dụng",
-        title: "Điều khoản sử dụng | PasteGo",
-        description: "Điều kiện dùng PasteGo: chỉ tải nội dung công khai, tôn trọng quyền của người đăng, giới hạn sử dụng, trách nhiệm của người dùng và luật áp dụng.",
+        name: Tr {
+            vi: "Điều khoản sử dụng",
+            en: "Terms of use",
+        },
+        title: Tr {
+            vi: "Điều khoản sử dụng | PasteGo",
+            en: "Terms of use | PasteGo",
+        },
+        description: Tr {
+            vi: "Điều kiện dùng PasteGo: chỉ tải nội dung công khai, tôn trọng quyền của người đăng, giới hạn sử dụng, trách nhiệm của người dùng và luật áp dụng.",
+            en: "The terms for using PasteGo: public content only, respect for the rights of people who post, usage limits, your responsibility and governing law.",
+        },
         indexable: true,
         updated: "2026-11-25",
         footer: Some(FooterGroup::Legal),
     },
     Page {
         path: PRIVACY,
-        name: "Quyền riêng tư",
-        title: "Chính sách quyền riêng tư | PasteGo",
-        description: "PasteGo không cần tài khoản, không dùng cookie, không lưu file bạn tải. Dữ liệu nào được xử lý, giữ bao lâu, ai thấy được và quyền của bạn.",
+        name: Tr {
+            vi: "Quyền riêng tư",
+            en: "Privacy",
+        },
+        title: Tr {
+            vi: "Chính sách quyền riêng tư | PasteGo",
+            en: "Privacy policy | PasteGo",
+        },
+        description: Tr {
+            vi: "PasteGo không cần tài khoản, không dùng cookie, không lưu file bạn tải. Dữ liệu nào được xử lý, giữ bao lâu, ai thấy được và quyền của bạn.",
+            en: "What data PasteGo processes, how long it is kept, who can see it and what your rights are. No account needed, and downloaded files are not stored.",
+        },
         indexable: true,
         updated: "2026-11-25",
         footer: Some(FooterGroup::Legal),
     },
     Page {
         path: COPYRIGHT,
-        name: "Bản quyền",
-        title: "Bản quyền và yêu cầu gỡ nội dung | PasteGo",
-        description: "Cách gửi yêu cầu chặn nội dung vi phạm bản quyền trên PasteGo: cần gửi gì, bao lâu có phản hồi, và PasteGo làm gì sau khi nhận yêu cầu hợp lệ.",
+        name: Tr {
+            vi: "Bản quyền",
+            en: "Copyright",
+        },
+        title: Tr {
+            vi: "Bản quyền và yêu cầu gỡ nội dung | PasteGo",
+            en: "Copyright and takedown requests | PasteGo",
+        },
+        description: Tr {
+            vi: "Cách gửi yêu cầu chặn nội dung vi phạm bản quyền trên PasteGo: cần gửi gì, bao lâu có phản hồi, và PasteGo làm gì sau khi nhận yêu cầu hợp lệ.",
+            en: "How to ask PasteGo to block content that infringes your copyright: what to send, how soon you get an answer, and what happens after a valid request.",
+        },
         indexable: true,
         updated: "2026-11-25",
         footer: Some(FooterGroup::Legal),
     },
     Page {
         path: CONTACT,
-        name: "Liên hệ",
-        title: "Liên hệ | PasteGo",
-        description: "Liên hệ PasteGo qua email: yêu cầu gỡ nội dung, câu hỏi về quyền riêng tư, báo lỗi hoặc góp ý, và mỗi loại cần gửi kèm thông tin gì.",
+        name: Tr {
+            vi: "Liên hệ",
+            en: "Contact",
+        },
+        title: Tr {
+            vi: "Liên hệ | PasteGo",
+            en: "Contact | PasteGo",
+        },
+        description: Tr {
+            vi: "Liên hệ PasteGo qua email: yêu cầu gỡ nội dung, câu hỏi về quyền riêng tư, báo lỗi hoặc góp ý, và mỗi loại cần gửi kèm thông tin gì.",
+            en: "Contact PasteGo by email: takedown requests, privacy questions, bug reports or feedback, and what to include with each kind of message.",
+        },
         indexable: true,
         updated: "2026-11-25",
         footer: Some(FooterGroup::Legal),
     },
     Page {
         path: OFFLINE,
-        name: "Không có mạng",
-        title: "Không có mạng | PasteGo",
-        description: "PasteGo cần kết nối mạng để lấy video. Bật Wi-Fi hoặc dữ liệu di động rồi thử lại.",
+        name: Tr {
+            vi: "Không có mạng",
+            en: "Offline",
+        },
+        title: Tr {
+            vi: "Không có mạng | PasteGo",
+            en: "You are offline | PasteGo",
+        },
+        description: Tr {
+            vi: "PasteGo cần kết nối mạng để lấy video. Bật Wi-Fi hoặc dữ liệu di động rồi thử lại.",
+            en: "PasteGo needs an internet connection to get videos. Turn on Wi-Fi or mobile data and try again.",
+        },
         indexable: false,
         updated: "2026-11-25",
         footer: None,
@@ -208,22 +327,29 @@ pub struct FooterColumn {
     pub links: Vec<(&'static str, &'static str)>,
 }
 
-/// The footer, built once from [`PAGES`]: only pages that exist get a link,
-/// and an empty group gets no column.
-pub static FOOTER: LazyLock<Vec<FooterColumn>> = LazyLock::new(|| {
+/// The footer in `lang`, built once from [`PAGES`]: only pages that exist
+/// get a link, and an empty group gets no column.
+pub fn footer(lang: Lang) -> &'static [FooterColumn] {
+    static FOOTERS: LazyLock<[Vec<FooterColumn>; 2]> =
+        LazyLock::new(|| Lang::ALL.map(build_footer));
+    let index = Lang::ALL.iter().position(|&l| l == lang).expect("in ALL");
+    &FOOTERS[index]
+}
+
+fn build_footer(lang: Lang) -> Vec<FooterColumn> {
     FooterGroup::ALL
         .iter()
         .map(|&group| FooterColumn {
-            title: group.title(),
+            title: group.title().get(lang),
             links: PAGES
                 .iter()
                 .filter(|p| p.footer == Some(group))
-                .map(|p| (p.path, p.name))
+                .map(|p| (p.path, p.name.get(lang)))
                 .collect(),
         })
         .filter(|column| !column.links.is_empty())
         .collect()
-});
+}
 
 /// What pages need from the configuration, copied out once at startup.
 #[derive(Debug, Clone)]

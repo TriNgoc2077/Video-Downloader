@@ -10,6 +10,7 @@ pub mod config;
 pub mod error;
 pub mod extractor;
 pub mod filename;
+pub mod i18n;
 pub mod limits;
 pub mod model;
 pub mod page_cache;
@@ -20,6 +21,7 @@ pub mod security;
 pub mod site;
 pub mod stream;
 pub mod takedown;
+pub mod text;
 pub mod token;
 
 use std::sync::Arc;
@@ -130,6 +132,7 @@ pub fn build_app(state: AppState) -> Router {
             router.route(page.path, get(routes::pages::site_page))
         })
         .route("/share", get(routes::pages::share))
+        .route("/lang/{code}", get(i18n::switch))
         .route("/robots.txt", get(routes::seo::robots))
         .route("/sitemap.xml", get(routes::seo::sitemap))
         .route("/manifest.webmanifest", get(routes::pwa::manifest))
@@ -153,6 +156,8 @@ pub fn build_app(state: AppState) -> Router {
         .merge(resolve)
         .merge(downloads)
         .fallback(routes::not_found)
+        // JSON errors in the visitor's language (rate limits included).
+        .layer(from_fn(i18n::localize_errors))
         .layer(from_fn_with_state(state.clone(), limits::identify))
         // Outermost: a turned-away request touches nothing else.
         .layer(from_fn_with_state(state.clone(), access::gate))

@@ -156,6 +156,25 @@ h1, h2, h3 { text-wrap: balance; }
   .top-actions { gap: 0; }
   .top .install-link { font-size: .8rem; }
 }
+/* EN | VI (D35): two 44 px links, the current one filled. */
+.lang-switch { display: inline-flex; flex: none; }
+.lang-switch a {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  color: var(--muted); font-weight: 700; font-size: .85rem; letter-spacing: .02em; text-decoration: none;
+}
+.lang-switch a[aria-current] { background: var(--blue-soft); color: var(--blue); }
+@media (hover: hover) {
+  .lang-switch a:not([aria-current]):hover { color: var(--ink); }
+}
+/* Phone width: brand + install + EN|VI + theme do not fit in 360 px. Show
+   only the language to switch to, and the short install label. */
+.install-link .label-short { display: none; }
+@media (max-width: 479px) {
+  .lang-switch a[aria-current] { display: none; }
+  .install-link .label-long { display: none; }
+  .install-link .label-short { display: inline; }
+}
+.lang-note { margin: 16px 0 0; padding: 10px 14px; border-radius: var(--radius-md); background: var(--blue-soft); color: var(--blue); font-weight: 600; }
 .theme-toggle {
   display: inline-grid; place-items: center; flex: none;
   width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%;

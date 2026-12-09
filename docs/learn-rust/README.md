@@ -65,6 +65,7 @@ Viết dần theo [plan Phase 5](../phases/phase-5-plan.md).
 | [M31 — X (Twitter)](phase-5/m31-x.md) | M31 | Mẫu slice `[_, "status", id, ..]` nối bằng `\|`, `RangeInclusive::contains`, `bool::then` / `then_some`, serde `Value` cho trường đổi kiểu, `.ok()` nuốt lỗi, let chain (`if … && let Some(x) = …`) · Khi không thử thật được: đọc mã nguồn công cụ, SNI và chặn theo tên miền |
 | [M32 — Nút xoá ô nhập](phase-5/m32-nut-xoa.md) | M32 | (không có Rust) · Web: sự kiện `input` không chạy khi code tự gán `value`, `hidden` bị CSS `display` đè, huỷ `fetch` bằng `AbortController` và thứ tự `inflight = null` → `abort()` |
 | [M33 — Trang YouTube và X](phase-5/m33-trang-youtube-x.md) | M33 | `const` làm mẫu `match`, `panic!` lúc khởi động bắt lỗi của mình, độ dài mảng là một phần của kiểu `[T; N]`, askama `extends` / `block` · Một nguồn sự thật: `site::PAGES` sinh route, footer, sitemap |
+| [M34 — Khung song ngữ](phase-5/m34-song-ngu.md) | M34 | `enum` + `Copy`, tự viết extractor bằng `impl FromRequestParts`, `Infallible`, struct literal bắt đủ trường (thiếu bản dịch = lỗi biên dịch), serde `rename_all`, khoá tuple trong `HashMap` và `Borrow`, `LazyLock` + `array::map`, `Response::into_parts` / `from_parts` · Web: open redirect và danh sách trắng, `Vary`, ETag theo nội dung, `Content-Language` |
 
 ## Cách đọc
 

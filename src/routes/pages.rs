@@ -10,14 +10,25 @@ use serde_json::json;
 use crate::AppState;
 use crate::assets;
 use crate::error::{AppError, ErrorCode};
+use crate::i18n::{Lang, Tr};
 use crate::platform;
 use crate::security;
 use crate::site::{self, FooterColumn, Page, Site};
+use crate::text::Text;
 
 /// What every page needs from the server: the inlined CSS + theme script, the
 /// URLs of the hashed files, its title, description and search-engine tags.
 /// Templates read it as `layout.…` (see `base.html`).
 pub struct Layout {
+    /// The language of this copy of the page (`<html lang>`, the texts).
+    pub lang: Lang,
+    /// The short texts of the frame in [`Self::lang`]: `layout.t.paste`…
+    pub t: &'static Text,
+    /// Where the `EN | VI` switch comes back to: this page, or `/` for
+    /// pages outside [`site::PAGES`] (errors, `/share`).
+    pub path: &'static str,
+    /// "Trang chủ" / "Home", first step of the breadcrumb.
+    pub home_name: &'static str,
     pub css: &'static str,
     pub theme_js: &'static str,
     pub app_js_url: &'static str,
@@ -49,8 +60,12 @@ pub struct Seo {
 pub const OG_IMAGE_SIZE: (u32, u32) = (1200, 630);
 
 impl Layout {
-    fn base(title: String, description: String) -> Self {
+    fn base(lang: Lang, title: String, description: String) -> Self {
         Self {
+            lang,
+            t: lang.text(),
+            path: site::HOME,
+            home_name: site::page(site::HOME).name.get(lang),
             css: assets::CSS,
             theme_js: assets::THEME_JS,
             app_js_url: assets::url("app.js"),
@@ -61,21 +76,26 @@ impl Layout {
             noindex: true,
             seo: None,
             crumb: None,
-            footer: site::FOOTER.as_slice(),
+            footer: site::footer(lang),
         }
     }
 
     /// A page of [`site::PAGES`], with everything its entry says.
-    pub fn for_page(site: &Site, page: &'static Page) -> Self {
-        let mut layout = Self::base(page.title.to_owned(), page.description.to_owned());
+    pub fn for_page(site: &Site, page: &'static Page, lang: Lang) -> Self {
+        let mut layout = Self::base(
+            lang,
+            page.title.get(lang).to_owned(),
+            page.description.get(lang).to_owned(),
+        );
+        layout.path = page.path;
         if !page.indexable {
             return layout;
         }
         layout.noindex = false;
         let mut jsonld = Vec::new();
         if page.path != site::HOME {
-            layout.crumb = Some(page.name);
-            jsonld.push(script_json(&breadcrumb_jsonld(site, page)));
+            layout.crumb = Some(page.name.get(lang));
+            jsonld.push(script_json(&breadcrumb_jsonld(site, page, lang)));
         }
         layout.seo = Some(Seo {
             canonical: site.absolute(page.path),
@@ -86,8 +106,8 @@ impl Layout {
     }
 
     /// A page outside [`site::PAGES`] (errors, `/share`): kept out of search.
-    pub fn noindex(title: impl Into<String>, description: impl Into<String>) -> Self {
-        Self::base(title.into(), description.into())
+    pub fn noindex(lang: Lang, title: impl Into<String>, description: impl Into<String>) -> Self {
+        Self::base(lang, title.into(), description.into())
     }
 
     /// Add one JSON-LD block (indexable pages only; ignored otherwise).
@@ -101,30 +121,30 @@ impl Layout {
 
 /// schema.org `BreadcrumbList`: Trang chủ › this page. Matches the breadcrumb
 /// shown on the page (structured data must describe what people see).
-fn breadcrumb_jsonld(site: &Site, page: &Page) -> serde_json::Value {
+fn breadcrumb_jsonld(site: &Site, page: &Page, lang: Lang) -> serde_json::Value {
     json!({
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": site::page(site::HOME).name, "item": site.absolute(site::HOME) },
-            { "@type": "ListItem", "position": 2, "name": page.name, "item": site.absolute(page.path) },
+            { "@type": "ListItem", "position": 1, "name": site::page(site::HOME).name.get(lang), "item": site.absolute(site::HOME) },
+            { "@type": "ListItem", "position": 2, "name": page.name.get(lang), "item": site.absolute(page.path) },
         ],
     })
 }
 
 /// schema.org `WebApplication` for the home page. Only facts: no ratings,
 /// no user counts (Google treats invented ones as spam).
-fn home_jsonld(site: &Site) -> serde_json::Value {
+fn home_jsonld(site: &Site, lang: Lang) -> serde_json::Value {
     json!({
         "@context": "https://schema.org",
         "@type": "WebApplication",
         "name": "PasteGo",
         "url": site.absolute(site::HOME),
-        "description": site::page(site::HOME).description,
+        "description": site::page(site::HOME).description.get(lang),
         "applicationCategory": "MultimediaApplication",
         "operatingSystem": "Any",
         "browserRequirements": "Requires JavaScript",
-        "inLanguage": "vi",
+        "inLanguage": lang.code(),
         "isAccessibleForFree": true,
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "VND" },
     })
@@ -136,6 +156,8 @@ pub struct Tool {
     /// `{"saveJs": "/static/save.<hash>.js"}` for the script, already made
     /// safe to sit inside `<script type="application/json">`.
     pub config_json: String,
+    /// The `#pg-text` JSON (texts of `app.js` / `save.js`), same safety.
+    pub text_json: String,
     /// Text already in the box (a link shared from another app).
     pub prefill: String,
     /// Start the analysis as soon as the page is ready (`/share`).
@@ -150,32 +172,28 @@ pub struct Tool {
 
 impl Tool {
     /// The box as on the home page: any platform.
-    pub fn new() -> Self {
+    pub fn new(lang: Lang) -> Self {
         let config = json!({ "saveJs": assets::url("save.js") });
+        let text = serde_json::to_value(lang.client()).expect("plain strings serialize");
         Self {
             config_json: script_json(&config),
+            text_json: script_json(&text),
             prefill: String::new(),
             autostart: false,
             notice: None,
-            placeholder: "Dán link hoặc cả tin nhắn có link",
+            placeholder: lang.text().placeholder,
             example: "https://vt.tiktok.com/ZSa1b2/",
         }
     }
 
     /// The box on a platform page: an example link of that platform. Links
     /// of the other platforms still work in it.
-    pub fn for_platform(placeholder: &'static str, example: &'static str) -> Self {
+    pub fn for_platform(lang: Lang, placeholder: Tr, example: &'static str) -> Self {
         Self {
-            placeholder,
+            placeholder: placeholder.get(lang),
             example,
-            ..Self::new()
+            ..Self::new(lang)
         }
-    }
-}
-
-impl Default for Tool {
-    fn default() -> Self {
-        Self::new()
     }
 }
 
@@ -189,10 +207,8 @@ pub struct HomePage {
 
 impl HomePage {
     pub fn new(layout: Layout) -> Self {
-        Self {
-            layout,
-            tool: Tool::new(),
-        }
+        let tool = Tool::new(layout.lang);
+        Self { layout, tool }
     }
 }
 
@@ -258,9 +274,9 @@ pub struct ErrorPage {
 }
 
 impl ErrorPage {
-    fn new(status: StatusCode, heading: &'static str, message: &'static str) -> Self {
+    fn new(lang: Lang, status: StatusCode, heading: &'static str, message: &'static str) -> Self {
         Self {
-            layout: Layout::noindex(format!("{heading} | PasteGo"), message),
+            layout: Layout::noindex(lang, format!("{heading} | PasteGo"), message),
             status: status.as_u16(),
             heading,
             message,
@@ -295,6 +311,21 @@ pub fn render(status: StatusCode, page: &impl Template) -> Response {
     }
 }
 
+/// [`render`], telling the browser the language (`Content-Language`).
+pub fn render_in(lang: Lang, status: StatusCode, page: &impl Template) -> Response {
+    let mut response = render(status, page);
+    set_content_language(response.headers_mut(), lang);
+    response
+}
+
+/// `Content-Language: vi` / `en`.
+pub fn set_content_language(headers: &mut HeaderMap, lang: Lang) {
+    headers.insert(
+        header::CONTENT_LANGUAGE,
+        HeaderValue::from_static(lang.code()),
+    );
+}
+
 /// HTML with the page headers.
 pub fn html_response(status: StatusCode, html: impl Into<axum::body::Body>) -> Response {
     // `Html` sets `Content-Type: text/html; charset=utf-8`.
@@ -310,14 +341,20 @@ pub fn add_html_headers(headers: &mut HeaderMap) {
     // a new build would never reach a returning visitor. Revalidating costs
     // little: the page cache answers `304` when nothing changed.
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+    // One address, two languages (D35): caches must keep a copy per cookie
+    // and browser language. Appended, so compression's own `Vary` stays.
+    headers.append(
+        header::VARY,
+        HeaderValue::from_static("Cookie, Accept-Language"),
+    );
 }
 
 /// Render one page of [`site::PAGES`]. Their content does not depend on the
 /// request, so [`crate::page_cache`] calls this once per page at startup.
-pub fn render_site_page(site: &Site, page: &'static Page) -> askama::Result<String> {
-    let layout = Layout::for_page(site, page);
+pub fn render_site_page(site: &Site, page: &'static Page, lang: Lang) -> askama::Result<String> {
+    let layout = Layout::for_page(site, page, lang);
     match page.path {
-        site::HOME => HomePage::new(layout.with_jsonld(&home_jsonld(site))).render(),
+        site::HOME => HomePage::new(layout.with_jsonld(&home_jsonld(site, lang))).render(),
         site::INSTALL => InstallPage {
             layout,
             install_js_url: assets::url("install.js"),
@@ -328,7 +365,11 @@ pub fn render_site_page(site: &Site, page: &'static Page) -> askama::Result<Stri
         site::TIKTOK => TikTokPage {
             layout,
             tool: Tool::for_platform(
-                "Dán link TikTok, ví dụ https://vt.tiktok.com/…",
+                lang,
+                Tr {
+                    vi: "Dán link TikTok, ví dụ https://vt.tiktok.com/…",
+                    en: "Paste a TikTok link, e.g. https://vt.tiktok.com/…",
+                },
                 "https://vt.tiktok.com/ZSa1b2/",
             ),
         }
@@ -336,7 +377,11 @@ pub fn render_site_page(site: &Site, page: &'static Page) -> askama::Result<Stri
         site::INSTAGRAM => InstagramPage {
             layout,
             tool: Tool::for_platform(
-                "Dán link Instagram, ví dụ https://www.instagram.com/reel/…",
+                lang,
+                Tr {
+                    vi: "Dán link Instagram, ví dụ https://www.instagram.com/reel/…",
+                    en: "Paste an Instagram link, e.g. https://www.instagram.com/reel/…",
+                },
                 "https://www.instagram.com/reel/DAbC123xyz/",
             ),
         }
@@ -344,7 +389,11 @@ pub fn render_site_page(site: &Site, page: &'static Page) -> askama::Result<Stri
         site::FACEBOOK => FacebookPage {
             layout,
             tool: Tool::for_platform(
-                "Dán link Facebook, ví dụ https://www.facebook.com/share/r/…",
+                lang,
+                Tr {
+                    vi: "Dán link Facebook, ví dụ https://www.facebook.com/share/r/…",
+                    en: "Paste a Facebook link, e.g. https://www.facebook.com/share/r/…",
+                },
                 "https://www.facebook.com/share/r/1AbCdEfGh/",
             ),
         }
@@ -352,7 +401,11 @@ pub fn render_site_page(site: &Site, page: &'static Page) -> askama::Result<Stri
         site::YOUTUBE => YouTubePage {
             layout,
             tool: Tool::for_platform(
-                "Dán link YouTube, ví dụ https://youtube.com/shorts/…",
+                lang,
+                Tr {
+                    vi: "Dán link YouTube, ví dụ https://youtube.com/shorts/…",
+                    en: "Paste a YouTube link, e.g. https://youtube.com/shorts/…",
+                },
                 "https://youtube.com/shorts/AbCdEfGhIjK",
             ),
         }
@@ -360,7 +413,11 @@ pub fn render_site_page(site: &Site, page: &'static Page) -> askama::Result<Stri
         site::X => XPage {
             layout,
             tool: Tool::for_platform(
-                "Dán link X, ví dụ https://x.com/…/status/…",
+                lang,
+                Tr {
+                    vi: "Dán link X, ví dụ https://x.com/…/status/…",
+                    en: "Paste an X link, e.g. https://x.com/…/status/…",
+                },
                 "https://x.com/someone/status/1234567890123456789",
             ),
         }
@@ -440,11 +497,16 @@ pub struct ContactPage<'a> {
 
 /// `GET` for every page of [`site::PAGES`]: the copy rendered at startup,
 /// or `304 Not Modified` when the browser already has it.
-pub async fn site_page(State(state): State<AppState>, uri: Uri, headers: HeaderMap) -> Response {
+pub async fn site_page(
+    State(state): State<AppState>,
+    lang: Lang,
+    uri: Uri,
+    headers: HeaderMap,
+) -> Response {
     state
         .pages
-        .respond(uri.path(), &headers)
-        .unwrap_or_else(not_found_page)
+        .respond(uri.path(), lang, &headers)
+        .unwrap_or_else(|| not_found_page(lang))
 }
 
 /// `GET /share?url=…&text=…&title=…` — where Android sends "Share → PasteGo"
@@ -454,7 +516,7 @@ pub async fn site_page(State(state): State<AppState>, uri: Uri, headers: HeaderM
 /// three are searched with [`platform::extract_url`]. The page then starts
 /// the usual analysis from JavaScript: it goes through `/api/resolve` and its
 /// rate limit like any paste; nothing is fetched from here.
-pub async fn share(RawQuery(query): RawQuery) -> Response {
+pub async fn share(lang: Lang, RawQuery(query): RawQuery) -> Response {
     let mut fields = [None, None, None]; // url, text, title
     for (key, value) in url::form_urlencoded::parse(query.unwrap_or_default().as_bytes()) {
         let slot = match key.as_ref() {
@@ -469,7 +531,11 @@ pub async fn share(RawQuery(query): RawQuery) -> Response {
 
     // One person's shared link: same page as home, kept out of search.
     let home = site::page(site::HOME);
-    let mut page = HomePage::new(Layout::noindex(home.title, home.description));
+    let mut page = HomePage::new(Layout::noindex(
+        lang,
+        home.title.get(lang),
+        home.description.get(lang),
+    ));
     let tool = &mut page.tool;
     match platform::extract_url(&shared) {
         Ok(link) => {
@@ -477,12 +543,10 @@ pub async fn share(RawQuery(query): RawQuery) -> Response {
             tool.autostart = true;
         }
         Err(_) => {
-            tool.notice = Some(
-                "Không tìm thấy link Instagram, Facebook, TikTok, YouTube hoặc X trong nội dung được chia sẻ.",
-            );
+            tool.notice = Some(lang.text().share_no_link);
         }
     }
-    render(StatusCode::OK, &page)
+    render_in(lang, StatusCode::OK, &page)
 }
 
 /// `templates/faq.html`
@@ -508,13 +572,16 @@ pub struct OfflinePage {
 }
 
 /// The HTML 404 for paths a person might open in a browser.
-pub fn not_found_page() -> Response {
-    render(
+pub fn not_found_page(lang: Lang) -> Response {
+    let t = lang.text();
+    render_in(
+        lang,
         StatusCode::NOT_FOUND,
         &ErrorPage::new(
+            lang,
             StatusCode::NOT_FOUND,
-            "Không tìm thấy trang",
-            "Đường dẫn này không có trên PasteGo. Về trang chủ để dán link video.",
+            t.not_found_heading,
+            t.not_found_message,
         ),
     )
 }
@@ -525,6 +592,7 @@ pub fn not_found_page() -> Response {
 /// made by our own JavaScript (`fetch`) still get the JSON error.
 pub async fn html_errors_for_browsers(request: Request, next: Next) -> Response {
     let navigation = is_browser_navigation(request.headers());
+    let lang = Lang::from_headers(request.headers());
     let response = next.run(request).await;
     if !navigation {
         return response;
@@ -532,10 +600,10 @@ pub async fn html_errors_for_browsers(request: Request, next: Next) -> Response 
     let Some(&code) = response.extensions().get::<ErrorCode>() else {
         return response; // a file, or an error without our code
     };
-    let (heading, message) = download_error_text(code);
-    let mut error_page = ErrorPage::new(response.status(), heading, message);
+    let (heading, message) = download_error_text(code, lang);
+    let mut error_page = ErrorPage::new(lang, response.status(), heading, message);
     error_page.more = faq_anchor(code).map(|id| format!("{}#{id}", site::FAQ));
-    let mut page = render(response.status(), &error_page);
+    let mut page = render_in(lang, response.status(), &error_page);
     if let Some(retry) = response.headers().get(header::RETRY_AFTER) {
         page.headers_mut()
             .insert(header::RETRY_AFTER, retry.clone());
@@ -555,33 +623,67 @@ fn is_browser_navigation(headers: &HeaderMap) -> bool {
 }
 
 /// Heading + advice for a failed download, in the words of a person.
-fn download_error_text(code: ErrorCode) -> (&'static str, &'static str) {
-    match code {
+fn download_error_text(code: ErrorCode, lang: Lang) -> (&'static str, &'static str) {
+    let retry_home = Tr {
+        vi: "Về trang chủ, dán lại link bài đăng rồi thử lại.",
+        en: "Go to the home page, paste the post link again and retry.",
+    };
+    let (heading, advice) = match code {
         ErrorCode::TokenExpired => (
-            "Link tải đã hết hạn",
-            "Link tải chỉ dùng được trong 60 phút. Về trang chủ, dán lại link bài đăng để lấy link mới.",
+            Tr {
+                vi: "Link tải đã hết hạn",
+                en: "This download link has expired",
+            },
+            Tr {
+                vi: "Link tải chỉ dùng được trong 60 phút. Về trang chủ, dán lại link bài đăng để lấy link mới.",
+                en: "Download links work for 60 minutes. Go to the home page and paste the post link again to get a new one.",
+            },
         ),
         ErrorCode::InvalidToken => (
-            "Link tải không hợp lệ",
-            "Link có thể đã bị cắt mất một phần. Về trang chủ, dán lại link bài đăng để lấy link mới.",
+            Tr {
+                vi: "Link tải không hợp lệ",
+                en: "This download link is not valid",
+            },
+            Tr {
+                vi: "Link có thể đã bị cắt mất một phần. Về trang chủ, dán lại link bài đăng để lấy link mới.",
+                en: "Part of the link may be missing. Go to the home page and paste the post link again to get a new one.",
+            },
         ),
         ErrorCode::TooManyDownloads => (
-            "Đang tải nhiều file cùng lúc",
-            "Chờ các file đang tải xong rồi thử lại.",
+            Tr {
+                vi: "Đang tải nhiều file cùng lúc",
+                en: "Too many downloads at once",
+            },
+            Tr {
+                vi: "Chờ các file đang tải xong rồi thử lại.",
+                en: "Wait for the current downloads to finish, then try again.",
+            },
         ),
         ErrorCode::TooLarge => (
-            "File quá lớn",
-            "File này vượt giới hạn dung lượng của PasteGo. Thử chọn chất lượng thấp hơn.",
+            Tr {
+                vi: "File quá lớn",
+                en: "The file is too large",
+            },
+            Tr {
+                vi: "File này vượt giới hạn dung lượng của PasteGo. Thử chọn chất lượng thấp hơn.",
+                en: "This file is over PasteGo's size limit. Try a lower quality.",
+            },
         ),
         ErrorCode::Busy | ErrorCode::RateLimited => (
-            "Máy chủ đang bận",
-            "Thử lại sau ít phút, hoặc chọn bản không phải HD.",
+            Tr {
+                vi: "Máy chủ đang bận",
+                en: "The server is busy",
+            },
+            Tr {
+                vi: "Thử lại sau ít phút, hoặc chọn bản không phải HD.",
+                en: "Try again in a few minutes, or pick a version that is not HD.",
+            },
         ),
-        other => (
-            other.user_message(),
-            "Về trang chủ, dán lại link bài đăng rồi thử lại.",
-        ),
-    }
+        other => {
+            return (other.user_message(lang), retry_home.get(lang));
+        }
+    };
+    (heading.get(lang), advice.get(lang))
 }
 
 /// `GET /static/{file}` — hashed files, cached forever by browsers.

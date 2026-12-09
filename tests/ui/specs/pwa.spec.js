@@ -15,7 +15,7 @@ test('installs and serves the offline page without network', async ({ page, cont
 
   await context.setOffline(true);
   await page.goto('/khong-co-mang');
-  await expect(page.locator('h1')).toHaveText('Bạn đang không có mạng');
+  await expect(page.locator('h1')).toHaveText('Bạn đang không có mạng · You are offline');
   await context.setOffline(false);
   await checkCsp();
 });

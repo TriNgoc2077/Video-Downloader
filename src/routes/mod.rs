@@ -12,17 +12,18 @@ use axum::http::Uri;
 use axum::response::{IntoResponse, Response};
 
 use crate::error::{AppError, ErrorCode};
+use crate::i18n::Lang;
 
 /// Any path that matches no route.
 ///
 /// Machine paths (`/api/…`, `/dl/…`, `/zip/…`) keep the JSON `NOT_FOUND`
 /// error that scripts expect; everything else is a page a person may have
 /// typed, so it gets the HTML 404 page.
-pub async fn not_found(uri: Uri) -> Response {
+pub async fn not_found(lang: Lang, uri: Uri) -> Response {
     if is_machine_path(uri.path()) {
         AppError::new(ErrorCode::NotFound).into_response()
     } else {
-        pages::not_found_page()
+        pages::not_found_page(lang)
     }
 }
 

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="{{ layout.lang.code() }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,14 +12,14 @@
 <link rel="canonical" href="{{ seo.canonical }}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="PasteGo">
-<meta property="og:locale" content="vi_VN">
+<meta property="og:locale" content="{{ layout.t.og_locale }}">
 <meta property="og:title" content="{{ layout.title }}">
 <meta property="og:description" content="{{ layout.description }}">
 <meta property="og:url" content="{{ seo.canonical }}">
 <meta property="og:image" content="{{ seo.og_image }}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="PasteGo: Dán link, lưu video.">
+<meta property="og:image:alt" content="{{ layout.t.og_image_alt }}">
 <meta name="twitter:card" content="summary_large_image">
 {%- for block in seo.jsonld %}
 <script type="application/ld+json">{{ block|safe }}</script>
@@ -41,7 +41,7 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="/" aria-label="PasteGo, về trang chủ">
+    <a class="brand" href="/" aria-label="{{ layout.t.brand_label }}">
       <svg viewBox="0 0 32 32" aria-hidden="true">
         <defs><linearGradient id="logo-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6a2bf0"/><stop offset="1" stop-color="#1a6fe0"/></linearGradient></defs>
         <rect x="3" y="5" width="22" height="24" rx="6" fill="url(#logo-grad)"/>
@@ -52,8 +52,13 @@
       PasteGo
     </a>
     <div class="top-actions">
-      <a class="top-link install-link" href="/huong-dan-cai-dat">Cài lên điện thoại</a>
-      <button class="theme-toggle" type="button" aria-pressed="false" aria-label="Giao diện tối" title="Đổi giao diện sáng / tối">
+      <a class="top-link install-link" href="/huong-dan-cai-dat" aria-label="{{ layout.t.install_link }}"><span class="label-long">{{ layout.t.install_link }}</span><span class="label-short">{{ layout.t.install_link_short }}</span></a>
+      {#- A plain link (works without JavaScript): /lang/… sets the cookie and comes back here. #}
+      <nav class="lang-switch" aria-label="{{ layout.t.lang_label }}">
+        <a href="/lang/en?next={{ layout.path }}" hreflang="en"{% if layout.lang.is_en() %} aria-current="true"{% endif %}>EN</a>
+        <a href="/lang/vi?next={{ layout.path }}" hreflang="vi"{% if !layout.lang.is_en() %} aria-current="true"{% endif %}>VI</a>
+      </nav>
+      <button class="theme-toggle" type="button" aria-pressed="false" aria-label="{{ layout.t.theme_label }}" title="{{ layout.t.theme_title }}">
         <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
         <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
       </button>
@@ -62,8 +67,8 @@
 
   <main id="main">
 {%- if let Some(name) = layout.crumb %}
-    <nav class="crumbs" aria-label="Vị trí trang">
-      <ol><li><a href="/">Trang chủ</a></li><li aria-current="page">{{ name }}</li></ol>
+    <nav class="crumbs" aria-label="{{ layout.t.crumbs_label }}">
+      <ol><li><a href="/">{{ layout.home_name }}</a></li><li aria-current="page">{{ name }}</li></ol>
     </nav>
 {%- endif %}
 {% block content %}{% endblock %}
@@ -71,7 +76,7 @@
 
   <footer class="foot">
     {%- if !layout.footer.is_empty() %}
-    <nav class="foot-nav" aria-label="Liên kết cuối trang">
+    <nav class="foot-nav" aria-label="{{ layout.t.footer_label }}">
       {%- for column in layout.footer %}
       <div class="foot-col">
         <p class="foot-title">{{ column.title }}</p>
@@ -84,8 +89,8 @@
       {%- endfor %}
     </nav>
     {%- endif %}
-    <p>PasteGo chỉ tải nội dung công khai. Hãy tôn trọng quyền của người đăng.</p>
-    <p class="foot-note">PasteGo là dịch vụ độc lập, không liên kết với Meta, TikTok / ByteDance, YouTube / Google hay X Corp. Các tên này là nhãn hiệu của chủ sở hữu.</p>
+    <p>{{ layout.t.foot_public }}</p>
+    <p class="foot-note">{{ layout.t.foot_note }}</p>
   </footer>
 </div>
 </body>

@@ -3,7 +3,10 @@
 {#- The procedure promised here is implemented by src/takedown.rs (list file,
     re-read every minute) and the 451 answer of /api/resolve. #}
 {% block content %}
-    <article class="guide legal">
+    {%- if layout.lang.is_en() %}
+    <p class="lang-note" lang="en">{{ layout.t.legal_vi_only }}</p>
+    {%- endif %}
+    <article class="guide legal" lang="vi">
       <h1 class="display guide-title">Bản quyền và yêu cầu gỡ nội dung</h1>
       <p class="updated">Cập nhật lần cuối: {{ legal.updated }}</p>
       <p class="lede">PasteGo tôn trọng quyền của người sáng tạo. Nếu bạn là chủ sở hữu bản quyền của một bài đăng và không muốn nó được tải qua PasteGo, hãy gửi yêu cầu theo hướng dẫn dưới đây.</p>

@@ -2,7 +2,10 @@
 
 {#- No form on purpose: an email address needs no backend and draws less spam. #}
 {% block content %}
-    <article class="guide legal">
+    {%- if layout.lang.is_en() %}
+    <p class="lang-note" lang="en">{{ layout.t.legal_vi_only }}</p>
+    {%- endif %}
+    <article class="guide legal" lang="vi">
       <h1 class="display guide-title">Liên hệ</h1>
       <p class="updated">Cập nhật lần cuối: {{ legal.updated }}</p>
       <p class="lede">PasteGo nhận liên hệ qua email. Không có biểu mẫu hay số điện thoại.</p>

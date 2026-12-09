@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 
 {% block content %}
-    <article class="guide legal">
+    {%- if layout.lang.is_en() %}
+    <p class="lang-note" lang="en">{{ layout.t.legal_vi_only }}</p>
+    {%- endif %}
+    <article class="guide legal" lang="vi">
       <h1 class="display guide-title">Điều khoản sử dụng</h1>
       <p class="updated">Cập nhật lần cuối: {{ legal.updated }}</p>
       <p class="lede">PasteGo giúp bạn lưu video, ảnh và nhạc từ bài đăng công khai trên TikTok, Instagram và Facebook về máy. Dùng PasteGo nghĩa là bạn đồng ý với các điều khoản dưới đây.</p>

@@ -588,11 +588,12 @@ window.addEventListener('hashchange', openLinkedAnswer);
     ].filter(Boolean).join(', ');
   }
 
-  const numberVi = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
+  // 1,5 MB in Vietnamese, 1.5 MB in English (the page's <html lang>).
+  const numberFmt = new Intl.NumberFormat(document.documentElement.lang === 'en' ? 'en-US' : 'vi-VN', { maximumFractionDigits: 1 });
   function formatSize(bytes) {
     if (!bytes) return '';
     if (bytes < 1_000_000) return `${Math.max(1, Math.round(bytes / 1000))} KB`;
-    return `${numberVi.format(bytes / 1_000_000)} MB`;
+    return `${numberFmt.format(bytes / 1_000_000)} MB`;
   }
 
   function formatDuration(seconds) {

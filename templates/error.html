@@ -6,8 +6,8 @@
       <h1>{{ heading }}</h1>
       <p class="oops-msg">{{ message }}</p>
       {%- if let Some(more) = more %}
-      <p class="oops-more"><a href="{{ more }}">Vì sao, và cách khắc phục</a></p>
+      <p class="oops-more"><a href="{{ more }}">{{ layout.t.error_more }}</a></p>
       {%- endif %}
-      <a class="btn btn-primary" href="/">Về trang chủ</a>
+      <a class="btn btn-primary" href="/">{{ layout.t.error_home }}</a>
     </section>
 {% endblock %}

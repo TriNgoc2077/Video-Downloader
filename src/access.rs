@@ -95,7 +95,7 @@ fn same_secret(a: &[u8], b: &[u8]) -> bool {
 
 /// The value of cookie `name` in the request, if any.
 /// `Cookie: a=1; pg_access=…; b=2` → `Some("…")`.
-fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
+pub(crate) fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
     headers
         .get_all(header::COOKIE)
         .iter()

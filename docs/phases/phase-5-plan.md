@@ -12,7 +12,7 @@
 | 3 | **M31 — X** (Threads bỏ: không công cụ nào hỗ trợ, bạn không dùng) | xong 2026-12-09 (§4). Trên Render: bài thường tải được, bài bị đánh dấu nhạy cảm thì không (cần đăng nhập, không làm cookies) |
 | 4 | **M32 — Nút xoá ô nhập** | xong 2026-12-09 |
 | 5 | **M33 — Trang riêng YouTube và X** (tiếng Việt) | xong 2026-12-09 |
-| 6 | **M34 — Khung song ngữ + chữ ngắn** (nút `EN \| VI`) | thiết kế §5 đã chốt |
+| 6 | **M34 — Khung song ngữ + chữ ngắn** (nút `EN \| VI`) | xong 2026-12-09 |
 | 7 | **M35 — Bản tiếng Anh của nội dung dài** (trang nền tảng, FAQ, hướng dẫn cài) | thiết kế §5 đã chốt |
 
 Link mẫu bạn gửi (2026-12-09):
@@ -233,6 +233,12 @@ Link mẫu bạn gửi (2026-12-09):
 
 **Test**: Rust: chọn ngôn ngữ (cookie, `Accept-Language` `vi-VN`, `en-US,vi;q=0.8`, không có, rỗng, cookie lạ); giới hạn độ dài + không trùng của tiêu đề / mô tả chạy cho **từng ngôn ngữ** (`seo_test.rs`); `static/*.js` không có chữ tiếng Việt ngoài comment (hiện đúng như vậy: mọi chữ hiển thị lấy từ `pg-text`), `/lang/*` đặt cookie + chặn `next` ra ngoài (`//evil.com`, `https://…`, `/\evil.com`), mỗi trang render đủ hai bản và bản tiếng Anh có `lang="en"`, câu lỗi API theo cookie, `Vary`. Playwright: bấm `EN` → chữ trên trang đổi, vẫn ở trang cũ, ô nhập / thông báo lỗi tiếng Anh; bấm `VI` trở lại.
 
+**Đã làm khác thiết kế (M34):**
+- `Secure` trên cookie `pg_lang` chỉ khi `PUBLIC_BASE_URL` là https (Render có; server test http thì không).
+- Dưới 480 px chỉ hiện nút của ngôn ngữ còn lại (`EN` khi đang tiếng Việt), link cài app dùng nhãn ngắn "Cài app" / "Install": header 360 px tràn 30–90 px nếu để đủ.
+- Link `EN` / `VI` không có `lang=…` (font `system-ui` đổi theo `lang`, chữ bị lệch kiểu).
+- Không làm `locales/`: chữ ngắn nằm trong `src/text.rs` (struct, thiếu bản dịch = lỗi biên dịch).
+
 ### 5.6 M35 — Nội dung dài tiếng Anh
 
 - Template tiếng Anh riêng cho: trang chủ, hướng dẫn cài, FAQ, 5 trang nền tảng (`templates/en/…`). Cùng `id` cho các mục hỏi đáp (`#link-het-han`…) để link từ trang lỗi dùng chung được.
@@ -257,7 +263,7 @@ Cần để ý khi review (chưa test nào nói tới): (1) bấm ✕ trong lúc
 - [x] **M33 — Trang YouTube, X** (`src/site.rs`, `src/routes/pages.rs`, `src/routes/mod.rs`, `templates/landing/{youtube,x}.html`, các trang landing khác, `templates/home.html`, `templates/base.html`, `tests/landing_test.rs`)
   - Hằng `site::YOUTUBE = "/tai-video-youtube"`, `site::X = "/tai-video-x"`, hai mục `Page` nhóm `Platforms`; struct `YouTubePage`, `XPage`; nhánh trong `render_site_page`.
   - Test: mỗi trang trả 200, có `<h1>` riêng, ô nhập với ví dụ đúng nền tảng, nằm trong footer của mọi trang và trong sitemap; mục "Tải từ nền tảng khác" của mỗi trang nền tảng liệt kê đủ 4 trang kia.
-- [ ] **M34 — Khung song ngữ** (`src/i18n.rs` mới, `src/site.rs`, `src/error.rs`, `src/routes/{pages,api,download,mod}.rs`, `src/page_cache.rs`, mọi template, `static/app.js`, `tests/i18n_test.rs` mới, `tests/seo_test.rs`, `tests/ui/specs/lang.spec.js` mới)
+- [x] **M34 — Khung song ngữ** (`src/i18n.rs` mới, `src/site.rs`, `src/error.rs`, `src/routes/{pages,api,download,mod}.rs`, `src/page_cache.rs`, mọi template, `static/app.js`, `tests/i18n_test.rs` mới, `tests/seo_test.rs`, `tests/ui/specs/lang.spec.js` mới)
   - `pub enum Lang { Vi, En }`, `Lang::from_headers(&HeaderMap) -> Lang` (cookie `pg_lang` → `Accept-Language` → `Vi`), `Lang::code() -> &'static str`, `Lang::text() -> &'static Text`; `GET /lang/{vi|en}?next=` → `303` + `Set-Cookie: pg_lang=…; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`; `safe_next(&str) -> &str`.
   - `Page` có `name` / `title` / `description` kiểu `Tr` (`vi`, `en`); `ErrorCode::user_message(self, Lang)`; `PageCache` khoá `(path, Lang)`; `Vary: Cookie, Accept-Language` + `Content-Language` trên trang và JSON lỗi.
   - Test: các trường hợp chọn ngôn ngữ + điểm 3; `next` (`/tai-video-x` giữ, `//evil.com`, `https://evil.com`, `/\evil.com`, rỗng → `/`; điểm 2); mỗi trang có `lang="en"` khi cookie `en`; điểm 4; câu lỗi API tiếng Anh với cookie `en`; điểm 5; độ dài / không trùng tiêu đề theo từng ngôn ngữ. Playwright: bấm `EN` → `html[lang=en]`, nút "Paste", vẫn ở trang cũ; lỗi "no link" tiếng Anh; bấm `VI` trở lại.

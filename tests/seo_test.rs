@@ -10,6 +10,7 @@ use axum::http::{Request, StatusCode, header};
 use axum::response::Response;
 use http_body_util::BodyExt;
 use pastego::config::Config;
+use pastego::i18n::Lang;
 use pastego::site::{self, PAGES};
 use pastego::{AppState, build_app};
 use tower::ServiceExt;
@@ -78,103 +79,122 @@ fn unescape(text: &str) -> String {
 #[tokio::test]
 async fn every_site_page_has_its_title_description_and_one_h1() {
     let app = app_with(BASE);
-    let mut titles = HashSet::new();
-    let mut descriptions = HashSet::new();
-    for page in PAGES {
-        let response = get_from(&app, page.path, &[]).await;
-        assert_eq!(response.status(), StatusCode::OK, "{}", page.path);
-        let html = text(response).await;
+    for lang in Lang::ALL {
+        let cookie = format!("pg_lang={}", lang.code());
+        let mut titles = HashSet::new();
+        let mut descriptions = HashSet::new();
+        for page in PAGES {
+            let response = get_from(&app, page.path, &[("cookie", &cookie)]).await;
+            assert_eq!(response.status(), StatusCode::OK, "{}", page.path);
+            let html = text(response).await;
+            assert!(
+                html.starts_with(&format!("<!doctype html>\n<html lang=\"{}\">", lang.code())),
+                "{}",
+                page.path
+            );
 
-        let title = unescape(between(&html, "<title>", "</title>").unwrap());
-        assert_eq!(title, page.title, "{}", page.path);
-        let description = unescape(meta(&html, "name", "description").unwrap());
-        assert_eq!(description, page.description, "{}", page.path);
+            let title = unescape(between(&html, "<title>", "</title>").unwrap());
+            assert_eq!(title, page.title.get(lang), "{}", page.path);
+            let description = unescape(meta(&html, "name", "description").unwrap());
+            assert_eq!(description, page.description.get(lang), "{}", page.path);
 
-        // Characters, not bytes: Vietnamese marks take 2–3 bytes each.
-        let title_len = page.title.chars().count();
-        assert!(
-            title_len <= 60,
-            "{}: title is {title_len} characters",
-            page.path
-        );
-        let len = page.description.chars().count();
-        assert!(
-            (70..=160).contains(&len),
-            "{}: description is {len} characters",
-            page.path
-        );
-        assert!(titles.insert(page.title), "{}: duplicate title", page.path);
-        assert!(
-            descriptions.insert(page.description),
-            "{}: duplicate description",
-            page.path
-        );
-        assert_eq!(html.matches("<h1").count(), 1, "{}: one <h1>", page.path);
+            // Characters, not bytes: Vietnamese marks take 2–3 bytes each.
+            let title_len = page.title.get(lang).chars().count();
+            assert!(
+                title_len <= 60,
+                "{}: title is {title_len} characters",
+                page.path
+            );
+            let len = page.description.get(lang).chars().count();
+            assert!(
+                (70..=160).contains(&len),
+                "{}: description is {len} characters",
+                page.path
+            );
+            assert!(
+                titles.insert(page.title.get(lang)),
+                "{}: duplicate title",
+                page.path
+            );
+            assert!(
+                descriptions.insert(page.description.get(lang)),
+                "{}: duplicate description",
+                page.path
+            );
+            assert_eq!(html.matches("<h1").count(), 1, "{}: one <h1>", page.path);
+        }
     }
 }
 
 #[tokio::test]
 async fn indexable_pages_have_canonical_open_graph_and_json_ld() {
     let app = app_with(BASE);
-    for page in site::indexable() {
-        let html = text(get_from(&app, page.path, &[]).await).await;
-        let url = format!("{BASE}{}", page.path);
+    for (lang, locale) in [(Lang::Vi, "vi_VN"), (Lang::En, "en_US")] {
+        let cookie = format!("pg_lang={}", lang.code());
+        for page in site::indexable() {
+            let html = text(get_from(&app, page.path, &[("cookie", &cookie)]).await).await;
+            let url = format!("{BASE}{}", page.path);
 
-        let canonical = between(&html, r#"<link rel="canonical" href=""#, "\"").unwrap();
-        assert_eq!(canonical, url, "{}", page.path);
-        assert!(!html.contains("noindex"), "{}", page.path);
+            let canonical = between(&html, r#"<link rel="canonical" href=""#, "\"").unwrap();
+            assert_eq!(canonical, url, "{}", page.path);
+            assert!(!html.contains("noindex"), "{}", page.path);
 
-        assert_eq!(meta(&html, "property", "og:url"), Some(url.as_str()));
-        assert_eq!(meta(&html, "property", "og:locale"), Some("vi_VN"));
-        assert_eq!(meta(&html, "property", "og:type"), Some("website"));
-        assert_eq!(
-            meta(&html, "property", "og:title").map(unescape).as_deref(),
-            Some(page.title)
-        );
-        assert!(meta(&html, "property", "og:description").is_some());
-        assert_eq!(
-            meta(&html, "name", "twitter:card"),
-            Some("summary_large_image")
-        );
-
-        // The share image is absolute, on our own base URL, and served.
-        let image = meta(&html, "property", "og:image").unwrap();
-        let path = image.strip_prefix(BASE).expect("absolute og:image");
-        assert!(path.starts_with("/static/og-default."), "{image}");
-        let response = get_from(&app, path, &[]).await;
-        assert_eq!(response.status(), StatusCode::OK);
-        assert_eq!(header_of(&response, &header::CONTENT_TYPE), "image/png");
-
-        // Every JSON-LD block parses, and sub-pages carry a breadcrumb that
-        // matches the one shown on the page.
-        let blocks: Vec<serde_json::Value> = html
-            .split(r#"<script type="application/ld+json">"#)
-            .skip(1)
-            .map(|rest| serde_json::from_str(&rest[..rest.find("</script>").unwrap()]).unwrap())
-            .collect();
-        assert!(!blocks.is_empty(), "{}: no JSON-LD", page.path);
-        for block in &blocks {
-            assert_eq!(block["@context"], "https://schema.org");
-        }
-        if page.path == site::HOME {
-            let app_ld = &blocks[0];
-            assert_eq!(app_ld["@type"], "WebApplication");
-            assert_eq!(app_ld["url"], format!("{BASE}/"));
-            assert_eq!(app_ld["offers"]["price"], "0");
-            assert!(
-                app_ld.get("aggregateRating").is_none(),
-                "never invent ratings"
+            assert_eq!(meta(&html, "property", "og:url"), Some(url.as_str()));
+            assert_eq!(meta(&html, "property", "og:locale"), Some(locale));
+            assert_eq!(meta(&html, "property", "og:type"), Some("website"));
+            assert_eq!(
+                meta(&html, "property", "og:title").map(unescape).as_deref(),
+                Some(page.title.get(lang))
             );
-            assert!(!html.contains(r#"class="crumbs""#));
-        } else {
-            let crumbs = blocks
-                .iter()
-                .find(|b| b["@type"] == "BreadcrumbList")
-                .unwrap_or_else(|| panic!("{}: no BreadcrumbList", page.path));
-            let items = crumbs["itemListElement"].as_array().unwrap();
-            assert_eq!(items.last().unwrap()["item"], url);
-            assert_eq!(items.last().unwrap()["name"], page.name);
-            assert!(html.contains(&format!(r#"<li aria-current="page">{}</li>"#, page.name)));
+            assert!(meta(&html, "property", "og:description").is_some());
+            assert_eq!(
+                meta(&html, "name", "twitter:card"),
+                Some("summary_large_image")
+            );
+
+            // The share image is absolute, on our own base URL, and served.
+            let image = meta(&html, "property", "og:image").unwrap();
+            let path = image.strip_prefix(BASE).expect("absolute og:image");
+            assert!(path.starts_with("/static/og-default."), "{image}");
+            let response = get_from(&app, path, &[]).await;
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(header_of(&response, &header::CONTENT_TYPE), "image/png");
+
+            // Every JSON-LD block parses, and sub-pages carry a breadcrumb that
+            // matches the one shown on the page.
+            let blocks: Vec<serde_json::Value> = html
+                .split(r#"<script type="application/ld+json">"#)
+                .skip(1)
+                .map(|rest| serde_json::from_str(&rest[..rest.find("</script>").unwrap()]).unwrap())
+                .collect();
+            assert!(!blocks.is_empty(), "{}: no JSON-LD", page.path);
+            for block in &blocks {
+                assert_eq!(block["@context"], "https://schema.org");
+            }
+            if page.path == site::HOME {
+                let app_ld = &blocks[0];
+                assert_eq!(app_ld["@type"], "WebApplication");
+                assert_eq!(app_ld["url"], format!("{BASE}/"));
+                assert_eq!(app_ld["offers"]["price"], "0");
+                assert_eq!(app_ld["inLanguage"], lang.code());
+                assert!(
+                    app_ld.get("aggregateRating").is_none(),
+                    "never invent ratings"
+                );
+                assert!(!html.contains(r#"class="crumbs""#));
+            } else {
+                let crumbs = blocks
+                    .iter()
+                    .find(|b| b["@type"] == "BreadcrumbList")
+                    .unwrap_or_else(|| panic!("{}: no BreadcrumbList", page.path));
+                let items = crumbs["itemListElement"].as_array().unwrap();
+                assert_eq!(items.last().unwrap()["item"], url);
+                assert_eq!(items.last().unwrap()["name"], page.name.get(lang));
+                assert!(html.contains(&format!(
+                    r#"<li aria-current="page">{}</li>"#,
+                    page.name.get(lang)
+                )));
+            }
         }
     }
 }
@@ -248,6 +268,7 @@ fn every_hand_written_route_is_known() {
     let source = include_str!("../src/lib.rs");
     let known = [
         "/share",
+        "/lang/{code}",
         "/robots.txt",
         "/sitemap.xml",
         "/manifest.webmanifest",
@@ -347,7 +368,9 @@ async fn footer_links_only_to_pages_that_exist_and_says_we_are_independent() {
         let html = text(get_from(&app, path, &[]).await).await;
         let footer = between(&html, r#"<footer class="foot">"#, "</footer>").unwrap();
         assert!(
-            footer.contains("không liên kết với Meta, TikTok / ByteDance, YouTube / Google hay X Corp."),
+            footer.contains(
+                "không liên kết với Meta, TikTok / ByteDance, YouTube / Google hay X Corp."
+            ),
             "{path}"
         );
         for link in footer.split("href=\"").skip(1) {
@@ -394,7 +417,11 @@ async fn site_pages_carry_an_etag_and_answer_304_when_unchanged() {
 #[tokio::test]
 async fn the_cached_copy_is_what_is_served() {
     let state = AppState::new(config(BASE)).unwrap();
-    let cached = state.pages.html(site::INSTALL).unwrap().to_owned();
+    let cached = state
+        .pages
+        .html(site::INSTALL, Lang::Vi)
+        .unwrap()
+        .to_owned();
     let app = build_app(state);
     assert_eq!(text(get_from(&app, site::INSTALL, &[]).await).await, cached);
 }

@@ -8,7 +8,7 @@
       <div class="hero-copy">
         <h1 class="display landing-title">{% block h1 %}{% endblock %}</h1>
         <p class="lede">{% block lede %}{% endblock %}</p>
-        <p class="not-affiliated">PasteGo là dịch vụ độc lập, không liên kết với {% block owner %}{% endblock %}.</p>
+        <p class="not-affiliated">{{ layout.t.not_affiliated }} {% block owner %}{% endblock %}.</p>
       </div>
 
       {% include "_tool.html" %}
@@ -18,7 +18,7 @@
 {% block guide %}{% endblock %}
 
       <section class="guide-section" aria-labelledby="nen-tang-khac">
-        <h2 id="nen-tang-khac">Tải từ nền tảng khác</h2>
+        <h2 id="nen-tang-khac">{{ layout.t.other_platforms }}</h2>
         <ul class="chip-list">
 {% block others %}{% endblock %}
         </ul>

@@ -18,7 +18,10 @@ use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use sha2::{Digest, Sha256};
 
-use crate::routes::pages::{add_html_headers, html_response, render_site_page};
+use crate::i18n::Lang;
+use crate::routes::pages::{
+    add_html_headers, html_response, render_site_page, set_content_language,
+};
 use crate::site::{self, Site};
 
 /// One rendered page.
@@ -27,9 +30,9 @@ struct Cached {
     etag: HeaderValue,
 }
 
-/// All pages of [`site::PAGES`], keyed by path.
+/// All pages of [`site::PAGES`], in each language, keyed by (path, language).
 pub struct PageCache {
-    pages: HashMap<&'static str, Cached>,
+    pages: HashMap<(&'static str, Lang), Cached>,
 }
 
 impl PageCache {
@@ -42,12 +45,15 @@ impl PageCache {
     pub fn build(site: &Site) -> Self {
         let pages = site::PAGES
             .iter()
-            .map(|page| {
-                let html = render_site_page(site, page)
-                    .unwrap_or_else(|e| panic!("rendering {}: {e}", page.path));
+            .flat_map(|page| Lang::ALL.map(|lang| (page, lang)))
+            .map(|(page, lang)| {
+                let html = render_site_page(site, page, lang)
+                    .unwrap_or_else(|e| panic!("rendering {} ({lang:?}): {e}", page.path));
+                // Each language has its own tag, so a tag from the other
+                // language never gets a `304` (it is another document).
                 let etag = etag_of(html.as_bytes());
                 (
-                    page.path,
+                    (page.path, lang),
                     Cached {
                         html: Bytes::from(html),
                         etag,
@@ -60,8 +66,8 @@ impl PageCache {
 
     /// The answer for `path`: `200` with the page, or `304` when the request's
     /// `If-None-Match` already names this version. `None` if not a site page.
-    pub fn respond(&self, path: &str, request: &HeaderMap) -> Option<Response> {
-        let page = self.pages.get(path)?;
+    pub fn respond(&self, path: &str, lang: Lang, request: &HeaderMap) -> Option<Response> {
+        let page = self.pages.get(&(static_path(path)?, lang))?;
         let mut response = if matches_etag(request, &page.etag) {
             let mut response = StatusCode::NOT_MODIFIED.into_response();
             add_html_headers(response.headers_mut());
@@ -70,18 +76,27 @@ impl PageCache {
             // `Bytes` is reference-counted: cloning does not copy the page.
             html_response(StatusCode::OK, page.html.clone())
         };
-        response
-            .headers_mut()
-            .insert(header::ETAG, page.etag.clone());
+        let headers = response.headers_mut();
+        headers.insert(header::ETAG, page.etag.clone());
+        set_content_language(headers, lang);
         Some(response)
     }
 
-    /// The rendered HTML of `path` (tests).
-    pub fn html(&self, path: &str) -> Option<&str> {
+    /// The rendered HTML of `path` in `lang` (tests).
+    pub fn html(&self, path: &str, lang: Lang) -> Option<&str> {
         self.pages
-            .get(path)
+            .get(&(static_path(path)?, lang))
             .and_then(|p| std::str::from_utf8(&p.html).ok())
     }
+}
+
+/// The `&'static str` of [`site::PAGES`] equal to `path`, if any.
+///
+/// The keys hold `&'static str`; a tuple key cannot be looked up with a
+/// shorter-lived `&str` (unlike a plain `&str` key, which `HashMap::get`
+/// accepts through `Borrow`), so we find our own copy of the path first.
+fn static_path(path: &str) -> Option<&'static str> {
+    site::PAGES.iter().find(|p| p.path == path).map(|p| p.path)
 }
 
 /// `W/"<first 16 hex digits of sha256>"`.
