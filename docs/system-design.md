@@ -109,7 +109,7 @@ Một container Docker gồm: binary Rust + yt-dlp + gallery-dl + ffmpeg. Caddy 
 | `token.rs` | Mã hoá / giải mã token tải (§8) |
 | `stream.rs` | Proxy stream từ CDN → client: chuyển tiếp `Range`, `Content-Length`, đặt `Content-Disposition` |
 | `ratelimit.rs` | Giới hạn theo IP (tower_governor) + giới hạn số stream đồng thời / IP |
-| `i18n.rs` | Chuỗi giao diện theo ngôn ngữ (file `locales/vi.toml`, `locales/en.toml`) |
+| `i18n.rs`, `text.rs` | Chọn ngôn ngữ cho mỗi request, nút `/lang`, dịch lỗi JSON; chữ ngắn hai thứ tiếng (struct). Nội dung dài: `templates/en/…` (D35) |
 | `routes/pages.rs` | Các trang HTML (§10) |
 | `routes/api.rs` | `/api/resolve` |
 | `routes/download.rs` | `/dl/{token}`, `/thumb/{token}` |
@@ -381,6 +381,8 @@ Quy tắc (đã cập nhật theo Phase 0):
 | TikTok | 1080p h265 / 540p h264 | – (đã progressive) |
 
 ## 10. Đa ngôn ngữ & định tuyến trang
+
+> **Đã thay bằng D35 (2026-12-09):** trang đã khoá (D29, D30) nên không cần SEO cho bản tiếng Anh. Hai ngôn ngữ **dùng chung địa chỉ**: cookie `pg_lang` → `Accept-Language` → tiếng Việt; nút `EN | VI` (`/lang/{vi|en}?next=`); không có `/en/…`, không `hreflang`, không banner gợi ý. Phần dưới giữ lại để biết lịch sử. Chi tiết: [phase-5-plan.md §5](phases/phase-5-plan.md).
 
 **Cách hiển thị đúng ngôn ngữ theo người tìm kiếm**: mỗi ngôn ngữ có URL riêng, khai báo `hreflang`. Google sẽ tự đưa bản tiếng Việt cho người tìm bằng tiếng Việt và bản tiếng Anh cho người tìm bằng tiếng Anh. Không tự redirect theo IP/`Accept-Language` (Google khuyên không làm vì bot có thể không index được bản còn lại).
 

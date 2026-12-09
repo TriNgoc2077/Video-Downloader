@@ -2,7 +2,7 @@
 
 **Paste a link. Get the video.**
 
-PasteGo is a small, fast web app that saves videos and photos from **Instagram, Facebook, TikTok and YouTube Shorts**: paste a share link (or the whole chat message it came in), pick a quality, and the file lands on your phone. No accounts, no ads and no "please wait 30 seconds".
+PasteGo is a small, fast web app that saves videos and photos from **Instagram, Facebook, TikTok, X and YouTube Shorts**: paste a share link (or the whole chat message it came in), pick a quality, and the file lands on your phone. No accounts, no ads and no "please wait 30 seconds".
 
 It is built phone-first: it installs as a PWA, appears in Android's **Share** menu, and can save straight to your Photos.
 
@@ -16,6 +16,7 @@ It is built phone-first: it installs as a PWA, appears in Android's **Share** me
 | **Instagram** | Reels, videos, carousels (every photo and video in a post) |
 | **Facebook** | Videos and Reels, up to the best quality the post has (1440p seen) |
 | **YouTube** | Shorts and other videos up to 3 minutes, in 1080p or 720p |
+| **X (Twitter)** | Videos in every size the post has, and full-size photos |
 
 And around that:
 
@@ -23,6 +24,7 @@ And around that:
 - **HD without re-encoding.** When the best quality comes as separate picture and sound files, ffmpeg joins them on the fly (`-c copy`). It is fast, and the quality stays the original.
 - **"Download all"** for carousels, either as one ZIP or saved to Photos one by one.
 - **Nothing is stored.** Every file streams from the platform's CDN through the server to you. No disk, no database, no history.
+- **English and Vietnamese**, same addresses, with an `EN | VI` switch (a cookie remembers it; the browser language decides the first visit).
 - **Light and dark themes**, and a perfect Lighthouse score on mobile.
 
 ## How it works

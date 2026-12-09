@@ -193,6 +193,7 @@ pub async fn localize_errors(request: Request, next: Next) -> Response {
     }
     let (mut parts, _) = response.into_parts();
     parts.headers.remove(header::CONTENT_LENGTH);
+    parts.headers.remove(header::CONTENT_ENCODING); // the new body is not compressed
     Response::from_parts(parts, error::json_body(code, lang).into())
 }
 
