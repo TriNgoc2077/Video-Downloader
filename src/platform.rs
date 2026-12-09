@@ -59,6 +59,8 @@ pub enum Platform {
     Instagram,
     Facebook,
     TikTok,
+    /// Short videos only (≤ 3 minutes, M30).
+    YouTube,
 }
 
 /// What a link points to, guessed from its path. Used to choose an extractor.
@@ -100,6 +102,10 @@ const ALLOWED_HOSTS: &[(&str, Platform)] = &[
     ("m.tiktok.com", Platform::TikTok),
     ("vt.tiktok.com", Platform::TikTok),
     ("vm.tiktok.com", Platform::TikTok),
+    ("youtube.com", Platform::YouTube),
+    ("www.youtube.com", Platform::YouTube),
+    ("m.youtube.com", Platform::YouTube),
+    ("youtu.be", Platform::YouTube),
 ];
 
 /// Query parameters worth keeping; everything else (`igsh`, `_r`, `_t`,
@@ -280,6 +286,20 @@ fn normalize_url(mut url: Url) -> Result<NormalizedUrl, AppError> {
         return Err(invalid(format!("explicit port in {url}")));
     }
 
+    // YouTube has many spellings of one video (`/shorts/ID`, `youtu.be/ID`,
+    // `watch?v=ID&list=…`): rebuild the one canonical link from the id.
+    if platform == Platform::YouTube {
+        let id = youtube_video_id(&url, &host)
+            .ok_or_else(|| unsupported(format!("no YouTube video id in {url}")))?;
+        let url = Url::parse(&format!("https://www.youtube.com/watch?v={id}"))
+            .map_err(|e| invalid(format!("YouTube id {id:?}: {e}")))?;
+        return Ok(NormalizedUrl {
+            url,
+            platform,
+            kind: UrlKind::Video,
+        });
+    }
+
     // From here on we only modify the URL; it is already known to be safe.
     // Changing http -> https is always allowed by the url crate, so the result is ignored.
     let _ = url.set_scheme("https");
@@ -300,6 +320,32 @@ fn normalize_url(mut url: Url) -> Result<NormalizedUrl, AppError> {
     })
 }
 
+/// The 11-character video id of a YouTube link, or `None` for anything that
+/// is not one video (channels, playlists, search…).
+fn youtube_video_id(url: &Url, host: &str) -> Option<String> {
+    let segments: Vec<&str> = url
+        .path_segments()
+        .map(|parts| parts.filter(|s| !s.is_empty()).collect())
+        .unwrap_or_default();
+    let id = match segments.as_slice() {
+        [id, ..] if host == "youtu.be" => id.to_string(),
+        ["shorts" | "embed" | "live", id, ..] => id.to_string(),
+        ["watch"] => url
+            .query_pairs()
+            .find(|(name, _)| name == "v")
+            .map(|(_, value)| value.into_owned())?,
+        _ => return None,
+    };
+    let valid = id.len() == YOUTUBE_ID_LEN
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
+    valid.then_some(id)
+}
+
+/// YouTube video ids are 11 characters of `A–Z a–z 0–9 - _`.
+const YOUTUBE_ID_LEN: usize = 11;
+
 /// One host per platform, so that the same post always gives the same URL
 /// (= the same cache key). Short-link hosts are left alone.
 /// `m.tiktok.com` stays only for its old `/v/<id>.html` links; yt-dlp does
@@ -312,6 +358,7 @@ fn canonical_host<'a>(platform: Platform, host: &'a str, path: &str) -> &'a str 
         (Platform::Facebook, "fb.watch") => host,
         (Platform::Facebook, _) => "www.facebook.com",
         (Platform::Instagram, _) => "www.instagram.com",
+        (Platform::YouTube, _) => "www.youtube.com",
     }
 }
 
@@ -319,6 +366,7 @@ fn canonical_host<'a>(platform: Platform, host: &'a str, path: &str) -> &'a str 
 fn clean_query(url: &mut Url, platform: Platform) {
     let kept_names: &[&str] = match platform {
         Platform::Facebook => FACEBOOK_KEPT_PARAMS,
+        Platform::YouTube => &["v"],
         Platform::Instagram | Platform::TikTok => &[],
     };
     let kept: Vec<(String, String)> = url
@@ -370,6 +418,8 @@ fn classify(url: &Url, platform: Platform) -> UrlKind {
             ["stories", _, _, ..] => UrlKind::Post,
             _ => UrlKind::Unknown,
         },
+        // Only reached through `normalize_url`, which returns YouTube early.
+        Platform::YouTube => UrlKind::Video,
         Platform::Facebook => match segments.as_slice() {
             _ if host == "fb.watch" => UrlKind::ShortLink,
             ["share", ..] => UrlKind::ShortLink,
@@ -521,7 +571,7 @@ mod tests {
     use std::collections::HashMap;
     use std::sync::Mutex;
 
-    use Platform::{Facebook, Instagram, TikTok};
+    use Platform::{Facebook, Instagram, TikTok, YouTube};
     use UrlKind::{Photo, Post, ShortLink, Unknown, Video};
 
     /// What `normalize` should produce for one input.
@@ -531,6 +581,8 @@ mod tests {
     }
     use Expect::Err as Rejected;
     use Expect::Ok as Accepted;
+
+    const YT_WATCH: &str = "https://www.youtube.com/watch?v=iUhKSn4tEgk";
 
     #[test]
     fn normalize_table() {
@@ -685,9 +737,66 @@ mod tests {
                 "https://www.tiktok.com/t/ZT8abc/",
                 Accepted("https://www.tiktok.com/t/ZT8abc/", TikTok, ShortLink),
             ),
-            // --- Wrong domain / look-alikes ---
+            // --- YouTube (M30): every video link becomes watch?v=<id> ---
+            (
+                "https://youtube.com/shorts/iUhKSn4tEgk?si=abcdEFGHijklMNOP",
+                Accepted(YT_WATCH, YouTube, Video),
+            ),
+            (
+                "https://www.youtube.com/shorts/iUhKSn4tEgk/",
+                Accepted(YT_WATCH, YouTube, Video),
+            ),
+            (
+                "https://m.youtube.com/shorts/iUhKSn4tEgk",
+                Accepted(YT_WATCH, YouTube, Video),
+            ),
+            (
+                "https://youtu.be/iUhKSn4tEgk?si=abc&t=3",
+                Accepted(YT_WATCH, YouTube, Video),
+            ),
+            (
+                "https://www.youtube.com/watch?v=iUhKSn4tEgk&list=PL1&index=2&pp=x",
+                Accepted(YT_WATCH, YouTube, Video),
+            ),
+            (
+                "youtube.com/watch?feature=share&v=iUhKSn4tEgk",
+                Accepted(YT_WATCH, YouTube, Video),
+            ),
+            (
+                "https://www.youtube.com/embed/iUhKSn4tEgk",
+                Accepted(YT_WATCH, YouTube, Video),
+            ),
+            (
+                "https://www.youtube.com/live/iUhKSn4tEgk?feature=shared",
+                Accepted(YT_WATCH, YouTube, Video),
+            ),
+            (
+                "https://www.youtube.com/@SomeChannel",
+                Rejected(ErrorCode::UnsupportedPlatform),
+            ),
+            (
+                "https://www.youtube.com/playlist?list=PL1",
+                Rejected(ErrorCode::UnsupportedPlatform),
+            ),
             (
                 "https://www.youtube.com/watch?v=x",
+                Rejected(ErrorCode::UnsupportedPlatform),
+            ),
+            (
+                "https://youtu.be/iUhKSn4tEgk%2F..%2Fx",
+                Rejected(ErrorCode::UnsupportedPlatform),
+            ),
+            (
+                "https://music.youtube.com/watch?v=iUhKSn4tEgk",
+                Rejected(ErrorCode::UnsupportedPlatform),
+            ),
+            // --- Wrong domain / look-alikes ---
+            (
+                "https://vimeo.com/123456",
+                Rejected(ErrorCode::UnsupportedPlatform),
+            ),
+            (
+                "https://youtube.com.evil.com/watch?v=iUhKSn4tEgk",
                 Rejected(ErrorCode::UnsupportedPlatform),
             ),
             (

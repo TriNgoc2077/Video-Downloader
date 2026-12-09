@@ -20,6 +20,10 @@ if ! command -v ffmpeg >/dev/null 2>&1; then
   echo "WARNING: ffmpeg not found on PATH (needed for HD downloads). Install it, e.g. 'sudo apt install ffmpeg'." >&2
 fi
 
+if ! command -v deno >/dev/null 2>&1; then
+  echo "NOTE: deno not found on PATH. YouTube still works but is throttled (see https://deno.com)." >&2
+fi
+
 if [ ! -f .env ]; then
   cp .env.example .env
   echo "Created .env from .env.example"

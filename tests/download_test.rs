@@ -547,7 +547,9 @@ fn stream_types(mp4: &[u8]) -> Vec<String> {
         .stdout(Stdio::piped())
         .spawn()
         .expect("ffprobe installed");
-    child.stdin.take().unwrap().write_all(mp4).unwrap();
+    // ffprobe may stop reading once it has seen the streams (big files):
+    // a broken pipe here is fine.
+    let _ = child.stdin.take().unwrap().write_all(mp4);
     let out = child.wait_with_output().unwrap();
     String::from_utf8(out.stdout)
         .unwrap()
@@ -864,4 +866,160 @@ async fn too_many_downloads_page_keeps_retry_after() {
     assert!(header_of(&response, header::RETRY_AFTER).is_some());
     let html = String::from_utf8(body_bytes(response).await.unwrap()).unwrap();
     assert!(html.contains("Đang tải nhiều file cùng lúc"));
+}
+
+// ------------------------------------------------------------ chunked mux (M30)
+
+/// A fake CDN for one file that honours `Range: bytes=a-b` like YouTube's,
+/// remembers every `Range` it was asked for, and can refuse the `fail_at`-th
+/// request (counting from 0) with a 403.
+#[derive(Clone)]
+struct RangeCdn {
+    file: Arc<Vec<u8>>,
+    ranges: Arc<std::sync::Mutex<Vec<String>>>,
+    fail_at: Option<usize>,
+}
+
+impl RangeCdn {
+    fn new(file: Vec<u8>, fail_at: Option<usize>) -> Self {
+        Self {
+            file: Arc::new(file),
+            ranges: Arc::default(),
+            fail_at,
+        }
+    }
+
+    fn ranges(&self) -> Vec<String> {
+        self.ranges.lock().unwrap().clone()
+    }
+}
+
+impl wiremock::Respond for RangeCdn {
+    fn respond(&self, request: &wiremock::Request) -> ResponseTemplate {
+        let range = request
+            .headers
+            .get("range")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_string();
+        let mut ranges = self.ranges.lock().unwrap();
+        ranges.push(range.clone());
+        if self.fail_at == Some(ranges.len() - 1) {
+            return ResponseTemplate::new(403);
+        }
+        let Some((start, end)) = range
+            .strip_prefix("bytes=")
+            .and_then(|r| r.split_once('-'))
+            .and_then(|(a, b)| Some((a.parse::<usize>().ok()?, b.parse::<usize>().ok()?)))
+        else {
+            return ResponseTemplate::new(200).set_body_bytes(self.file.to_vec());
+        };
+        let len = self.file.len();
+        if start >= len {
+            return ResponseTemplate::new(416)
+                .insert_header("Content-Range", format!("bytes */{len}"));
+        }
+        let end = end.min(len - 1);
+        ResponseTemplate::new(206)
+            .insert_header("Content-Range", format!("bytes {start}-{end}/{len}"))
+            .set_body_bytes(self.file[start..=end].to_vec())
+    }
+}
+
+/// Serve `cdn` as the video and the sample sound as the audio of `prefix`;
+/// the streamer fetches inputs in chunks of `chunk` bytes.
+async fn chunked_setup(prefix: &str, cdn: RangeCdn, chunk: u64) -> (MockServer, AppState, String) {
+    let server = MockServer::start().await;
+    Mock::given(path(format!("/{prefix}/video.mp4")))
+        .respond_with(cdn)
+        .mount(&server)
+        .await;
+    Mock::given(path(format!("/{prefix}/audio.m4a")))
+        .respond_with(ResponseTemplate::new(200).set_body_bytes(samples()[1].1.clone()))
+        .mount(&server)
+        .await;
+    let state = state_with(Config::default(), |streamer| {
+        streamer.chunk_bytes_for_tests = Some(chunk);
+    });
+    let url = file_url(&state, muxed(&server, prefix), "short - 1080p.mp4");
+    (server, state, url)
+}
+
+/// YouTube's CDN serves a whole-file request slowly and resets it after a
+/// while; 10 MB `Range` requests come at full speed (what yt-dlp does).
+#[tokio::test]
+async fn chunked_mux_fetches_the_video_in_ranges() {
+    let video = samples()[1].0.clone();
+    let len = video.len() as u64;
+    let chunk = len / 3 + 1; // three requests
+    let cdn = RangeCdn::new(video, None);
+    let (_server, state, url) = chunked_setup("chunked-ok", cdn.clone(), chunk).await;
+
+    let response = get(&build_app(state), &url, &[]).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let mp4 = body_bytes(response).await.unwrap();
+    assert_eq!(stream_types(&mp4), ["video", "audio"]);
+    assert_eq!(
+        cdn.ranges(),
+        [
+            format!("bytes=0-{}", chunk - 1),
+            format!("bytes={}-{}", chunk, 2 * chunk - 1),
+            format!("bytes={}-{}", 2 * chunk, 3 * chunk - 1),
+        ],
+        "file of {len} bytes"
+    );
+}
+
+/// A refused chunk midway must not end like a finished (shorter) video.
+#[tokio::test]
+async fn chunked_mux_with_a_refused_chunk_ends_with_an_error() {
+    let video = samples()[1].0.clone();
+    let chunk = video.len() as u64 / 3 + 1;
+    let cdn = RangeCdn::new(video, Some(1)); // the 2nd range gets a 403
+    let (_server, state, url) = chunked_setup("chunked-403", cdn, chunk).await;
+
+    let response = get(&build_app(state), &url, &[]).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert!(
+        body_bytes(response).await.is_err(),
+        "truncated HD file ended cleanly"
+    );
+}
+
+/// The first chunk refused: a proper error before any header is sent.
+#[tokio::test]
+async fn chunked_mux_with_the_first_chunk_refused_is_blocked() {
+    let video = samples()[1].0.clone();
+    let chunk = video.len() as u64 / 3 + 1;
+    let cdn = RangeCdn::new(video, Some(0));
+    let (_server, state, url) = chunked_setup("chunked-first-403", cdn, chunk).await;
+
+    let response = get(&build_app(state), &url, &[]).await;
+    assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(error_code(response).await, "UPSTREAM_BLOCKED");
+}
+
+/// The worst case: the CDN refuses a chunk that starts exactly on an mp4
+/// fragment boundary. ffmpeg then sees a clean end of its input and exits
+/// *successfully* with half a video; only the feeder knows it failed.
+#[tokio::test]
+async fn chunked_mux_cut_on_a_fragment_boundary_ends_with_an_error() {
+    let video = samples()[1].0.clone();
+    // Offset of the 2nd `moof` box (its 4-byte size comes before the name).
+    let boundary = video
+        .windows(4)
+        .enumerate()
+        .filter(|(_, w)| w == b"moof")
+        .map(|(i, _)| i - 4)
+        .nth(1)
+        .expect("sample has several fragments");
+    let cdn = RangeCdn::new(video, Some(1)); // the 2nd range gets a 403
+    let (_server, state, url) = chunked_setup("chunked-boundary", cdn, boundary as u64).await;
+
+    let response = get(&build_app(state), &url, &[]).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert!(
+        body_bytes(response).await.is_err(),
+        "a video cut on a fragment boundary ended cleanly"
+    );
 }

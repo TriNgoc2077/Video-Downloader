@@ -7,8 +7,8 @@
 
 | Thứ tự | Việc | Trạng thái |
 |---|---|---|
-| 1 | **M29 — Cập nhật yt-dlp / gallery-dl bằng Dependabot** | đang làm |
-| 2 | YouTube **Shorts** (không làm video dài). Thử trên Render trước; nếu IP bị chặn thì làm chế độ cookies (tài khoản phụ), proxy là phương án cuối | chưa bàn chi tiết |
+| 1 | **M29 — Cập nhật yt-dlp / gallery-dl bằng Dependabot** | xong 2026-12-09 (PR #1 đầu tiên: yt-dlp 2026.12.6, gallery-dl 1.32.22, tools-check ✅) |
+| 2 | **M30 — YouTube Shorts** (video ≤ 3 phút). Nếu IP Render bị chặn thì làm chế độ cookies (tài khoản phụ), proxy là phương án cuối | xong ở local 2026-12-09, chờ thử trên Render |
 | 3 | X và Threads (bạn ít dùng; Threads làm theo tài liệu, có lỗi xử lý sau) | chưa bàn chi tiết |
 | 4 | Tiếng Anh **và** tiếng Việt, có nút chuyển (bạn thích tiếng Anh; bạn bè, người thân có thể dùng) | chưa bàn chi tiết |
 
@@ -47,9 +47,41 @@ Link mẫu bạn gửi (2026-12-09):
   - `docs/PLAN.md`: sửa dòng trạng thái, mục tiêu (§1) cho khớp D29, ngày cập nhật; thêm **D31**; Phase 5 trỏ về file này.
   - `docs/ops/deploy-render.md`: mục "Cập nhật yt-dlp".
   - Ghi chú học `docs/learn-rust/phase-5/m29-dependabot.md` + dòng trong `docs/learn-rust/README.md`.
-- [ ] **Task 4 — Commit, hỏi bạn rồi push**; kiểm trên GitHub tab *Insights → Dependency graph → Dependabot* rằng Dependabot đọc được `requirements.txt`.
+- [x] **Task 4 — Commit, hỏi bạn rồi push**; kiểm trên GitHub tab *Insights → Dependency graph → Dependabot* rằng Dependabot đọc được `requirements.txt`.
 
 ### Điều cần để ý khi review
 - Dependabot giữ nguyên extra `[default]` trong `yt-dlp[default]==…` khi nâng phiên bản.
 - Workflow không chạy cho PR chỉ sửa tài liệu (lọc `paths`).
 - Log phiên bản không lộ đường dẫn cấu hình ra ngoài (chỉ trong log server, như cảnh báo cũ).
+
+## 3. M30 — YouTube Shorts (D32)
+
+**Thử ở máy nhà (2026-12-09, yt-dlp 2026.12.06), 2 link bạn gửi:**
+- Phân tích được, 1080×1920, 64 s và 133 s. Thumbnail ở `i.ytimg.com`.
+- **Không có file nào sẵn cả hình và tiếng**: luôn phải ghép bằng ffmpeg (đường `Source::Muxed` đã có). 1080p H.264 + AAC ≈ 15–33 MB.
+- Nhiều bản tiếng: tiếng gốc (`language_preference` 10, ghi chú "original (default)") và bản YouTube tự lồng tiếng (−1); thêm bản "DRC" (nén âm lượng) trùng bitrate.
+- yt-dlp cần **Deno** để giải thử thách JavaScript của YouTube; thiếu Deno thì vẫn chạy nhưng bị bóp ~450 KB/s.
+- Link `googlevideo.com` có tham số `ip=`: gắn với IP máy phân tích. Không sao vì server vừa phân tích vừa tải. Link chuyển hướng 2 lần (302) sang máy chủ `googlevideo.com` khác.
+- `--use-extractors youtube` chỉ nhận video (link kênh `@…` bị từ chối).
+- **Chưa biết**: IP Render có bị đòi đăng nhập không. Biết khi deploy và bạn thử trên S24.
+
+**Quyết định (bạn chốt 2026-12-09):**
+- Nhận **mọi dạng link video YouTube** (`/shorts/ID`, `watch?v=ID`, `youtu.be/ID`, `/embed/ID`, `/live/ID`; host `youtube.com`, `www.`, `m.`, `youtu.be`), chuẩn hoá về `https://www.youtube.com/watch?v=ID`. Link YouTube không có mã video (kênh, playlist) → `UNSUPPORTED_PLATFORM`.
+- **Giới hạn 3 phút** cho YouTube; dài hơn → mã lỗi mới `TOO_LONG` ("chỉ hỗ trợ video ngắn").
+- Lựa chọn tải: **1080p H.264 + AAC** (mặc định) và **720p H.264 + AAC**, cả hai ghép bằng ffmpeg. Không đưa AV1 / VP9.
+- Tiếng: ưu tiên `language_preference` cao nhất (tiếng gốc), rồi bản không phải DRC, rồi bitrate.
+
+**Các bước:**
+- [x] Task 1 — Nhận link (`src/platform.rs`): `Platform::YouTube`, host, chuẩn hoá, test ở `tests/platform_test.rs` (shorts có `?si=`, youtu.be, watch có `&list=`, m.youtube, kênh bị từ chối, mã video sai độ dài).
+- [x] Task 2 — Chọn định dạng (`src/extractor/select.rs`, `ytdlp.rs`): extractor `youtube`, `language_preference`, giới hạn 3 phút (`TOO_LONG`), ưu tiên H.264 khi cùng độ phân giải, khi không có file progressive thì đưa tối đa 2 cỡ ghép. Fixture `tests/fixtures/yt_short.ytdlp.json` (từ link 1, đã làm sạch). Test: 1080p rồi 720p, cả hai H.264, tiếng là bản gốc, không DRC; IG/FB/TikTok không đổi.
+- [x] Task 3 — Cho phép tải: `googlevideo.com`, `ytimg.com` vào danh sách CDN; `https://i.ytimg.com` vào CSP `img-src`; `youtube` trong danh sách gỡ bỏ (takedown); chữ giao diện nhắc YouTube.
+- [x] Task 4 — Image: thêm Deno (`COPY --from=denoland/deno:bin-2.9.8`), `tools-check` chạy `deno --version`. Thử trong container: phân tích + tải 2 link, đo tốc độ.
+- [x] Task 5 — Tài liệu: D32, sổ tay, ghi chú học M30; README tiếng Anh. Commit, hỏi bạn rồi push, bạn thử trên S24.
+
+**Phát hiện khi làm (2026-12-09):**
+- **Có Deno thì YouTube trả thêm format 18** (360p, sẵn hình + tiếng). Nếu để nguyên, 360p thành lựa chọn mặc định và che mất 720p. Vì vậy YouTube **bỏ qua file progressive** (`select.rs`).
+- Thử trong container (có Deno): **3/4 lượt tải bị cắt giữa chừng** (`Connection reset by peer`, file 51 s thay vì 64 s). ffmpeg `-reconnect` cho ra file đủ nhưng vẫn chậm (35 MB / 68 s). Lấy theo khúc `Range` 10 MB thì 33 MB về trong 1,2 s. ffmpeg (5.1 trong image, 8.0 ở máy) không có tuỳ chọn tải theo khúc.
+- → Module mới **`src/stream/chunked.rs`**: server tự tải **hình** theo khúc 10 MB (chỉ với `googlevideo.com`) rồi ghi vào **stdin của ffmpeg** (`-i pipe:0`); **tiếng** (< 3 MB với 3 phút) ffmpeg vẫn tự lấy. Tải xong chỉ được coi là thành công khi **cả ffmpeg lẫn phần tải theo khúc** đều thành công, nếu không thì cắt kết nối như các lỗi giữa chừng khác.
+- Kết quả (container giới hạn 512 MB RAM, 0,5 CPU như Render): 1080p 16 MB / 1,8 s, 35 MB / 4,7 s; 720p dưới 1,1 s; cả 4 file đủ độ dài; RAM ~96 MB.
+- Tiếng: video 1 có 5 bản `140-*`: 2 bản tiếng Anh do YouTube lồng (một bản còn ghi "default"), 2 bản tiếng Việt gốc giống nhau, 1 bản DRC. Chọn đúng bản gốc không DRC.
+- Test giao diện (Playwright) chạy với `ACCESS_KEY` rỗng: `.env` ở máy có khoá thì mọi trang trả 404 (lỗi có từ D30, sửa luôn).

@@ -101,7 +101,7 @@ const FOUND: &[(&str, &str)] = &[
     ),
     // Several links: other sites are skipped, then the first supported wins.
     (
-        "https://youtube.com/watch?v=1 và https://www.instagram.com/reel/ABC/",
+        "https://vimeo.com/1 và https://www.instagram.com/reel/ABC/",
         "https://www.instagram.com/reel/ABC/",
     ),
     (
@@ -128,10 +128,7 @@ fn finds_the_right_link() {
 /// (text, expected error code)
 const NOT_FOUND: &[(&str, ErrorCode)] = &[
     ("hôm nay trời đẹp quá", ErrorCode::NoLinkFound),
-    (
-        "xem https://youtube.com/watch?v=1 nhé",
-        ErrorCode::NoLinkFound,
-    ),
+    ("xem https://vimeo.com/1 nhé", ErrorCode::NoLinkFound),
     (
         "lừa đảo https://tiktok.com.evil.example/x đấy",
         ErrorCode::NoLinkFound,
@@ -142,10 +139,7 @@ const NOT_FOUND: &[(&str, ErrorCode)] = &[
     ),
     ("v.v. và vân vân...", ErrorCode::NoLinkFound),
     // A single "word" keeps the answer `normalize` gives (Phase 1 behaviour).
-    (
-        "https://www.youtube.com/watch?v=1",
-        ErrorCode::UnsupportedPlatform,
-    ),
+    ("https://vimeo.com/1", ErrorCode::UnsupportedPlatform),
     ("   ", ErrorCode::InvalidUrl),
     ("", ErrorCode::InvalidUrl),
     ("ftp://www.tiktok.com/@a/video/1", ErrorCode::InvalidUrl),

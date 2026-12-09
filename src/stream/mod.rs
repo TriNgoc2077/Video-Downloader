@@ -2,12 +2,14 @@
 //!
 //! - [`direct`]: one CDN file → client, byte for byte, with `Range` support.
 //! - [`mux`]: video + audio → ffmpeg (copy, no re-encoding) → client.
+//!   YouTube's video is fed to ffmpeg in `Range` chunks ([`chunked`]).
 //! - [`zip`]: every file of a post → one ZIP, built on the fly.
 //!
 //! Both stream: memory use stays small whatever the file size, and nothing is
 //! written to disk. Both **abort the connection** when something fails midway,
 //! so the phone marks the download as failed instead of saving half a video.
 
+pub mod chunked;
 pub mod direct;
 pub mod mux;
 pub mod zip;
@@ -38,6 +40,8 @@ pub const CDN_DOMAINS: &[&str] = &[
     "tiktok.com", // v16-webapp-prime.tiktok.com …
     "tiktokv.com",
     "ibyteimg.com",
+    "googlevideo.com", // YouTube video + sound (rr1---sn-….googlevideo.com)
+    "ytimg.com",       // YouTube thumbnails (i.ytimg.com)
 ];
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -107,6 +111,9 @@ pub struct Streamer {
     /// [`READ_TIMEOUT`] for direct downloads), so a stalled CDN cannot hold
     /// an ffmpeg slot forever.
     pub mux_io_timeout: Duration,
+    /// Tests only: fetch *every* muxed video in chunks of this many bytes
+    /// (the fake CDN is not `googlevideo.com`). `None` in production.
+    pub chunk_bytes_for_tests: Option<u64>,
 }
 
 impl Streamer {
@@ -138,7 +145,15 @@ impl Streamer {
             mux_queue_timeout: Duration::from_secs(10),
             mux_first_byte_timeout: Duration::from_secs(30),
             mux_io_timeout: READ_TIMEOUT,
+            chunk_bytes_for_tests: None,
         })
+    }
+
+    /// Size of the `Range` requests this file must be fetched in, or `None`
+    /// for one ordinary request (see [`chunked`]).
+    fn chunk_size(&self, url: &Url) -> Option<u64> {
+        self.chunk_bytes_for_tests
+            .or_else(|| chunked::needs_chunks(url).then_some(chunked::CHUNK_BYTES))
     }
 
     /// Refuse URLs outside the CDN allowlist. Logged loudly: it means an
@@ -246,6 +261,8 @@ mod tests {
             "https://scontent.fsgn5-5.fna.fbcdn.net/v/x.jpg",
             "https://v16-webapp-prime.tiktok.com/video/tos/x",
             "https://p16-common-sign.tiktokcdn.com/x.jpeg",
+            "https://rr3---sn-8pxuuxa-i5ozr.googlevideo.com/videoplayback?id=1",
+            "https://i.ytimg.com/vi/iUhKSn4tEgk/maxresdefault.jpg",
         ];
         let refused = [
             "http://video.fna.fbcdn.net/x.mp4",   // not https
@@ -254,6 +271,7 @@ mod tests {
             "https://fbcdn.net.evil.com/x.mp4",   // look-alike
             "https://127.0.0.1/x.mp4",            // IP
             "https://example.com/x.mp4",
+            "https://googlevideo.com.evil.com/x.mp4", // look-alike
         ];
         for url in ok {
             assert!(policy.allows(&Url::parse(url).unwrap()), "{url}");

@@ -61,6 +61,7 @@ Viết dần theo [plan Phase 5](../phases/phase-5-plan.md).
 | Bài | Milestone | Khái niệm chính |
 |---|---|---|
 | [M29 — Cập nhật yt-dlp bằng Dependabot](phase-5/m29-dependabot.md) | M29 | `.output()` vs `.status()`, `from_utf8_lossy`, cắt chuỗi theo ký tự, log khi trạng thái đổi · Vận hành: ghim phiên bản, Dependabot (`allow`, `groups`), GitHub Actions trên PR (`paths`, `permissions`), CD qua Render, rollback |
+| [M30 — YouTube Shorts](phase-5/m30-youtube-shorts.md) | M30 | `match` slice có `\|` và `?` trong nhánh, tuple làm khoá sắp xếp (`bool`), struct `Copy` + `*`, enum lỗi mới để compiler chỉ chỗ thiếu, `impl AsyncWrite`, enum lỗi phân biệt nguyên nhân, `JoinHandle` + `Drop` → `abort()`, wiremock `Respond` · Web: HTTP `Range` / `206` / `Content-Range`, stdin pipe cho ffmpeg · Vận hành: `COPY --from=<image>`, thử trong container giới hạn như Render |
 
 ## Cách đọc
 

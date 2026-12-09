@@ -59,6 +59,8 @@ Render free ngủ sau **15 phút** không có request, lần mở sau chờ ~1 p
   - Link `/unlock` có khoá nằm trong URL: có thể hiện trong log HTTP của Render (chỉ bạn xem được) và lịch sử trình duyệt. Đừng gửi link qua kênh người khác đọc được.
   - Bỏ `ACCESS_KEY` = trang lại mở cho mọi người.
 - **Không có volume**: `TAKEDOWN_FILE` chưa dùng.
+- **YouTube (M30, D32)**: chỉ video ≤ 3 phút. Cần **Deno** trong image (`COPY --from=denoland/deno:bin-…` trong `Dockerfile`; Dependabot **không** tự nâng bản này, nâng tay khi yt-dlp báo cần bản mới). Nếu IP Render bị YouTube đòi đăng nhập ("Sign in to confirm you're not a bot") thì bước tiếp theo là chế độ cookies.
+  - Kiểm nhanh trên Render: **Logs** tìm `muxed download started` có `googlevideo.com`; lỗi giữa chừng có dòng `chunked video failed midway`.
 
 ## 5. Cập nhật yt-dlp / gallery-dl (Dependabot, M29)
 

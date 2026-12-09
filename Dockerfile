@@ -38,6 +38,10 @@ RUN python3 -m venv /opt/tools \
  && /opt/tools/bin/pip install --no-cache-dir -r /tmp/requirements.txt \
  && rm /tmp/requirements.txt
 
+# Deno: yt-dlp runs YouTube's JavaScript challenge with it (M30). Without
+# it YouTube still answers, but throttles downloads to ~450 KB/s.
+COPY --from=denoland/deno:bin-2.9.8 /deno /usr/local/bin/deno
+
 COPY --from=build /src/target/release/pastego /usr/local/bin/pastego
 
 # Not root. The app writes no files (media is streamed, logs go to stdout).
@@ -49,6 +53,7 @@ ENV BIND_ADDR=0.0.0.0:10000 \
     YTDLP_PATH=/opt/tools/bin/yt-dlp \
     GALLERYDL_PATH=/opt/tools/bin/gallery-dl \
     FFMPEG_PATH=/usr/bin/ffmpeg \
+    DENO_DIR=/tmp/deno \
     LOG_FORMAT=json \
     RUST_LOG=info
 EXPOSE 10000

@@ -27,6 +27,7 @@ jobs:
           docker run --rm --entrypoint /opt/tools/bin/yt-dlp pastego:check --version
           docker run --rm --entrypoint /opt/tools/bin/gallery-dl pastego:check --version
           docker run --rm --entrypoint ffmpeg pastego:check -version | head -1
+          docker run --rm --entrypoint deno pastego:check --version
       - name: Server starts and reports ready
         run: |
           docker run -d --name app -p 10000:10000 \

@@ -138,7 +138,7 @@ fn a_broken_or_deleted_file_keeps_the_last_list() {
     // Bad lines are skipped, good ones still count.
     std::fs::write(
         &file,
-        "tiktok:111\nnot a line\nyoutube:9\ninstagram:Abc_1-2\n",
+        "tiktok:111\nnot a line\nvimeo:9\ninstagram:Abc_1-2\n",
     )
     .unwrap();
     assert!(list.reload_if_changed());

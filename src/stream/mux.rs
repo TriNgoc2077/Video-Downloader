@@ -9,6 +9,14 @@
 //! ```
 //!
 //! No `Content-Length` and no resuming: the file is made on the fly.
+//!
+//! YouTube (M30): ffmpeg cannot fetch in `Range` chunks, so the server fetches
+//! the video itself ([`super::chunked`]) and writes it into ffmpeg's stdin:
+//!
+//! ```text
+//! CDN video ─► 10 MB Range requests ─► ffmpeg stdin (pipe:0) ─┐
+//! CDN audio ──────────────────────────────────────────────────┴► ffmpeg … pipe:1
+//! ```
 
 use std::process::Stdio;
 
@@ -22,6 +30,7 @@ use tokio::sync::OwnedSemaphorePermit;
 use tokio::task::JoinHandle;
 use tokio::time::timeout;
 
+use super::chunked::{self, FeedError};
 use super::{Streamer, abort, add_download_headers, redact_urls, safe_header_value};
 use crate::error::{AppError, ErrorCode};
 use crate::extractor::process::read_tail;
@@ -51,14 +60,20 @@ pub async fn send(
 
     // 2. Start ffmpeg. `kill_on_drop`: whenever `child` is dropped — client
     //    gone, error, timeout — the process is killed.
+    let chunk = streamer.chunk_size(&video.url);
     let mut child = Command::new(&streamer.ffmpeg)
         .args(command_args(
             video,
             audio,
             streamer.policy.allows_http(),
             streamer.mux_io_timeout,
+            chunk.is_some(),
         ))
-        .stdin(Stdio::null())
+        .stdin(if chunk.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true)
@@ -70,6 +85,17 @@ pub async fn send(
     let stderr = child.stderr.take().expect("stderr is piped");
     // Read stderr in the background, or ffmpeg blocks once that pipe is full.
     let stderr = tokio::spawn(read_tail(stderr, MAX_STDERR));
+    // YouTube: feed the video into ffmpeg's stdin, chunk by chunk.
+    let mut feeder = chunk.map(|size| {
+        let stdin = child.stdin.take().expect("stdin is piped");
+        Feeder(Some(tokio::spawn(chunked::copy_in_chunks(
+            streamer.http.clone(),
+            video.clone(),
+            size,
+            streamer.max_bytes,
+            stdin,
+        ))))
+    });
 
     // 3. Wait for the first bytes *before* answering: if the CDN refuses,
     //    the client still gets a proper error instead of an empty "200".
@@ -80,6 +106,12 @@ pub async fn send(
         .map_err(|e| AppError::with_detail(ErrorCode::Internal, format!("ffmpeg stdout: {e}")))?;
     if n == 0 {
         let _ = child.wait().await;
+        // A refused chunk says more than ffmpeg's "invalid data in pipe:0".
+        if let Some(feeder) = feeder.take()
+            && let Err(FeedError::Upstream(e)) = feeder.result().await
+        {
+            return Err(e);
+        }
         return Err(ffmpeg_error(stderr).await);
     }
     first.truncate(n);
@@ -93,6 +125,7 @@ pub async fn send(
         stdout,
         child,
         stderr: Some(stderr),
+        feeder,
         _slot: slot,
         first: Some(Bytes::from(first)),
         sent: 0,
@@ -117,6 +150,8 @@ struct MuxState {
     stdout: ChildStdout,
     child: Child,
     stderr: Option<JoinHandle<Result<Vec<u8>, crate::extractor::process::ProcessError>>>,
+    /// The task writing YouTube's video into ffmpeg's stdin, if any.
+    feeder: Option<Feeder>,
     _slot: OwnedSemaphorePermit,
     first: Option<Bytes>,
     sent: u64,
@@ -138,17 +173,27 @@ async fn next_chunk(mut state: MuxState) -> Option<(Result<Bytes, std::io::Error
                     // stdout closed: did ffmpeg succeed? If not, the file is
                     // incomplete → end with an error so the phone does not keep it.
                     state.finished = true;
-                    return match state.child.wait().await {
-                        Ok(status) if status.success() => None,
-                        _ => {
-                            let detail = match state.stderr.take() {
-                                Some(task) => stderr_text(task).await,
-                                None => String::new(),
-                            };
-                            tracing::warn!(stderr = %detail, "ffmpeg failed midway");
-                            Some((Err(abort("ffmpeg failed")), state))
-                        }
+                    // With a feeder, ffmpeg can end "successfully" on a video
+                    // cut short (its stdin just closed): the feeder must agree.
+                    let fed = match state.feeder.take() {
+                        Some(feeder) => feeder.result().await,
+                        None => Ok(0),
                     };
+                    let ffmpeg_ok =
+                        matches!(state.child.wait().await, Ok(status) if status.success());
+                    if ffmpeg_ok && fed.is_ok() {
+                        return None;
+                    }
+                    if let Err(FeedError::Upstream(e)) = &fed {
+                        tracing::warn!(error = ?e, "chunked video failed midway");
+                    } else {
+                        let detail = match state.stderr.take() {
+                            Some(task) => stderr_text(task).await,
+                            None => String::new(),
+                        };
+                        tracing::warn!(stderr = %detail, "ffmpeg failed midway");
+                    }
+                    return Some((Err(abort("ffmpeg failed")), state));
                 }
                 Ok(n) => {
                     buf.truncate(n);
@@ -170,11 +215,34 @@ async fn next_chunk(mut state: MuxState) -> Option<(Result<Bytes, std::io::Error
 }
 
 /// The ffmpeg command line.
+/// The task feeding ffmpeg's stdin. Aborted when dropped (client gone,
+/// error), so it never keeps downloading for nobody.
+struct Feeder(Option<JoinHandle<Result<u64, FeedError>>>);
+
+impl Feeder {
+    /// Wait for the feeder to finish.
+    async fn result(mut self) -> Result<u64, FeedError> {
+        let task = self.0.take().expect("result() is called once");
+        task.await.unwrap_or(Err(FeedError::SinkClosed))
+    }
+}
+
+impl Drop for Feeder {
+    fn drop(&mut self) {
+        if let Some(task) = &self.0 {
+            task.abort();
+        }
+    }
+}
+
+/// The ffmpeg command line. `video_from_stdin`: the video comes through
+/// `pipe:0` (YouTube, fed by [`chunked`]) instead of its URL.
 fn command_args(
     video: &Remote,
     audio: &Remote,
     allow_http: bool,
     io_timeout: std::time::Duration,
+    video_from_stdin: bool,
 ) -> Vec<String> {
     // Only network protocols: ffmpeg can also read local files, playlists…
     let protocols = if allow_http {
@@ -185,7 +253,15 @@ fn command_args(
     let mut list: Vec<String> = ["-nostdin", "-hide_banner", "-loglevel", "error"]
         .map(String::from)
         .to_vec();
-    for input in [video, audio] {
+    if video_from_stdin {
+        list.extend(["-protocol_whitelist", "pipe", "-i", "pipe:0"].map(String::from));
+    }
+    let url_inputs: &[&Remote] = if video_from_stdin {
+        &[audio]
+    } else {
+        &[video, audio]
+    };
+    for input in url_inputs {
         // Input options apply to the next `-i` only, so repeat them per input.
         list.extend(["-protocol_whitelist".into(), protocols.into()]);
         // Give up when the CDN sends nothing for this long (microseconds).
@@ -283,7 +359,13 @@ mod tests {
             "https://v.fbcdn.net/a.m4a",
             &[("Referer", "bad\r\nInjected: 1")],
         );
-        let args = command_args(&video, &audio, false, std::time::Duration::from_secs(30));
+        let args = command_args(
+            &video,
+            &audio,
+            false,
+            std::time::Duration::from_secs(30),
+            false,
+        );
         let joined = args.join(" ");
         assert!(joined.starts_with(
             "-nostdin -hide_banner -loglevel error -protocol_whitelist https,tls,tcp"
@@ -300,5 +382,28 @@ mod tests {
         assert!(
             joined.ends_with("-c copy -xerror -movflags frag_keyframe+empty_moov -f mp4 pipe:1")
         );
+    }
+
+    #[test]
+    fn command_line_with_the_video_on_stdin() {
+        let video = remote("https://rr1---sn-x.googlevideo.com/videoplayback?id=1", &[]);
+        let audio = remote("https://rr1---sn-x.googlevideo.com/videoplayback?id=2", &[]);
+        let args = command_args(
+            &video,
+            &audio,
+            false,
+            std::time::Duration::from_secs(30),
+            true,
+        );
+        let joined = args.join(" ");
+        assert!(
+            joined.contains("-protocol_whitelist pipe -i pipe:0 -protocol_whitelist https,tls,tcp")
+        );
+        assert!(
+            !joined.contains("id=1"),
+            "the video URL is not given to ffmpeg"
+        );
+        assert!(joined.contains("-i https://rr1---sn-x.googlevideo.com/videoplayback?id=2"));
+        assert!(joined.contains("-map 0:v:0 -map 1:a:0"));
     }
 }

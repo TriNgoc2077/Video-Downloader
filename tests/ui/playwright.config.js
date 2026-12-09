@@ -42,6 +42,9 @@ module.exports = defineConfig({
       CONTACT_EMAIL: 'contact@pastego.site',
       OPERATOR_NAME: 'PasteGo',
       RUST_LOG: 'warn',
+      // Private mode (D30) off: a local .env may set ACCESS_KEY, and then
+      // every page would be a bare 404. dotenv never overrides this.
+      ACCESS_KEY: '',
     },
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,

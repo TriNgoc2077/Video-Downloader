@@ -42,6 +42,14 @@ const COOKIE_ATTRIBUTES: &[&str] = &["domain", "path", "expires", "max-age", "sa
 
 const TITLE_MAX_CHARS: usize = 100;
 
+/// YouTube is for short videos only (Shorts are at most 3 minutes), whatever
+/// `MAX_DURATION_SECS` says (M30).
+pub const YOUTUBE_MAX_DURATION_SECS: u64 = 180;
+
+/// When a video has no file with picture and sound together (YouTube), how
+/// many joined sizes to offer: 1080p and 720p.
+const MUXED_ONLY_SIZES: usize = 2;
+
 /// Standard names for video sizes, largest first.
 const RESOLUTION_STEPS: &[u32] = &[2160, 1440, 1080, 720, 540, 480, 360, 240, 144];
 
@@ -51,6 +59,7 @@ pub fn from_ytdlp(
     platform: Platform,
     limits: &Limits,
 ) -> Result<MediaInfo, ExtractError> {
+    let limits = &limits_for(platform, limits);
     check_duration(info.duration, limits)?;
     let title = post_title(info.description.as_deref(), info.title.as_deref());
     let author = info.uploader.clone().or_else(|| info.channel.clone());
@@ -68,7 +77,7 @@ pub fn from_ytdlp(
     let mut items = Vec::new();
     let mut skipped_too_large = false;
     for entry in &entries {
-        match item_from_entry(entry, items.len(), &parent_headers, limits) {
+        match item_from_entry(entry, items.len(), &parent_headers, platform, limits) {
             Ok(Some(item)) => items.push(item),
             Ok(None) => {}
             Err(e) if e.kind == ExtractErrorKind::TooLarge => skipped_too_large = true,
@@ -93,10 +102,19 @@ pub fn from_ytdlp(
     })
 }
 
+/// The limits for one platform: YouTube has its own, shorter duration limit.
+fn limits_for(platform: Platform, limits: &Limits) -> Limits {
+    let mut limits = *limits;
+    if platform == Platform::YouTube {
+        limits.max_duration_secs = limits.max_duration_secs.min(YOUTUBE_MAX_DURATION_SECS);
+    }
+    limits
+}
+
 fn check_duration(duration: Option<f64>, limits: &Limits) -> Result<(), ExtractError> {
     match duration {
         Some(secs) if secs > limits.max_duration_secs as f64 => Err(ExtractError::new(
-            ExtractErrorKind::TooLarge,
+            ExtractErrorKind::TooLong,
             format!("duration {secs}s > {}s", limits.max_duration_secs),
         )),
         _ => Ok(()),
@@ -108,6 +126,7 @@ fn item_from_entry(
     entry: &RawInfo,
     index: usize,
     parent_headers: &HashMap<String, String>,
+    platform: Platform,
     limits: &Limits,
 ) -> Result<Option<MediaItem>, ExtractError> {
     check_duration(entry.duration, limits)?;
@@ -122,7 +141,7 @@ fn item_from_entry(
         return Ok(image_item(entry, index, headers));
     }
 
-    let formats = video_formats(&entry.formats, headers, limits)?;
+    let formats = video_formats(&entry.formats, headers, platform, limits)?;
     if formats.is_empty() {
         return Ok(None);
     }
@@ -299,11 +318,15 @@ fn better(a: &Candidate, b: &Candidate) -> Ordering {
 fn video_formats(
     raw: &[RawFormat],
     headers: &HashMap<String, String>,
+    platform: Platform,
     limits: &Limits,
 ) -> Result<Vec<Format>, ExtractError> {
     let all: Vec<Candidate> = raw
         .iter()
         .filter_map(|f| Candidate::new(f, headers))
+        // YouTube's only file with picture + sound is 360p (format 18):
+        // offering it first would hide the 1080p / 720p joined ones (M30).
+        .filter(|c| !(platform == Platform::YouTube && c.tracks == Tracks::VideoAndAudio))
         .collect();
     let fits = |size: Option<u64>| size.is_none_or(|s| s <= limits.max_filesize_bytes);
     let (fitting, too_big): (Vec<Candidate>, Vec<Candidate>) =
@@ -316,10 +339,16 @@ fn video_formats(
     };
     let universal = sorted(&|c| c.tracks == Tracks::VideoAndAudio && c.codec != Codec::Modern);
     let modern = sorted(&|c| c.tracks == Tracks::VideoAndAudio && c.codec == Codec::Modern);
-    let video_only = sorted(&|c| c.tracks == Tracks::VideoOnly && c.ext() == "mp4");
+    let mut video_only = sorted(&|c| c.tracks == Tracks::VideoOnly && c.ext() == "mp4");
+    // Same size: h264 first (plays everywhere). YouTube lists every size in
+    // h264, VP9 and AV1.
+    video_only.sort_by(|a, b| {
+        let key = |c: &Candidate| (c.resolution.unwrap_or(0), c.codec == Codec::H264);
+        key(b).cmp(&key(a)).then(b.tbr().total_cmp(&a.tbr()))
+    });
     let mut audio_only =
         sorted(&|c| c.tracks == Tracks::AudioOnly && matches!(c.ext(), "m4a" | "mp4"));
-    audio_only.sort_by(|a, b| b.tbr().total_cmp(&a.tbr()));
+    audio_only.sort_by(|a, b| better_audio(a, b));
 
     // 1. The default: plays everywhere if at all possible.
     let default_from_universal = !universal.is_empty();
@@ -338,13 +367,26 @@ fn video_formats(
         extras.push(best.to_format());
     }
     // 2b. Better picture available only as separate video + audio → join them.
-    if let (Some(video), Some(audio)) = (video_only.first(), audio_only.first())
-        && video.resolution.unwrap_or(0) > default_resolution
-    {
-        let filesize = video.filesize.zip(audio.filesize).map(|(v, a)| v + a);
-        if fits(filesize) {
+    //     With no progressive file at all (YouTube), joining is the only way,
+    //     so offer a smaller size too.
+    if let Some(audio) = audio_only.first() {
+        let sizes = if default.is_none() {
+            MUXED_ONLY_SIZES
+        } else {
+            1
+        };
+        let mut offered: Vec<String> = Vec::new();
+        for video in &video_only {
+            if offered.len() == sizes || video.resolution.unwrap_or(0) <= default_resolution {
+                break;
+            }
+            let label = video.label();
+            let filesize = video.filesize.zip(audio.filesize).map(|(v, a)| v + a);
+            if offered.contains(&label) || !fits(filesize) {
+                continue;
+            }
             extras.push(Format {
-                label: video.label(),
+                label: label.clone(),
                 ext: "mp4".to_string(),
                 resolution: video.resolution,
                 filesize,
@@ -355,6 +397,7 @@ fn video_formats(
                     audio: audio.remote.clone(),
                 },
             });
+            offered.push(label);
         }
     }
     // 3. Other sizes of the default kind, one per label (Facebook "SD").
@@ -382,6 +425,20 @@ fn video_formats(
         ));
     }
     Ok(chosen)
+}
+
+/// Better sound track first: the original language (YouTube also lists
+/// AI-dubbed copies), then not a "DRC" (volume-compressed) copy, then bitrate.
+fn better_audio(a: &Candidate, b: &Candidate) -> Ordering {
+    let key = |c: &Candidate| {
+        let drc = c
+            .raw
+            .format_note
+            .as_deref()
+            .is_some_and(|note| note.contains("DRC"));
+        (c.raw.language_preference.unwrap_or(0), !drc)
+    };
+    key(b).cmp(&key(a)).then(b.tbr().total_cmp(&a.tbr()))
 }
 
 /// A URL we are willing to download from later: http(s) and a real domain

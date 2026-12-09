@@ -133,7 +133,12 @@ where
 
 /// A GET to the CDN carrying only the headers from the token.
 pub(super) fn cdn_request(streamer: &Streamer, remote: &Remote) -> reqwest::RequestBuilder {
-    let mut request = streamer.http.get(remote.url.clone());
+    cdn_get(&streamer.http, remote)
+}
+
+/// [`cdn_request`] with a client of its own, for a background task.
+pub(super) fn cdn_get(http: &reqwest::Client, remote: &Remote) -> reqwest::RequestBuilder {
+    let mut request = http.get(remote.url.clone());
     for (name, value) in &remote.headers {
         if safe_header_value(value) {
             request = request.header(name.as_str(), value.as_str());

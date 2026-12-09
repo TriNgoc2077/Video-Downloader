@@ -277,7 +277,7 @@ async fn a_whole_message_works_and_reports_the_link_it_took() {
     let fake = Arc::new(FakeExtractor::ok(tiktok_video()));
     let (app, _) = app(&fake);
     let message =
-        format!("xem này 👉 https://youtube.com/x rồi cái này {TT_VIDEO}?_r=1&_t=abc hài quá 😂");
+        format!("xem này 👉 https://vimeo.com/x rồi cái này {TT_VIDEO}?_r=1&_t=abc hài quá 😂");
     let (status, body, _) = resolve(&app, &message).await;
 
     assert_eq!(status, StatusCode::OK, "{body}");
@@ -304,11 +304,8 @@ async fn bad_links_are_rejected_before_extraction() {
     let cases = [
         // Text with spaces is read as a message since M11.
         ("not a link", "NO_LINK_FOUND"),
-        (
-            "xem này https://youtube.com/watch?v=1 hay lắm",
-            "NO_LINK_FOUND",
-        ),
-        ("https://www.youtube.com/watch?v=x", "UNSUPPORTED_PLATFORM"),
+        ("xem này https://vimeo.com/1 hay lắm", "NO_LINK_FOUND"),
+        ("https://vimeo.com/x", "UNSUPPORTED_PLATFORM"),
         ("http://169.254.169.254/latest", "UNSUPPORTED_PLATFORM"),
     ];
     for (link, code) in cases {

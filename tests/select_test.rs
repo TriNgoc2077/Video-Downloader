@@ -206,7 +206,77 @@ fn duration_limit() {
     // The Facebook reel is 241 s long.
     let err =
         ytdlp::parse(&fixture("fb_reel.ytdlp.json"), Platform::Facebook, &limits).unwrap_err();
-    assert_eq!(err.kind, ExtractErrorKind::TooLarge);
+    assert_eq!(err.kind, ExtractErrorKind::TooLong);
+}
+
+fn muxed(format: &Format) -> (&pastego::model::Remote, &pastego::model::Remote) {
+    match &format.source {
+        Source::Muxed { video, audio } => (video, audio),
+        other => panic!("expected muxed, got {other:?}"),
+    }
+}
+
+/// The URL of the format with this id in a fixture.
+fn fixture_url(name: &str, format_id: &str) -> String {
+    let raw: serde_json::Value = serde_json::from_slice(&fixture(name)).unwrap();
+    raw["formats"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["format_id"] == format_id)
+        .unwrap_or_else(|| panic!("no format {format_id}"))["url"]
+        .as_str()
+        .unwrap()
+        .to_string()
+}
+
+/// YouTube's only file with picture and sound together is 360p (format 18),
+/// too small to offer: both options are joined by ffmpeg, h264 (plays
+/// everywhere) in 1080p and 720p.
+#[test]
+fn youtube_short_offers_joined_h264_1080p_and_720p() {
+    let name = "yt_short.ytdlp.json";
+    let info = from_ytdlp(name, Platform::YouTube);
+    assert_eq!(info.id, "iUhKSn4tEgk");
+    assert_eq!(info.items.len(), 1);
+    let item = &info.items[0];
+    assert_eq!(labels(&item.formats), ["1080p", "720p"]);
+    for format in &item.formats {
+        assert_eq!(format.compat, Compat::Universal, "{}", format.label);
+        assert_eq!(format.ext, "mp4");
+        assert!(format.has_audio);
+    }
+    let (video, audio) = muxed(&item.formats[0]);
+    assert_eq!(video.url.as_str(), fixture_url(name, "137")); // h264 1080p
+    // The original Vietnamese sound (140-2, same as 140-3): not YouTube's
+    // AI-dubbed English tracks (140-0, 140-1, even the one marked "default"),
+    // and not the DRC copy of the original (140-drc).
+    let original = fixture_url(name, "140-2");
+    assert_eq!(audio.url.as_str(), original);
+    let (video, audio) = muxed(&item.formats[1]);
+    assert_eq!(video.url.as_str(), fixture_url(name, "136")); // h264 720p
+    assert_eq!(audio.url.as_str(), original);
+    assert_eq!(
+        item.formats[0].filesize,
+        Some(15_248_441 + 1_037_197),
+        "video + audio"
+    );
+    assert!(item.thumbnail.is_some());
+}
+
+/// YouTube: 3 minutes at most (Shorts), whatever the global limit says.
+#[test]
+fn youtube_longer_than_three_minutes_is_too_long() {
+    let mut raw: serde_json::Value =
+        serde_json::from_slice(&fixture("yt_short.ytdlp.json")).unwrap();
+    raw["duration"] = 181.into();
+    let json = serde_json::to_vec(&raw).unwrap();
+    let err = ytdlp::parse(&json, Platform::YouTube, &Limits::default()).unwrap_err();
+    assert_eq!(err.kind, ExtractErrorKind::TooLong);
+
+    raw["duration"] = 180.into();
+    let json = serde_json::to_vec(&raw).unwrap();
+    assert!(ytdlp::parse(&json, Platform::YouTube, &Limits::default()).is_ok());
 }
 
 #[test]

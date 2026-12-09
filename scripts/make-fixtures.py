@@ -24,7 +24,7 @@ OUT = ROOT / "tests/fixtures"
 
 # Public page URLs are kept; everything else (CDN) is replaced.
 PAGE_HOSTS = {"www.tiktok.com", "www.instagram.com", "instagram.com",
-              "www.facebook.com", "m.facebook.com", "facebook.com"}
+              "www.facebook.com", "m.facebook.com", "facebook.com", "www.youtube.com"}
 KNOWN_EXT = {".jpg", ".jpeg", ".png", ".webp", ".mp4", ".m4a", ".mp3", ".image"}
 COOKIE_ATTRS = {"domain", "path", "expires", "max-age", "samesite", "secure", "httponly"}
 
@@ -33,7 +33,7 @@ YTDLP_INFO_KEYS = {"_type", "id", "title", "description", "uploader", "channel",
                    "webpage_url", "extractor_key"}
 YTDLP_FORMAT_KEYS = {"format_id", "ext", "vcodec", "acodec", "width", "height", "filesize",
                      "filesize_approx", "tbr", "protocol", "format_note", "url", "http_headers",
-                     "cookies", "container"}
+                     "cookies", "container", "language", "language_preference"}
 THUMB_KEYS = {"url", "width", "height", "id"}
 GDL_KEYS = {"category", "subcategory", "id", "num", "extension", "type", "width", "height",
             "duration", "user", "username", "title", "desc", "post_text", "caption"}
@@ -144,7 +144,9 @@ def main():
             ("fb_reel.json", "fb_reel.ytdlp.json", clean_ytdlp),
             ("ig_post.img.json", "ig_post.ytdlp.json", clean_ytdlp),
             ("tt_photo.gdl.json", "tt_photo.gdl.json", clean_gdl),
-            ("fb_post.gdl.json", "fb_post.gdl.json", clean_gdl)]
+            ("fb_post.gdl.json", "fb_post.gdl.json", clean_gdl),
+            # M30: youtube.com/shorts/iUhKSn4tEgk (2026-12-09), original + AI-dubbed audio
+            ("yt_short.json", "yt_short.ytdlp.json", clean_ytdlp)]
     for src, dst, clean in jobs:
         url_map.clear()
         data = clean(json.loads((SRC / src).read_text()))

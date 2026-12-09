@@ -69,6 +69,16 @@ test('a post on the takedown list says so, without a retry button', async ({ pag
   await checkCsp();
 });
 
+test('a YouTube video over 3 minutes says only short videos work, without a retry button', async ({ page }) => {
+  const { checkCsp } = await openHome(page, () => apiError(422, 'TOO_LONG', 'Video quá dài để tải.'));
+  await paste(page, 'https://youtu.be/dQw4w9WgXcQ');
+  const alert = page.locator('#status .alert');
+  await expect(alert.locator('.alert-title')).toHaveText('Video quá dài để tải.');
+  await expect(alert.locator('.alert-hint')).toContainText('tối đa 3 phút');
+  await expect(alert.locator('.alert-action')).toBeHidden();
+  await checkCsp();
+});
+
 for (const path of ['/tai-video-tiktok', '/tai-video-instagram', '/tai-video-facebook']) {
   test(`the paste tool works on ${path}, for any platform`, async ({ page }) => {
     const checkCsp = await cspGuard(page);

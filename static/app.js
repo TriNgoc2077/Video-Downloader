@@ -45,7 +45,7 @@ window.addEventListener('hashchange', openLinkedAnswer);
   const RESOLVE_TIMEOUT_MS = 40_000;
   // Cheap local check so obvious junk does not cost a rate-limit token.
   // The real search for the link is done by the server (one source of truth).
-  const PLATFORM_HINT = /(instagram\.com|instagr\.am|facebook\.com|fb\.com|fb\.watch|tiktok\.com)/i;
+  const PLATFORM_HINT = /(instagram\.com|instagr\.am|facebook\.com|fb\.com|fb\.watch|tiktok\.com|youtube\.com|youtu\.be)/i;
   const FACEBOOK_LINK = /(facebook\.com|fb\.com|fb\.watch)/i;
 
   /** The FAQ answer behind each error (ids in templates/faq.html; tests/faq_test.rs checks them). */
@@ -213,6 +213,10 @@ window.addEventListener('hashchange', openLinkedAnswer);
       }
       case 'NOT_FOUND':
         showAlert({ title, more });
+        return;
+      case 'TOO_LONG':
+        // Retrying would give the same answer.
+        showAlert({ title, hint: T.hintTooLong });
         return;
       case 'CONTENT_REMOVED':
         // A copyright takedown: retrying would not help.

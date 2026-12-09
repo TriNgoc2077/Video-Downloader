@@ -186,6 +186,7 @@ fn parse_entry(line: &str) -> Option<(Platform, String)> {
         "tiktok" => Platform::TikTok,
         "instagram" => Platform::Instagram,
         "facebook" => Platform::Facebook,
+        "youtube" => Platform::YouTube,
         _ => return None,
     };
     let id = id.trim();
@@ -208,16 +209,18 @@ mod tests {
              tiktok:7301234567890123456\n\
              Instagram : DAbC123xyz   # request 2\n\
              facebook:1234567890\n\
-             youtube:abc\n\
+             youtube:iUhKSn4tEgk\n\
+             vimeo:123\n\
              tiktok:\n\
              just text\n\
              tiktok:has space\n",
         );
-        assert_eq!(entries.len(), 3);
+        assert_eq!(entries.len(), 4);
         assert!(entries.contains(&(Platform::TikTok, "7301234567890123456".into())));
         assert!(entries.contains(&(Platform::Instagram, "DAbC123xyz".into())));
         assert!(entries.contains(&(Platform::Facebook, "1234567890".into())));
-        assert_eq!(bad, vec![6, 7, 8, 9]);
+        assert!(entries.contains(&(Platform::YouTube, "iUhKSn4tEgk".into())));
+        assert_eq!(bad, vec![7, 8, 9, 10]);
     }
 
     #[test]

@@ -104,6 +104,8 @@ pub enum ExtractErrorKind {
     Blocked,
     Timeout,
     TooLarge,
+    /// Longer than the duration limit (3 minutes on YouTube, M30).
+    TooLong,
     Other,
 }
 
@@ -152,6 +154,7 @@ impl From<ExtractError> for AppError {
             ExtractErrorKind::Blocked => ErrorCode::UpstreamBlocked,
             ExtractErrorKind::Timeout => ErrorCode::Timeout,
             ExtractErrorKind::TooLarge => ErrorCode::TooLarge,
+            ExtractErrorKind::TooLong => ErrorCode::TooLong,
             ExtractErrorKind::Other => ErrorCode::Internal,
         };
         AppError::with_detail(code, e.detail)
@@ -278,6 +281,7 @@ pub fn route(url: &NormalizedUrl) -> Route {
         (Platform::Instagram, _) => Route::YtDlp,
         (Platform::Facebook, UrlKind::Video) => Route::YtDlp,
         (Platform::Facebook, _) => Route::YtDlpThenGalleryDl,
+        (Platform::YouTube, _) => Route::YtDlp,
     }
 }
 

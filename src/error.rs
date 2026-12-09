@@ -13,7 +13,7 @@ use serde::Serialize;
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum ErrorCode {
     InvalidUrl,
-    /// A pasted message contained no Instagram / Facebook / TikTok link.
+    /// A pasted message contained no Instagram / Facebook / TikTok / YouTube link.
     NoLinkFound,
     UnsupportedPlatform,
     PrivateOrLoginRequired,
@@ -24,6 +24,8 @@ pub enum ErrorCode {
     UpstreamBlocked,
     Timeout,
     TooLarge,
+    /// Longer than the duration limit (YouTube: 3 minutes).
+    TooLong,
     /// Too many HD (ffmpeg) downloads running right now.
     Busy,
     InvalidToken,
@@ -45,6 +47,7 @@ impl ErrorCode {
             Self::TokenExpired => StatusCode::GONE,
             Self::ContentRemoved => StatusCode::UNAVAILABLE_FOR_LEGAL_REASONS,
             Self::TooLarge => StatusCode::PAYLOAD_TOO_LARGE,
+            Self::TooLong => StatusCode::UNPROCESSABLE_ENTITY,
             Self::RateLimited | Self::TooManyDownloads => StatusCode::TOO_MANY_REQUESTS,
             Self::Internal => StatusCode::INTERNAL_SERVER_ERROR,
             Self::UpstreamBlocked | Self::Busy => StatusCode::SERVICE_UNAVAILABLE,
@@ -57,9 +60,11 @@ impl ErrorCode {
         match self {
             Self::InvalidUrl => "Link không hợp lệ.",
             Self::NoLinkFound => {
-                "Không tìm thấy link Instagram, Facebook hoặc TikTok trong nội dung đã dán."
+                "Không tìm thấy link Instagram, Facebook, TikTok hoặc YouTube trong nội dung đã dán."
             }
-            Self::UnsupportedPlatform => "Hiện chỉ hỗ trợ Instagram, Facebook và TikTok.",
+            Self::UnsupportedPlatform => {
+                "Hiện chỉ hỗ trợ Instagram, Facebook, TikTok và video ngắn YouTube."
+            }
             Self::PrivateOrLoginRequired => "Không tải được bài viết này.",
             Self::NotFound => "Không tìm thấy nội dung. Bài viết có thể đã bị xoá.",
             Self::RateLimited => "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.",
@@ -69,6 +74,7 @@ impl ErrorCode {
             Self::UpstreamBlocked => "Nền tảng đang tạm chặn, vui lòng thử lại sau.",
             Self::Timeout => "Xử lý quá lâu, vui lòng thử lại.",
             Self::TooLarge => "File quá lớn để tải.",
+            Self::TooLong => "Video quá dài để tải.",
             Self::Busy => "Máy chủ đang bận, vui lòng thử lại sau ít phút.",
             Self::InvalidToken => "Link tải không hợp lệ.",
             Self::TokenExpired => "Link tải đã hết hạn, vui lòng phân tích lại.",

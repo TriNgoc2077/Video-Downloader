@@ -1,4 +1,4 @@
-//! yt-dlp: videos on all three platforms, and Instagram photos.
+//! yt-dlp: videos on every platform, and Instagram photos.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -14,7 +14,7 @@ use crate::platform::{NormalizedUrl, Platform};
 /// Only these yt-dlp extractors may run. In particular the "generic"
 /// extractor (which downloads from any website) is off — anti-SSRF.
 pub const ALLOWED_EXTRACTORS: &str =
-    "Instagram,instagram:story,facebook,facebook:reel,FacebookRedirectURL,TikTok,vm.tiktok";
+    "Instagram,instagram:story,facebook,facebook:reel,FacebookRedirectURL,TikTok,vm.tiktok,youtube";
 
 pub struct YtDlp {
     program: PathBuf,
@@ -129,6 +129,9 @@ pub struct RawFormat {
     pub tbr: Option<f64>,
     pub protocol: Option<String>,
     pub format_note: Option<String>,
+    /// Higher = preferred sound track. YouTube: 10 for the original
+    /// language, -1 for its AI-dubbed copies (M30).
+    pub language_preference: Option<i64>,
     pub url: Option<String>,
     #[serde(default)]
     pub http_headers: HashMap<String, String>,
