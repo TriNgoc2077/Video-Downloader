@@ -1,6 +1,6 @@
 # Phase 5 — Mở rộng cho dùng cá nhân · Kế hoạch
 
-> Trạng thái: **Lộ trình chốt 2026-12-09**, M29, M30, M31 (X) xong; M32–M35 (nút xoá, trang YouTube / X, tiếng Anh + tiếng Việt, §5) xong ở local · Cách làm: (A) từng milestone + ghi chú ([docs/learn-rust/phase-5/](../learn-rust/phase-5/)), commit thẳng `master` (D16, D17). Mỗi bước bàn + chốt riêng trước khi làm.
+> Trạng thái: **Lộ trình chốt 2026-12-09**, M29, M30, M31 (X) xong; M32–M35 (nút xoá, trang YouTube / X, tiếng Anh + tiếng Việt, §5) xong, **đã deploy 2026-12-09** · **Phase 5 hoàn thành** ([tóm tắt](phase-5-summary.md)) · Cách làm: (A) từng milestone + ghi chú ([docs/learn-rust/phase-5/](../learn-rust/phase-5/)), commit thẳng `master` (D16, D17). Mỗi bước bàn + chốt riêng trước khi làm.
 > Bối cảnh: trang chỉ cho bạn (và có thể bạn bè, người thân) dùng, chạy trên Render free, khoá bằng link bí mật (D29, D30).
 
 ## 1. Lộ trình
@@ -13,7 +13,7 @@
 | 4 | **M32 — Nút xoá ô nhập** | xong 2026-12-09 |
 | 5 | **M33 — Trang riêng YouTube và X** (tiếng Việt) | xong 2026-12-09 |
 | 6 | **M34 — Khung song ngữ + chữ ngắn** (nút `EN \| VI`) | xong 2026-12-09 |
-| 7 | **M35 — Bản tiếng Anh của nội dung dài** (trang nền tảng, FAQ, hướng dẫn cài) | xong 2026-12-09 (chờ push + thử trên Render) |
+| 7 | **M35 — Bản tiếng Anh của nội dung dài** (trang nền tảng, FAQ, hướng dẫn cài) | xong 2026-12-09, đã deploy và thử trên Render |
 
 Link mẫu bạn gửi (2026-12-09):
 - YouTube: `https://youtube.com/shorts/iUhKSn4tEgk?si=abcdEFGHijklMNOP`, `https://youtube.com/shorts/WPpEtqrUGjI?si=qrstUVWXyz012345`
@@ -146,7 +146,7 @@ Link mẫu bạn gửi (2026-12-09):
 - [x] **Tải**: `twimg.com` vào danh sách CDN (`video.twimg.com`, `pbs.twimg.com`). CSP `img-src` tự lấy theo danh sách này. Danh sách gỡ bỏ nhận `x:<id>` (hoặc `twitter:<id>`).
 - [x] **Chữ giao diện**: báo lỗi, gợi ý, trang chủ, FAQ (FAQ còn sót từ M30, chưa có YouTube). `app.js` nhận `x.com` / `twitter.com` trong bước kiểm nhanh. Trang pháp lý / SEO giữ nguyên, như M30.
 - [x] **Test**: fixture `tests/fixtures/x_video.ytdlp.json`, `x_photos.gdl.json` **tự dựng theo mã nguồn** (4 file MP4 + HLS; 2 ảnh `name=orig`). `cargo test`, clippy, Playwright (137) xanh.
-- [ ] **Thử trên Render**: sau khi push và Render deploy xong, mình dán 2 link mẫu trên pastego.site bằng Claude in Chrome, đọc Logs Render, tải thử một file. Ảnh xem trước từ `pbs.twimg.com` sẽ hỏng **trong trình duyệt ở máy nhà** (mạng chặn), không phải lỗi. Sau đó bạn thử trên S24, nếu được thì thêm một link bài chỉ có ảnh.
+- [x] **Thử trên Render** (kết quả ở §4.3b): sau khi push và Render deploy xong, mình dán 2 link mẫu trên pastego.site bằng Claude in Chrome, đọc Logs Render, tải thử một file. Ảnh xem trước từ `pbs.twimg.com` sẽ hỏng **trong trình duyệt ở máy nhà** (mạng chặn), không phải lỗi. Sau đó bạn thử trên S24, nếu được thì thêm một link bài chỉ có ảnh.
 
 ### 4.3b Thử trên Render (2026-12-09)
 
@@ -272,4 +272,11 @@ Cần để ý khi review (chưa test nào nói tới): (1) bấm ✕ trong lúc
 - [x] **Cuối**: D35 trong `docs/PLAN.md` (sửa D20, dòng trạng thái), comment `locales/` trong `_tool.html`.
 - [x] Push 2026-12-09; thử trên Render bằng Claude in Chrome: EN ↔ VI giữ đúng trang, `Vary` còn sau Cloudflare, lỗi tiếng Anh, nút ✕. Còn: bạn thử trên S24.
 
-**Thêm khi làm M35:** FAQ tiếng Việt sửa câu "PasteGo không dùng cookie" (giờ có cookie ngôn ngữ và cookie mở khoá D30); câu về bản ghép và menu Chia sẻ thêm YouTube / X. Trang **Quyền riêng tư** (pháp lý, giữ nguyên theo D35) vẫn ghi "không dùng cookie": để bàn cùng chuyện gỡ trang pháp lý.
+**Thêm khi làm M35:** FAQ tiếng Việt sửa câu "PasteGo không dùng cookie" (giờ có cookie ngôn ngữ và cookie mở khoá D30); câu về bản ghép và menu Chia sẻ thêm YouTube / X. Trang **Quyền riêng tư** (pháp lý, giữ nguyên theo D35) vẫn ghi "không dùng cookie": để bàn cùng chuyện gỡ trang pháp lý. → Đã chốt **giữ và sửa cho đúng** (D37, 2026-12-10).
+
+## 6. Còn lại (2026-12-10)
+
+- [ ] Bạn thử M32–M35 trên S24 (nút ✕, `EN | VI`, trang YouTube / X).
+- [ ] Bạn thử một link X **chỉ có ảnh** (mới thử bài video).
+- [ ] **Cookies YouTube** hết hạn sau vài tuần: xuất lại, thay Secret File ([deploy-render.md §6](../ops/deploy-render.md)). Việc định kỳ.
+- [ ] *(Từ Phase 2)* Thử trên iPhone thật khi có máy.

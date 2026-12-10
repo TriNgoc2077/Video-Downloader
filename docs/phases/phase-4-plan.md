@@ -2,7 +2,8 @@
 
 > Trạng thái: **Đã chốt 2026-11-27**, đang làm M22 · Cách làm: (A) từng milestone + ghi chú ([docs/learn-rust/phase-4/](../learn-rust/)), commit thẳng `master` (D16, D17); **dừng sau M22** để quyết định hướng đi (§9 câu 1)
 > Dựa trên: [system-design.md](../system-design.md) v0.5 (§13, §15, §16, §17, §18), [phase-0-summary.md](phase-0-summary.md) §6, [phase-3-summary.md](phase-3-summary.md) §6–§8
-> **Đổi hướng 2026-12-08 (D29):** chỉ dùng cá nhân, deploy lên **Render free** bằng `Dockerfile` + `render.yaml` (phần cốt lõi của M23), giữ thức bằng UptimeRobot. AWS đã dọn. Phần còn lại của plan này (CI/GHCR, Caddy, canary, 4B) **tạm dừng**, sẽ bàn lại sau. Sổ tay: [deploy-render.md](../ops/deploy-render.md).
+> **Đổi hướng 2026-12-08 (D29):** chỉ dùng cá nhân, deploy lên **Render free** bằng `Dockerfile` + `render.yaml` (phần cốt lõi của M23), giữ thức bằng UptimeRobot. AWS đã dọn. Phần còn lại của plan này (CI/GHCR, Caddy, canary, 4B) **tạm dừng**, sẽ bàn lại sau.
+> **Chốt 2026-12-10 (D36):** phần tạm dừng **bỏ hẳn**; Phase 4 dừng ở mức hoàn thành một phần. Tóm tắt: [phase-4-summary.md](phase-4-summary.md). Sổ tay: [deploy-render.md](../ops/deploy-render.md).
 > *(Cũ)* Máy chủ: **AWS EC2 t4g.small** (arm64, 2 vCPU, 1,8 GiB RAM, 24 GB, Ubuntu 24.04, `ap-southeast-1a`), IP `47.128.187.66`, `ssh pastego`. DNS `pastego.site` và `www` đã trỏ về IP này (NS: vclouddns)
 
 ## 1. Mục tiêu và phạm vi
@@ -234,20 +235,20 @@ Cần bạn đồng ý **push lần đầu** lên repo công khai (§9 câu 5).
 - [x] **AWS Budgets**: cảnh báo ở **$20 và $49** (bạn đặt 2026-11-27).
 
 **Trước M24**
-- [ ] Trả lời §9 câu 5 (push lên GitHub, email trong commit).
+- [x] Trả lời §9 câu 5: đã push, commit dùng email noreply của GitHub.
 
 **Trước M26**
-- [ ] Tạo **fine-grained token** GitHub chỉ có quyền *Issues: Read and write* trên repo `Video-Downloader`, gửi qua cách an toàn. Mình sẽ hướng dẫn và tự đặt vào `/srv/pastego/app.env` trên VM, không đưa vào git hay chat log. (Nếu chọn cách cảnh báo khác ở §9 câu 4 thì bỏ qua.)
+- [~] *Bỏ (D36, không còn canary trên VM).* Tạo **fine-grained token** GitHub chỉ có quyền *Issues: Read and write* trên repo `Video-Downloader`, gửi qua cách an toàn. Mình sẽ hướng dẫn và tự đặt vào `/srv/pastego/app.env` trên VM, không đưa vào git hay chat log. (Nếu chọn cách cảnh báo khác ở §9 câu 4 thì bỏ qua.)
 
 **Trong 7 ngày chạy thử**
-- [ ] Thử tay trên S24 với tên miền thật (E11), cài lại PWA từ `https://pastego.site`.
-- [ ] *(Tuỳ chọn)* UptimeRobot gọi `https://pastego.site/healthz` mỗi 5 phút.
+- [ ] Thử tay trên S24 với tên miền thật (E11), cài lại PWA từ `https://pastego.site`. *(Chuyển sang danh sách "Còn lại" của Phase 5, trên Render.)*
+- [x] *(Tuỳ chọn)* UptimeRobot gọi `/healthz` mỗi 5 phút: làm trên Render (D29).
 
 **Trước 4B (đã dời, không chặn 4A)**
 - [x] `contact@pastego.site` nhận được thư (bạn gửi thử, 2026-11-30).
-- [ ] Người có chuyên môn đọc lại trang pháp lý (3 câu hỏi ở phase-3-summary §7).
-- [ ] Telegram bot (token + chat id).
-- [ ] Tài khoản Oracle, hoặc quyết định host lâu dài.
+- [~] *Bỏ (D36): không lên công khai.* Người có chuyên môn đọc lại trang pháp lý (3 câu hỏi ở phase-3-summary §7).
+- [~] *Bỏ (D36).* Telegram bot (token + chat id).
+- [x] Tài khoản Oracle, hoặc quyết định host lâu dài: **Render** (D29, D36).
 
 ## 9. Quyết định đã chốt (2026-11-27)
 

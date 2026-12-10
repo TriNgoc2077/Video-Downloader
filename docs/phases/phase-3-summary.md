@@ -99,18 +99,20 @@ Chi tiết ở *"Khi làm"* của từng milestone; ADR mới là ADR-18 đến 
 
 ## 6. Kiểm tra trước khi lên mạng (cho Phase 4)
 
-- [ ] `PUBLIC_BASE_URL=https://pastego.site` (server từ chối giá trị sai; bản release còn trỏ `localhost` thì log `warn`).
-- [ ] `www.pastego.site` → chuyển hẳn (301) về `https://pastego.site`; HTTP → HTTPS.
-- [ ] **Tắt log truy cập của Caddy**: nó sẽ ghi IP thật và `/dl/<token>`, trái với trang Quyền riêng tư.
-- [ ] Xoay vòng log của container: **giữ tối đa 7 ngày** (đúng như trang Quyền riêng tư).
-- [ ] Không đặt `LOG_CLIENT_IP` trên server.
-- [ ] `TAKEDOWN_FILE` trỏ tới một file trên volume (giữ qua các lần deploy); ghi quy trình gỡ vào sổ vận hành: nhận email → kiểm → `scripts/takedown-key.sh <link>` → thêm dòng → trả lời.
-- [ ] Nếu đặt Cloudflare (CDN / proxy) trước server: **cập nhật trang Quyền riêng tư** (Cloudflare thấy IP người dùng), đặt `TRUSTED_PROXIES` đúng, và cache HTML theo `ETag`.
+> *Rà lại 2026-12-10 theo D29 / D36 (Render, không lên công khai). `[~]` = bỏ, không còn áp dụng.*
+
+- [x] `PUBLIC_BASE_URL=https://pastego.site` (đặt trên Render) (server từ chối giá trị sai; bản release còn trỏ `localhost` thì log `warn`).
+- [~] *Render tự lo `www` + HTTPS.* `www.pastego.site` → chuyển hẳn (301) về `https://pastego.site`; HTTP → HTTPS.
+- [~] *Không có Caddy.* **Tắt log truy cập của Caddy**: nó sẽ ghi IP thật và `/dl/<token>`, trái với trang Quyền riêng tư.
+- [x] *Render (workspace Hobby) tự xoá log sau 7 ngày, đúng lời hứa.* Xoay vòng log của container: **giữ tối đa 7 ngày** (đúng như trang Quyền riêng tư).
+- [x] Không đặt `LOG_CLIENT_IP` trên server (`render.yaml` không có).
+- [~] *Render free không có volume, chưa dùng.* `TAKEDOWN_FILE` trỏ tới một file trên volume (giữ qua các lần deploy); ghi quy trình gỡ vào sổ vận hành: nhận email → kiểm → `scripts/takedown-key.sh <link>` → thêm dòng → trả lời.
+- [x] *Render có Cloudflare đứng trước: trang Quyền riêng tư sửa ở D37; `TRUSTED_PROXIES` không đặt (rate limit coi mọi người chung một IP, đủ cho dùng cá nhân).* Nếu đặt Cloudflare (CDN / proxy) trước server: **cập nhật trang Quyền riêng tư** (Cloudflare thấy IP người dùng), đặt `TRUSTED_PROXIES` đúng, và cache HTML theo `ETag`.
 - [x] Email `contact@pastego.site` nhận được thư (gửi thử, 2026-11-30).
-- [ ] Gửi `https://pastego.site/sitemap.xml` trong Google Search Console.
-- [ ] Kiểm ảnh xem trước khi chia sẻ link (Facebook Sharing Debugger, gửi thử qua Zalo / Messenger).
-- [ ] Rich Results Test trên URL thật: `WebApplication` sẽ bị báo **thiếu `aggregateRating` / `review`**. Đó là cảnh báo, chấp nhận; **không** thêm đánh giá bịa.
-- [ ] Analytics (nếu bật): cập nhật trang Quyền riêng tư **trước**, cùng commit.
+- [~] *Không lên công khai.* Gửi `https://pastego.site/sitemap.xml` trong Google Search Console.
+- [~] *Trang khoá, ảnh xem trước không mở được.* Kiểm ảnh xem trước khi chia sẻ link (Facebook Sharing Debugger, gửi thử qua Zalo / Messenger).
+- [~] *Không lên công khai.* Rich Results Test trên URL thật: `WebApplication` sẽ bị báo **thiếu `aggregateRating` / `review`**. Đó là cảnh báo, chấp nhận; **không** thêm đánh giá bịa.
+- [~] *Không bật.* Analytics (nếu bật): cập nhật trang Quyền riêng tư **trước**, cùng commit.
 
 ## 7. Tồn đọng
 
