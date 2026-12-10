@@ -225,7 +225,7 @@ pub const PAGES: &[Page] = &[
             en: "The terms for using PasteGo: public content only, respect for the rights of people who post, usage limits, your responsibility and governing law.",
         },
         indexable: true,
-        updated: "2026-11-25",
+        updated: "2026-12-10",
         footer: Some(FooterGroup::Legal),
     },
     Page {
@@ -243,7 +243,7 @@ pub const PAGES: &[Page] = &[
             en: "What data PasteGo processes, how long it is kept, who can see it and what your rights are. No account needed, and downloaded files are not stored.",
         },
         indexable: true,
-        updated: "2026-11-25",
+        updated: "2026-12-10",
         footer: Some(FooterGroup::Legal),
     },
     Page {
@@ -261,7 +261,7 @@ pub const PAGES: &[Page] = &[
             en: "How to ask PasteGo to block content that infringes your copyright: what to send, how soon you get an answer, and what happens after a valid request.",
         },
         indexable: true,
-        updated: "2026-11-25",
+        updated: "2026-12-10",
         footer: Some(FooterGroup::Legal),
     },
     Page {
@@ -279,7 +279,7 @@ pub const PAGES: &[Page] = &[
             en: "Contact PasteGo by email: takedown requests, privacy questions, bug reports or feedback, and what to include with each kind of message.",
         },
         indexable: true,
-        updated: "2026-11-25",
+        updated: "2026-12-10",
         footer: Some(FooterGroup::Legal),
     },
     Page {

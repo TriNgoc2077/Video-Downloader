@@ -25,7 +25,7 @@ use crate::text::{self, ClientText, Text};
 pub const COOKIE_NAME: &str = "pg_lang";
 
 /// How long the choice is remembered: one year, in seconds.
-const COOKIE_MAX_AGE: u32 = 365 * 24 * 60 * 60;
+pub const COOKIE_MAX_AGE: u32 = 365 * 24 * 60 * 60;
 
 /// A language of the site.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

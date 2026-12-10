@@ -78,6 +78,11 @@ async fn the_terms_quote_the_limits_the_server_applies() {
     ] {
         assert!(html.contains(needle), "missing {needle:?}");
     }
+    assert_eq!(
+        pastego::extractor::select::YOUTUBE_MAX_DURATION_SECS,
+        3 * 60
+    );
+    assert!(html.contains("(YouTube: tối đa 3 phút)"));
 }
 
 /// Each promise of the privacy page next to the constant that keeps it: if
@@ -106,6 +111,19 @@ async fn the_privacy_page_matches_the_code() {
         );
         assert!(!script.contains("document.cookie"));
     }
+    // The two cookies (D30, D35), both set by the server: name and lifetime.
+    let year = 365 * 24 * 60 * 60;
+    assert_eq!(pastego::i18n::COOKIE_NAME, "pg_lang");
+    assert_eq!(u64::from(pastego::i18n::COOKIE_MAX_AGE), year);
+    assert_eq!(pastego::access::COOKIE_NAME, "pg_access");
+    assert_eq!(pastego::access::COOKIE_MAX_AGE, year);
+    assert!(html.contains("<code>pg_lang</code>") && html.contains("<code>pg_access</code>"));
+    assert!(html.contains("<code>HttpOnly</code>") && html.contains("<strong>1 năm</strong>"));
+    assert!(!html.contains("Không dùng cookie") && !html.contains("Không có cookie"));
+    // Every platform whose preview images load straight from its servers.
+    assert!(
+        html.contains("<strong>TikTok, Meta (Instagram, Facebook), Google (YouTube), X</strong>")
+    );
     assert!(html.contains("<strong>tối đa 7 ngày</strong>"));
     assert!(html.contains("91/2025/QH15") && html.contains("356/2025/NĐ-CP"));
 }
@@ -113,8 +131,10 @@ async fn the_privacy_page_matches_the_code() {
 #[tokio::test]
 async fn the_copyright_page_promises_what_the_takedown_list_does() {
     let html = page(Config::default(), site::COPYRIGHT).await;
-    assert_eq!(pastego::takedown::RELOAD_EVERY.as_secs(), 60);
-    assert!(html.contains("<strong>Trong vòng 1 phút</strong>"));
+    // No timing promise for blocking: on Render the list is applied when the
+    // server is updated (no volume for TAKEDOWN_FILE, D37).
+    assert!(html.contains("<strong>có hiệu lực khi máy chủ được cập nhật</strong>"));
+    assert!(!html.contains("Trong vòng 1 phút"));
     assert!(html.contains("<strong>tối đa 60 phút</strong>"));
     assert!(html.contains("<strong>5 ngày làm việc</strong>"));
     // The exact message the API sends for a removed post.

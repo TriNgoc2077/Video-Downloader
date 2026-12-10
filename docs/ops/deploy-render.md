@@ -58,7 +58,8 @@ Render free ngủ sau **15 phút** không có request, lần mở sau chờ ~1 p
   - *Lỡ xoá dữ liệu trình duyệt / cài lại PWA*: mở lại link `/unlock` trong Chrome, rồi mới cài PWA.
   - Link `/unlock` có khoá nằm trong URL: có thể hiện trong log HTTP của Render (chỉ bạn xem được) và lịch sử trình duyệt. Đừng gửi link qua kênh người khác đọc được.
   - Bỏ `ACCESS_KEY` = trang lại mở cho mọi người.
-- **Không có volume**: `TAKEDOWN_FILE` chưa dùng.
+- **Không có volume**: `TAKEDOWN_FILE` chưa dùng. Khi có yêu cầu gỡ hợp lệ: Render → **Environment → Secret Files** → `takedown.txt` (mỗi dòng `nền-tảng:id`, lấy bằng `scripts/takedown-key.sh <link>`), đặt `TAKEDOWN_FILE=/etc/secrets/takedown.txt` → Save (Render deploy lại), rồi trả lời email. Trang Bản quyền chỉ hứa "có hiệu lực khi máy chủ được cập nhật" (D37).
+- **Nhật ký request của Render** ghi IP thật và địa chỉ đầy đủ (gồm `/share?text=…`, `/dl/<token>`), giữ 7 ngày. Trang Quyền riêng tư nói rõ điều này (D37); đổi gói hay host thì xem lại trang đó.
 - **YouTube (M30, D32)**: chỉ video ≤ 3 phút. Cần **Deno** trong image (`COPY --from=denoland/deno:bin-…` trong `Dockerfile`; Dependabot **không** tự nâng bản này, nâng tay khi yt-dlp báo cần bản mới). **IP Render bị YouTube chặn** ("Sign in to confirm you're not a bot", thấy 2026-12-09) → dùng cookies tài khoản phụ, xem §6. Khi bị chặn, trang báo "nền tảng đang chặn" (`UPSTREAM_BLOCKED`), log có `code=UpstreamBlocked`.
   - Kiểm nhanh trên Render: **Logs** tìm `muxed download started` có `googlevideo.com`; lỗi giữa chừng có dòng `chunked video failed midway`.
 

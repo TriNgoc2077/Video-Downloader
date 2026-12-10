@@ -15,7 +15,7 @@
 | E1 | Bảng Phase 0 cột AWS + kết luận URL CDN có gắn IP | ✅ | [phase-0-summary §3.6](phase-0-summary.md): 5/6 mẫu chạy trên IP AWS, chỉ bài ảnh FB bị đòi đăng nhập; không URL CDN nào gắn IP |
 | E2 | HTTPS, `www` → gốc, chứng chỉ tự gia hạn | ✅ *(cách khác)* | Render cấp HTTPS và tự lo `www`; không dùng Caddy |
 | E3 | `noindex` khi chạy thử, cổng 8080 đóng | ~ bỏ | Thay bằng khoá truy cập D30: không có cookie thì mọi đường dẫn trả `404`, trừ `/healthz`, `/readyz` |
-| E4 | Log ≤ 7 ngày, không IP, không link, không `/dl/<token>` | ✅ | Render (workspace Hobby) xoá log sau 7 ngày; log của app không có IP / link từ Phase 3 (ADR-20). Không đặt `LOG_CLIENT_IP` |
+| E4 | Log ≤ 7 ngày, không IP, không link, không `/dl/<token>` | ✅ một phần | Render (workspace Hobby) xoá log sau 7 ngày. Log **của app** không có IP / link (ADR-20), không đặt `LOG_CLIENT_IP`. Nhưng **nhật ký request của Render** có IP thật và địa chỉ trang (gồm `/dl/<token>`, `/share?text=…`, `/unlock?key=…`): ghi rõ ở trang Quyền riêng tư (D37) |
 | E5 | CI mỗi lần push, image đa kiến trúc lên GHCR | ~ bỏ (D36) | Render build từ `Dockerfile` mỗi lần push `master`. Workflow `tools-check` chạy trên PR Dependabot (Phase 5) |
 | E6 | Push → bản mới chạy sau canary | ~ bỏ (D36) | Render tự deploy, health check `/healthz` |
 | E7 | Cố tình làm hỏng → canary trượt, bản cũ vẫn chạy | ~ bỏ (D36) | Rollback bằng tay: Render → Events → Rollback ([sổ tay §5](../ops/deploy-render.md)) |
@@ -68,7 +68,7 @@
 
 - Thử trên S24 với tên miền thật (E11): chuyển sang [phase-5-plan.md](phase-5-plan.md) §6.
 - Bài ảnh Facebook không tải được trên IP datacenter: bạn chốt không cần (2026-11-30).
-- `TAKEDOWN_FILE` chưa dùng (Render free không có volume). Trang Bản quyền nói rõ điều này (D37).
+- `TAKEDOWN_FILE` chưa dùng (Render free không có volume). Trang Bản quyền không còn hứa "trong vòng 1 phút": chặn có hiệu lực khi máy chủ được cập nhật (D37). Khi cần: Secret File `takedown.txt` + `TAKEDOWN_FILE=/etc/secrets/takedown.txt` ([deploy-render.md §4](../ops/deploy-render.md)).
 - Rate limit coi mọi request chung một IP (không đặt `TRUSTED_PROXIES` sau proxy của Render). Đủ cho dùng cá nhân.
 
 ## 7. Đầu vào cho phase tiếp theo
